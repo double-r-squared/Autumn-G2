@@ -127,6 +127,7 @@ human-readable `label`.
 | `assets/` | Phone and glasses screenshots used in the README |
 | `AGENTS.md` | Guardrails for coding agents |
 | `docs/` | System documentation (this folder) |
+| `docs/backlog.md` | Backlog work items (schema-driven layout scaffold, etc.) |
 | `plan/` | Local-only plans/state (gitignored) |
 
 See also:
@@ -135,3 +136,4 @@ See also:
 - [hud-ui.md](hud-ui.md) — two-level HUD layout, controls, text limits, phone UI
 - [even-hub-sdk.md](even-hub-sdk.md) — bridge API, container schema, events, gotchas
 - [dev-loop.md](dev-loop.md) — toolchain, simulator automation, hardware QR, build/pack
+- [backlog.md](backlog.md) — future work items

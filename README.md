@@ -143,6 +143,7 @@ evenhub pack app.json build/web --sdk-ver 0.0.16 -o autumn-g2.ehpk
 - [`docs/hud-ui.md`](docs/hud-ui.md) — two-level HUD layout, controls, text budgets, phone UI
 - [`docs/even-hub-sdk.md`](docs/even-hub-sdk.md) — bridge schema and gotchas
 - [`docs/dev-loop.md`](docs/dev-loop.md) — simulator automation, hardware, build/pack
+- [`docs/backlog.md`](docs/backlog.md) — backlog work items
 
 ## Scope guardrails
 

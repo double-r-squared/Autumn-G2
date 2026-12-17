@@ -86,6 +86,10 @@ rewriting `HudController`. Images are attached to the first page in
 `HudEntryPage.images`; rendering them as an image object with the name to its
 right is a future addition to the page layout.
 
+Formatting is currently generic (`label\nvalue\nSource: ...` in row order).
+Replacing that with schema-driven inline labels/prose/scaffold layouts is
+planned in [`backlog.md`](backlog.md) (BL-001).
+
 ## Phone UI
 
 Flutter + Forui (`forui: ^0.28.1`) with nutshell's light/dark palette and
