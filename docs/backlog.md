@@ -128,3 +128,74 @@ HIRING SIGNAL: Hiring founding infrastructure engineers;
   registered schema-to-layout map with a generic fallback?
 - Follow-up: add the chosen structured schema to the Autumn API request once
   company/person/research formats are settled.
+
+## BL-002 — Mobile WebView layout exploration (companies table + chat, people pair)
+
+**Status:** Backlog / exploratory (not pressing)
+**Area:** Phone WebView UI (`lib/views/*`, future schema-driven result views),
+README screenshots
+**Related:** BL-001 (schema → layout scaffold), Autumn.ai reference
+
+### Context
+
+The current phone prompt/results layout is functional but not final; prompt
+and results presentation can be revisited later. The schema/layout work in
+BL-001 should also feed higher-level phone layouts, not only the glasses HUD:
+the schema needs at minimum a title for the list/menu, while specialised
+layouts decide table columns, inline metadata, prose, images, and spacing.
+
+### Design notes from Autumn.ai's site (observed 2026-12-16)
+
+- **Research / spreadsheet + chat:** A prompt produces a cited table (e.g.
+  "Find 25 Series A startups building AI developer tools.") with columns such
+  as company, website, founders, headquarters, product, amount raised, lead
+  investors, match/derived columns; every cell carries a source link. On
+  desktop the spreadsheet sits alongside a chat UI on the left.
+- **Company profile:** entity header (name/logo, domain/LinkedIn/contact,
+  one-line status like `active · Series C · San Francisco, California, United
+  States`), tabs (Overview, Financials, People, Market, News), a metric grid
+  (total funding, last round, valuation, investors, employees, founded,
+  monthly visits), overview prose, company info, latest rounds with source
+  links, founders & leadership with avatars, sourced notes list, tech stack.
+- **People profile:** person header with avatar/initials/name/role, sourced
+  work history, social links, and notes.
+- **Layout takeaway:** desktop's side-by-side spreadsheet + chat is awkward on
+  a phone; translate the hierarchy rather than shrinking it. Company profile
+  pages separate scannable facts (metadata/metrics) from long prose and keep
+  every claim tied to its source.
+
+### Mobile layout ideas to explore
+
+- **Companies/results:** place a static spreadsheet/table card above the chat
+  composer. Default to roughly a quarter of the screen, showing the top ~3
+  rows with a fade/ellipsis cue toward the end; allow scrolling inside that
+  window and tapping to expand the card to full-screen. Keep the prompt/chat
+  area underneath. Evaluate whether columns collapse to the most useful few
+  (e.g. company, stage, location, description) on narrow screens.
+- **People:** likely a different UI pair rather than forcing the company table
+  pattern — consider a profile-oriented card/flow that shares the layout
+  language of the glasses entry (title + inline metadata + prose/sections),
+  or a list/detail pair; decide after the task schema is settled.
+- Keep both layouts driven by the BL-001 schema/scaffold model so the same
+  result schema can feed phone tables/profiles, the results menu, the glasses
+  preview, and full-screen entries.
+- Deferred for now; the current prompt/results UI remains as-is until this is
+  prioritised.
+
+### Acceptance criteria (once prioritised)
+
+- [ ] Company/results view has a compact expandable table card above the
+      chat composer (default limited rows with scroll/fade affordance, tap to
+      expand full-screen, usable prompt area underneath).
+- [ ] People view has an evaluated profile-oriented layout pair (or rationale
+      for reusing another layout), using the same schema-driven scaffold.
+- [ ] Layouts consume the BL-001 schema/scaffold layer rather than raw Autumn
+      field keys.
+- [ ] README screenshots are refreshed for the new phone layouts.
+
+## Working agreements
+
+- **README screenshots stay current:** whenever phone or HUD UI changes,
+  recapture and replace `assets/screenshot.png`, `assets/glasses-*.png`, and
+  any README image embeds in the same change so the README reflects the
+  current UI rather than an older iteration.
