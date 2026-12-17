@@ -113,7 +113,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
   screenshots (`assets/glasses-results.png`, `assets/glasses-entry.png`).
 - Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
   minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
-  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png`.
+  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (Assistant) and
+  `assets/screenshot-settings.png` (Settings + Glasses layout).
 - Refresh the README image embeds in `assets/` as the phone/HUD UI evolves so
   the docs never show an outdated iteration.
 

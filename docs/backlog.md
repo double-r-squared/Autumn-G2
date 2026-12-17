@@ -196,6 +196,6 @@ layouts decide table columns, inline metadata, prose, images, and spacing.
 ## Working agreements
 
 - **README screenshots stay current:** whenever phone or HUD UI changes,
-  recapture and replace `assets/screenshot.png`, `assets/glasses-*.png`, and
-  any README image embeds in the same change so the README reflects the
-  current UI rather than an older iteration.
+  recapture and replace `assets/screenshot.png`, `assets/screenshot-settings.png`,
+  `assets/glasses-*.png`, and any README image embeds in the same change so the
+  README reflects the current UI rather than an older iteration.

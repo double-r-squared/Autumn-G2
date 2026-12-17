@@ -38,6 +38,23 @@ The API key comes from `--dart-define=AUTUMN_API_KEY=...` and/or the Settings
 field (in-memory only; not persisted). If the canned response is off and the
 key is empty, the phone shows an error card instead of calling the API.
 
+## API key and usage
+
+- Create a key in Autumn's dashboard (**Settings → Connect** per Autumn docs)
+  and save it in the app's **Settings → Autumn API** card.
+- The key is stored locally on the device (web: `localStorage` under
+  `autumn:api-key`; memory fallback on other platforms) and is not synced.
+  `--dart-define=AUTUMN_API_KEY=...` still works as an initial fallback when no
+  local key is saved.
+- Usage tracking calls `GET /credits` with `X-API-Key: <key>`. Response fields
+  parsed by `AutumnCredits`: `plan`, `unlimited`, `credits_remaining`,
+  `credits_used`, `credits_total`, `monthly_credits`, `billing_reset_at`,
+  `user_id`, `email`. The Settings card shows used/total (or remaining)
+  credits, plan, and surfaces `401`/network errors as unavailable with a
+  refresh action.
+- The canned response default does not require a key; a saved key is only
+  needed for live task calls (`Use canned response` off) and usage display.
+
 ## Output rows
 
 Each row is a JSON object whose non-metadata keys are dynamic fields:

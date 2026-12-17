@@ -253,4 +253,59 @@ void main() {
     await hud.dispose();
     await glasses.dispose();
   });
+
+  test('layout config updates split widths and text budgets', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(
+      glasses,
+      layout: const HudLayoutConfig(navWidth: 144, previewMaxChars: 100),
+    );
+    final rows = <AutumnRow>[
+      row(
+        'A very long company title',
+        List<String>.generate(30, (i) => 'detail-$i').join(' '),
+      ),
+      row('Second', 'Short'),
+    ];
+
+    await hud.open(rows: rows);
+    expect(glasses.createCalls, 1);
+    var nav = glasses.lastPage.first;
+    var preview = glasses.lastPage.last;
+    expect(nav.width, 144);
+    expect(preview.x, 148);
+    expect(preview.width, HudLayout.canvasWidth - 144 - 4);
+    expect(nav.content.split('\n').first.length, 16);
+    expect(nav.content.split('\n').first, endsWith('...'));
+    expect(preview.content.length, 100);
+    expect(preview.content, endsWith('...'));
+
+    hud.setLayout(
+      const HudLayoutConfig(navWidth: 240, previewMaxChars: 300),
+    );
+    await hud.refreshLayout();
+    expect(glasses.rebuildCalls, 1);
+    nav = glasses.lastPage.first;
+    preview = glasses.lastPage.last;
+    expect(nav.width, 240);
+    expect(preview.x, 244);
+    expect(preview.width, 576 - 240 - 4);
+    expect(preview.content.length, greaterThan(100));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.entry);
+    final rebuildsInEntry = glasses.rebuildCalls;
+    hud.setLayout(const HudLayoutConfig(navWidth: 144, previewMaxChars: 250));
+    await hud.refreshLayout();
+    expect(glasses.rebuildCalls, rebuildsInEntry);
+
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.screen, HudScreen.results);
+    expect(glasses.lastPage.first.width, 144);
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
 }

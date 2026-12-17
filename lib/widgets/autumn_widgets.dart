@@ -22,6 +22,7 @@ class AutumnIcons {
   static const String chevronUp = 'assets/icons/guide-chevron-drill-up.svg';
   static const String chevronDown = 'assets/icons/guide-chevron-drill-down.svg';
   static const String close = 'assets/icons/edit-cross.svg';
+  static const String copy = 'assets/icons/edit-copy.svg';
   static const String glasses = 'assets/icons/status-glasses.svg';
   static const String alert = 'assets/icons/status-alert.svg';
   static const String check = 'assets/icons/status-checkmark.svg';
@@ -184,6 +185,8 @@ class AutumnIconButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final double iconSize;
+  final double size;
+  final Color? color;
 
   const AutumnIconButton({
     super.key,
@@ -191,6 +194,8 @@ class AutumnIconButton extends StatelessWidget {
     required this.label,
     this.onTap,
     this.iconSize = 22,
+    this.size = 36,
+    this.color,
   });
 
   @override
@@ -211,9 +216,11 @@ class AutumnIconButton extends StatelessWidget {
             splashColor: Colors.transparent,
             highlightColor: Colors.transparent,
             child: SizedBox(
-              width: 36,
-              height: 36,
-              child: Center(child: AutumnIcon(iconPath, size: iconSize)),
+              width: size,
+              height: size,
+              child: Center(
+                child: AutumnIcon(iconPath, size: iconSize, color: color),
+              ),
             ),
           ),
         ),
@@ -511,6 +518,63 @@ class AutumnSwitch extends StatelessWidget {
     return FSwitch(
       value: value,
       onChange: onChanged,
+    );
+  }
+}
+
+class AutumnSlider extends StatelessWidget {
+  final double value;
+  final double min;
+  final double max;
+  final double step;
+  final ValueChanged<double>? onChanged;
+
+  const AutumnSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    this.step = 1,
+    this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final divisions = ((max - min) / step).round();
+    final safeValue = value < min ? min : (value > max ? max : value);
+
+    return SliderTheme(
+      data: SliderThemeData(
+        trackHeight: 4,
+        activeTrackColor: p.accent,
+        inactiveTrackColor: p.surfaceLighter,
+        thumbColor: p.textHighlight,
+        overlayColor: Colors.transparent,
+        disabledActiveTrackColor: p.surfaceLighter,
+        disabledInactiveTrackColor: p.surfaceLighter,
+        disabledThumbColor: p.textHighlight,
+        thumbShape: const RoundSliderThumbShape(
+          enabledThumbRadius: 10,
+          elevation: 1,
+          pressedElevation: 1,
+        ),
+        trackShape: const RoundedRectSliderTrackShape(),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        showValueIndicator: ShowValueIndicator.never,
+      ),
+      child: SizedBox(
+        height: 24,
+        child: Slider(
+          value: safeValue,
+          min: min,
+          max: max,
+          divisions: divisions > 0 ? divisions : null,
+          padding: EdgeInsets.zero,
+          onChanged: onChanged,
+        ),
+      ),
     );
   }
 }

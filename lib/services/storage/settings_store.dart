@@ -1,0 +1,16 @@
+import 'settings_store_stub.dart'
+    if (dart.library.js_interop) 'settings_store_web.dart';
+
+const String apiKeyStorageKey = 'autumn:api-key';
+const String themeStorageKey = 'autumn:theme';
+const String navWidthStorageKey = 'autumn:layout:nav-width';
+const String previewCharsStorageKey = 'autumn:layout:preview-chars';
+
+abstract class SettingsStore {
+  String? getString(String key);
+  void setString(String key, String value);
+  void remove(String key);
+  void dispose();
+}
+
+SettingsStore createSettingsStore() => createPlatformSettingsStore();

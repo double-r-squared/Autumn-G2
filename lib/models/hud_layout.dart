@@ -12,6 +12,35 @@ class HudLayout {
   }
 }
 
+class HudLayoutConfig {
+  final int navWidth;
+  final int previewMaxChars;
+
+  const HudLayoutConfig({
+    this.navWidth = defaultNavWidth,
+    this.previewMaxChars = defaultPreviewChars,
+  });
+
+  static const int defaultNavWidth = 224;
+  static const int minNavWidth = 60;
+  static const int maxNavWidth = 240;
+  static const int navWidthStep = 4;
+  static const int defaultPreviewChars = 250;
+  static const int minPreviewChars = 60;
+  static const int maxPreviewChars = 400;
+  static const int previewCharsStep = 10;
+  static const int gap = 4;
+
+  int get previewWidth => HudLayout.canvasWidth - navWidth - gap;
+
+  int get navMaxChars {
+    final fit = (navWidth - 28) ~/ 8;
+    if (fit < 4) return 4;
+    if (fit > 24) return 24;
+    return fit;
+  }
+}
+
 class HudTextContainer {
   final int id;
   final String name;

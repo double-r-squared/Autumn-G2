@@ -9,9 +9,13 @@ mobile SDK path is intentionally stubbed for later.
 The phone UI mirrors nutshell-G2 using Forui: a compact icon header with a
 Light / Dark / System theme toggle, nutshell's light/dark palette and type
 scale, card-based Assistant and Settings views, result detail, and even-toolkit
-pixel-art icons.
+pixel-art icons. Settings stores the Autumn API key locally, tracks credits via
+`GET /credits`, and exposes persisted Glasses layout controls (menu width and
+preview chars).
 
 ![Autumn G2 phone view and glasses display](assets/screenshot.png)
+
+![Autumn G2 Settings with API key, usage, and Glasses layout](assets/screenshot-settings.png)
 
 ## On the glasses
 
@@ -37,6 +41,12 @@ The same two levels are available on the phone: result rows → detail fields �
 
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
+- API key + usage in Settings: save a key locally (masked key with copy/remove
+  and clear state), read credits from `GET /credits`, refresh, and surface
+  errors; canned response remains the default.
+- Glasses layout controls in Settings: collapse/expand card with **Menu width**
+  (60–240 px) and **Preview chars** (60–400) sliders, persisted locally and
+  pushed to the open HUD after a debounce.
 - Canned dev response (`web/dev/autumn_response.json`, gitignored) behind the
   same `AutumnApi` interface, default on; toggle to live API with
   `--dart-define=AUTUMN_API_KEY=...` or the Settings field.

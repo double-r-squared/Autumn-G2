@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
 
 const int navWindow = 8;
@@ -62,7 +63,12 @@ String windowedNav(
   return lines.join('\n');
 }
 
-String resultsPreview(AutumnRow row, int index, int total) {
+String resultsPreview(
+  AutumnRow row,
+  int index,
+  int total, {
+  int maxChars = HudLayoutConfig.defaultPreviewChars,
+}) {
   final title = oneLine(row.title);
   final header = '[${index + 1}/$total] $title';
   final lines = row.columns
@@ -71,7 +77,7 @@ String resultsPreview(AutumnRow row, int index, int total) {
       .take(4)
       .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}');
   final body = lines.isEmpty ? '' : '\n\n${lines.join('\n')}';
-  return truncate('$header$body', 250);
+  return truncate('$header$body', maxChars);
 }
 
 String rowSubtitle(AutumnRow row) {

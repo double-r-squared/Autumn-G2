@@ -8,18 +8,20 @@ import 'hud_text.dart';
 enum HudScreen { results, entry }
 
 class HudController {
-  HudController(this._glasses) {
+  HudController(
+    this._glasses, {
+    HudLayoutConfig layout = const HudLayoutConfig(),
+  }) {
+    _layout = layout;
     _subscription = _glasses.inputEvents.listen(_handle);
   }
 
   static const int _navId = 1;
   static const int _previewId = 2;
   static const int _entryId = 3;
-  static const int _navWidth = 224;
-  static const int _gap = 4;
-  static const int _previewWidth = HudLayout.canvasWidth - _navWidth - _gap;
 
   final GlassesService _glasses;
+  HudLayoutConfig _layout = const HudLayoutConfig();
   StreamSubscription<GlassesInputEvent>? _subscription;
 
   List<AutumnRow> _rows = const <AutumnRow>[];
@@ -36,9 +38,23 @@ class HudController {
   int get rowIndex => _rowIndex;
   int get pageIndex => _pageIndex;
   int get pageCount => _pages.length;
+  HudLayoutConfig get layout => _layout;
 
   AutumnRow? get _row =>
       _rows.isEmpty ? null : _rows[_rowIndex.clamp(0, _rows.length - 1)];
+
+  void setLayout(HudLayoutConfig layout) {
+    _layout = layout;
+  }
+
+  Future<void> refreshLayout() async {
+    if (!_open || _screen != HudScreen.results) return;
+    for (var attempt = 0; attempt < 3 && _busy; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    if (_busy || !_open || _screen != HudScreen.results) return;
+    await _push(_resultContainers(), rebuild: true);
+  }
 
   Future<void> open({List<AutumnRow>? rows, int index = 0}) async {
     if (rows != null) _rows = rows;
@@ -211,7 +227,11 @@ class HudController {
   }
 
   String _navText() {
-    return windowedNav(_rows.map((row) => row.title).toList(), _rowIndex);
+    return windowedNav(
+      _rows.map((row) => row.title).toList(),
+      _rowIndex,
+      maxChars: _layout.navMaxChars,
+    );
   }
 
   String _previewText() {
@@ -219,7 +239,12 @@ class HudController {
     if (row == null) {
       return 'No results yet.\n\nAsk Autumn on the phone, then open the HUD.';
     }
-    return resultsPreview(row, _rowIndex, _rows.length);
+    return resultsPreview(
+      row,
+      _rowIndex,
+      _rows.length,
+      maxChars: _layout.previewMaxChars,
+    );
   }
 
   List<HudTextContainer> _resultContainers() => <HudTextContainer>[
@@ -252,7 +277,7 @@ class HudController {
       name: 'nav',
       x: 0,
       y: 0,
-      width: _navWidth,
+      width: _layout.navWidth,
       height: HudLayout.canvasHeight,
       content: content,
       borderWidth: 1,
@@ -266,9 +291,9 @@ class HudController {
     return HudTextContainer(
       id: _previewId,
       name: 'preview',
-      x: _navWidth + _gap,
+      x: _layout.navWidth + HudLayoutConfig.gap,
       y: 0,
-      width: _previewWidth,
+      width: _layout.previewWidth,
       height: HudLayout.canvasHeight,
       content: content,
       capture: true,

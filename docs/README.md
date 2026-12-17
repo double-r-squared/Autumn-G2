@@ -59,8 +59,10 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    card (bridge state, last input event, **Open HUD / Close HUD**).
 2. **Result detail** — back header, field/source cards, sources list, and
    **Show on glasses** to open the HUD at that row.
-3. **Settings tab** — Autumn API key, canned-response switch (default on),
-   model tier (`ranger` / `scout` / `magpie`), Glasses card, and fixture reload.
+3. **Settings tab** — Autumn API key (saved locally, masked key + copy/remove,
+   usage from `GET /credits`, plan), canned-response switch (default on),
+   model tier (`ranger` / `scout` / `magpie`), Glasses card, persisted Glasses
+   layout controls (menu width + preview chars), and fixture reload.
 4. **Header** — compact nutshell-style bar with a theme toggle cycling
    Light → Dark → System (default Light) and a Settings/Assistant icon button.
 5. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
@@ -111,8 +113,10 @@ human-readable `label`.
 | `lib/views/assistant_view.dart` | Prompt, status, results list, glasses card |
 | `lib/views/result_detail_view.dart` | Field/source detail and **Show on glasses** |
 | `lib/views/settings_view.dart` | API key, fixture toggle, tier, fixture reload |
-| `lib/services/autumn/autumn_models.dart` | Task/row/cell parsing |
+| `lib/services/autumn/autumn_models.dart` | Task/row/cell/credits parsing |
 | `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` |
+| `lib/services/autumn/autumn_credits.dart` | `GET /credits` client for key/usage |
+| `lib/services/storage/` | Persisted settings store (`localStorage` web / memory fallback) |
 | `lib/services/glasses/glasses_service.dart` | Shared contract, events, `HudRenderer` |
 | `lib/services/glasses/glasses_factory.dart` | Conditional import router |
 | `lib/services/glasses/glasses_service_stub.dart` | Analyzer fallback |
@@ -123,7 +127,7 @@ human-readable `label`.
 | `web/dev/` | Local canned response (gitignored, stripped from release build) |
 | `assets/icons/` | Selected even-toolkit pixel-art SVGs (+ MIT license) |
 | `app.json` | Even Hub manifest |
-| `test/` | Layout, text/entry formatting, model parsing, HUD controller tests |
+| `test/` | Layout, text/entry formatting, model/credits parsing, HUD controller tests |
 | `assets/` | Phone and glasses screenshots used in the README |
 | `AGENTS.md` | Guardrails for coding agents |
 | `docs/` | System documentation (this folder) |

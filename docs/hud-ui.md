@@ -111,9 +111,22 @@ approximates nutshell's FK Grotesk.
 - **Result detail**: back header, one card with every field and source, a
   sources card, and full-width yellow **Show on glasses** (opens the HUD at
   that row and returns).
-- **Settings**: Autumn API card (joined input + **Save** button, canned
-  response switch, model tier segmented control `Ranger` / `Scout` /
-  `Magpie`), Glasses card, and tappable **Reload canned response** card.
+- **Settings**: Autumn API card, Glasses card, collapsible **Glasses layout**
+  card, and tappable **Reload canned response** card.
+  - **Autumn API**: when no key is saved, a joined input + **Save** button
+    stores the key locally (`localStorage` on web, memory fallback elsewhere)
+    and fetches usage from `GET /credits`. When saved, the card shows the masked
+    key with copy/remove actions, credit usage with a refresh button, and the
+    account plan, followed by the canned-response switch and model tier
+    segmented control (`Ranger` / `Scout` / `Magpie`).
+  - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
+    with sliders for **Menu width** (60–240 px, step 4, default 224 px) and
+    **Preview chars** (60–400, step 10, default 250). Menu label truncation is
+    derived from the menu width; changes persist and are pushed to an open HUD
+    after a 300 ms debounce via `rebuildPageContainer` so the nav/preview
+    container geometry updates.
+  - Storage: theme preference, API key, and layout knobs persist across
+    reloads on web through `lib/services/storage/` (memory fallback elsewhere).
 
 ## Dev hooks
 
@@ -125,5 +138,6 @@ approximates nutshell's FK Grotesk.
 ## Screenshots
 
 - Phone UI: [`assets/screenshot.png`](../assets/screenshot.png)
+- Phone Settings + Glasses layout: [`assets/screenshot-settings.png`](../assets/screenshot-settings.png)
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
 - Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)

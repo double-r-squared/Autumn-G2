@@ -104,3 +104,55 @@ class AutumnTask {
   bool get failed => state == 'failed' || state == 'canceled';
   bool get needsInput => state == 'input-required';
 }
+
+class AutumnCredits {
+  final String? plan;
+  final bool unlimited;
+  final int? creditsRemaining;
+  final int? creditsUsed;
+  final int? creditsTotal;
+  final int? monthlyCredits;
+  final DateTime? billingResetAt;
+  final String userId;
+  final String? email;
+
+  const AutumnCredits({
+    this.plan,
+    required this.unlimited,
+    this.creditsRemaining,
+    this.creditsUsed,
+    this.creditsTotal,
+    this.monthlyCredits,
+    this.billingResetAt,
+    required this.userId,
+    this.email,
+  });
+
+  factory AutumnCredits.fromJson(Map<String, dynamic> json) {
+    int? asInt(Object? value) {
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value);
+      return null;
+    }
+
+    final resetRaw = json['billing_reset_at'];
+    return AutumnCredits(
+      plan: json['plan']?.toString(),
+      unlimited: json['unlimited'] == true,
+      creditsRemaining: asInt(json['credits_remaining']),
+      creditsUsed: asInt(json['credits_used']),
+      creditsTotal: asInt(json['credits_total']),
+      monthlyCredits: asInt(json['monthly_credits']),
+      billingResetAt:
+          resetRaw == null ? null : DateTime.tryParse(resetRaw.toString()),
+      userId: (json['user_id'] ?? '').toString(),
+      email: json['email']?.toString(),
+    );
+  }
+
+  bool get hasUsage =>
+      creditsUsed != null ||
+      creditsTotal != null ||
+      creditsRemaining != null ||
+      monthlyCredits != null;
+}
