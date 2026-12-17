@@ -70,6 +70,50 @@ Each row is a JSON object whose non-metadata keys are dynamic fields:
 Task status parsing accepts `task_id`/`id`, `state`/`status`, `done`, and
 `progress.rows`.
 
+`GET /task/{task_id}/output` also returns an `output` object
+(`{id, kind, path}`); `HttpAutumnApi.rows` now returns `AutumnOutput(rows,
+kind: ...)`. `kind` is `research`, `person`, or `company`. The fixture mirrors
+this with `output.kind` (`dev/autumn_profile_response.json` uses `"person"`).
+
+## Profile schema template
+
+Person rows map through `AutumnProfileSchema` (`lib/services/autumn/profile_schema.dart`)
+onto the profile layout. It accepts flat schema columns (lists are read from
+raw cell values when the API returns arrays, otherwise newline-separated):
+
+- `image_url` (aliases: `image`, `headshot_url`, `headshot`, `avatar_url`,
+  `avatar`, `photo_url`, `photo`, `profile_image_url`, `picture`) — headshot
+  URL or local path.
+- `headline` (`role`, `tagline`, `subtitle`, or `title` when it differs from the
+  name).
+- `location` (`based_in`, `city`).
+- `about` (`summary`, `bio`, `overview`, or `description`).
+- `experience` (`work_experience`, `roles`, `career`).
+- `education`, `notes` (`highlights`, `achievements`), `links` (`profiles`,
+  `social_links`, `websites`, `urls`).
+- Any other non-metadata column becomes an all-caps inline extra field (except
+  `website`/`source`/`domain`, which are omitted).
+
+Detection: `output.kind == "person"` always uses the profile layout; rows with
+a strong profile signal (image/headline/experience/education/notes/links) and
+no `company`/`research` kind also map; `company` and `research` remain on the
+generic entry layout. Phone results show a headshot thumbnail, the preview uses
+headline/location/about, and the phone detail / glasses entry render the profile
+layout (glass entry adds the headshot image container beside the name; see
+[hud-ui.md](hud-ui.md)).
+
+### Canned profile fixture
+
+`web/dev/autumn_profile_response.json` is a local-only fixture (gitignored,
+stripped from release builds) with `output.kind: "person"` and three example
+rows (Claude Shannon, Grace Hopper, Alan Turing). Their headshots live at
+`web/dev/profile_claude_shannon.png`, `profile_grace_hopper.png`, and
+`profile_alan_turing.png` (downloaded public-domain Wikimedia portraits, center
+cropped to 160×160, converted to grayscale with a slight contrast/brightness
+boost). The fixture references them as `/dev/profile_*.png`; phone images and
+HUD `ImageLoader` resolve relative to the app base URL. Select the sample in
+Settings → Canned sample → Profile or use `?profile=1`.
+
 ## Canned fixture (default)
 
 Fixtures are local-only: `/web/dev/` is gitignored, served by the Flutter dev
@@ -117,7 +161,10 @@ Fixture behavior:
 - If the file is missing (HTTP 404), the phone shows a clear error telling you
   to create it locally.
 - Settings → **Reload canned response** clears the cached file so edits are
-  picked up without restarting.
+  picked up without restarting. The same card's **Canned sample** switch toggles
+  between `dev/autumn_response.json` (companies) and
+  `dev/autumn_profile_response.json` (profile); `?profile=1` selects the
+  profile sample directly.
 
 The default demo prompt (used by `?demo=1` and `?autostart=1` when no results
 exist) is:

@@ -103,6 +103,26 @@ The entry screen rebuilds to one full-screen container (`containerID: 3`,
 `containerName: "entry"`, `576 × 288`, `isEventCapture: 1`, padding 6) holding
 all fields and sources for the selected result, paginated if needed.
 
+### Image containers (profile headshots)
+
+The same create/rebuild page payload accepts `imageObject` (max 4 per page)
+alongside `textObject`; `containerTotalNum` counts both. Image container fields:
+`xPosition`, `yPosition`, `width` 20–288, `height` 20–144, `containerID`,
+`containerName` (≤16 chars); image containers cannot capture events (the entry
+text container keeps `isEventCapture: 1`).
+
+- Creation only reserves the image placeholder; call
+  `bridge.updateImageRawData({containerID, containerName, imageData})` after
+  create/rebuild succeeds. In this app the data is a base64 PNG string; the
+  simulator/device decodes PNG/JPEG and converts to its 4-bit greyscale display.
+- Wait ~100 ms after a rebuild before sending image data so the host registers
+  the container. Never call `updateImageRawData` concurrently; send one image at
+  a time and await each.
+- Profile entry layout uses image container `4` / `headshot` at
+  `x=6, y=6, 64 × 64`; see [hud-ui.md](hud-ui.md). The service exposes this via
+  `HudImageRenderer` (implemented by `WebGlassesService`) so the mobile stub
+  contract stays untouched.
+
 `textColor` is brightness 0–4 (0 dimmest, 4 brightest). It is deliberately
 omitted from create/rebuild payloads so the host default (4) applies;
 `borderColor` uses a different 0–15 scale. SDK `0.0.16` has no container
@@ -123,7 +143,9 @@ brightness. If a future SDK adds shading, extend `HudTextContainer` and
 `containerID` and `containerName` must match the active page. The split view
 upgrades containers `1` (`nav`) and `2` (`preview`) separately on selection
 changes; the entry screen upgrades container `3` (`entry`) when paging or
-crossing into another entry.
+crossing into another entry. Profile entries also upgrade container `5`
+(`profile`, name/headline header) with text and container `4` (`headshot`) with
+image bytes.
 
 ## Events
 

@@ -120,7 +120,7 @@ class _SettingsViewState extends State<SettingsView> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Reads dev/autumn_response.json',
+                                'Reads ${state.fixtureSample == FixtureSample.profile ? 'dev/autumn_profile_response.json' : 'dev/autumn_response.json'}',
                                 style: autumnText(
                                   p,
                                   size: 13,
@@ -140,6 +140,36 @@ class _SettingsViewState extends State<SettingsView> {
                     ),
                   ),
                 ),
+                if (state.useFixture)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        'Canned sample',
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                          color: p.textDim,
+                        ),
+                      ),
+                      AutumnSegmentedControl<FixtureSample>(
+                        options: const [
+                          AutumnSegmentedOption(
+                            FixtureSample.companies,
+                            'Companies',
+                          ),
+                          AutumnSegmentedOption(
+                            FixtureSample.profile,
+                            'Profile',
+                          ),
+                        ],
+                        value: state.fixtureSample,
+                        onChanged: state.setFixtureSample,
+                      ),
+                    ],
+                  ),
                 const AutumnDivider(),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,8 +218,8 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'web/dev/autumn_response.json is gitignored and '
-                        'served at /dev/autumn_response.json.',
+                        'Canned files in web/dev/ are gitignored and stripped '
+                        'from release builds.',
                         style: autumnText(
                           p,
                           size: 13,

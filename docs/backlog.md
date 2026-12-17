@@ -193,9 +193,45 @@ layouts decide table columns, inline metadata, prose, images, and spacing.
       field keys.
 - [ ] README screenshots are refreshed for the new phone layouts.
 
+## BL-003 — Headshot preprocessing / monochrome image pipeline
+
+**Status:** Backlog / exploratory (not a problem yet)
+**Area:** image assets (`web/dev/profile_*.png`), `ImageLoader`, future HUD image
+layout
+
+For the canned profile sample, headshots were preprocessed once (center crop,
+160×160, grayscale, slight contrast/brightness boost) so they read a little
+better in the glasses' monochrome 4-bit display; the phone shows the same
+processed image. The glasses SDK handles the final conversion and the controller
+just sends PNG bytes through `updateImageRawData`.
+
+Don't over-invest here until real profile images show problems. Later ideas:
+- Per-surface variants: color/full-detail image for phone, higher-contrast
+  monochrome (or dithered) for glasses.
+- Automatic face-aware crop, contrast/levels normalization, optional dithering
+  only when a photo looks muddy; keep a simple fallback.
+- Cache/size budgets, remote image CORS/proxy strategy for live Autumn image
+  URLs, and failure fallbacks.
+- Decide whether the schema carries one `image_url` or separate variants.
+
+## BL-004 — User-defined schema templates and layout picker
+
+**Status:** Backlog / exploratory
+**Area:** `AutumnProfileSchema` (current alias template), Settings, future
+schema→scaffold layer
+
+The current profile template maps a flat `person` row via field aliases
+(`name`, `image_url`, `headline`, `about`, `experience`, `education`, `notes`,
+`links`, plus extras) and uses `output.kind` when available. A future Settings
+surface could let users pick or edit a schema template (map their own column
+names to layout roles, choose a layout, preview the mapping), and optionally
+send a structured `output.schema` / `schema_order` to `POST /task`. Keep the
+built-in company/person/research templates and generic fallback as defaults.
+
 ## Working agreements
 
 - **README screenshots stay current:** whenever phone or HUD UI changes,
   recapture and replace `assets/screenshot.png`, `assets/screenshot-settings.png`,
-  `assets/glasses-*.png`, and any README image embeds in the same change so the
-  README reflects the current UI rather than an older iteration.
+  `assets/screenshot-people*.png`, `assets/glasses-*.png`, and any README image
+  embeds in the same change so the README reflects the current UI rather than an
+  older iteration.

@@ -17,8 +17,9 @@ Results (split view) ──click──► Entry (full screen, flat scrollable fi
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Results | Row titles, windowed | Selected row summary | Scroll: change row (wraps); click: open entry at top; double-click: close HUD |
+| Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: close HUD |
 | Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
+| Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same paging/cross-entry controls as Entry; headshot stays pinned |
 
 - Scroll events are boundary `textEvent`s (`1` = top, `2` = bottom) and wrap
   around the results list, so every swipe moves the selection.
@@ -46,6 +47,28 @@ stable `nav`, `preview`, and `entry` containers (no rebuild, no flicker).
 Entering/leaving a screen uses `rebuildPageContainer` because the container
 set or geometry changes; first open uses `createStartUpPageContainer`.
 
+### Profile entry layout
+
+Person profiles (rows parsed by `AutumnProfileSchema`, usually with
+`output.kind: "person"`) add a headshot image container beside a two-line
+header and a shorter body container:
+
+| Container | `containerID` / name | Position / size | Notes |
+| --- | --- | --- | --- |
+| Headshot image | `4` / `headshot` | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
+| Profile header text | `5` / `profile` | `x=78, y=0, 492 × 68` | capture 0, padding 6; name + headline (plus `· p/n` when paged) |
+| Profile body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page |
+
+When a profile has no loaded headshot, the header uses the full width
+(`x=0, width=576`) and only header + body text containers are created. Page
+changes update both `profile` and `entry` via `textContainerUpgrade`; crossing
+to another profile updates the header/body text and sends new headshot bytes
+(serial `updateImageRawData`) when the image changes. If the container set
+changes (image ↔ no image), the controller uses rebuild. Image sends wait
+100 ms after create/rebuild and are additive to the text HUD, so text remains
+usable if the host rejects an image. See `HudImageRenderer` in
+`lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
+
 `textColor` (brightness 0–4) is omitted, so the host uses its default
 brightness 4. SDK `0.0.16` has no container fill/shading field; the palette
 uses borders and layout, and `HudTextContainer` can carry a future shading
@@ -66,6 +89,11 @@ field when the SDK adds one.
   8 body lines) and 960 bytes, with a `[i/total] Title · page/pages` header
   (title truncated to 24 chars). Long lines word-wrap at 52 columns and field
   blocks stay together on a page unless a single block is taller than a page.
+- Profile body pages are capped at 7 rendered lines and stay within the
+  960-byte total together with the two-line profile header. Profile formatting
+  uses inline all-caps labels (`LOCATION: ...`), dissolves about prose (no
+  "about" label), uses `EXPERIENCE` / `EDUCATION` / `NOTES` headings with
+  hyphen bullets, and omits links/sources/website from the glasses entry.
 - Keeping each page within the viewport means no host-internal scrolling: every
   touchpad/ring scroll reaches a page boundary and produces the boundary
   `textEvent` the controller uses for page/entry transitions.
@@ -107,18 +135,24 @@ approximates nutshell's FK Grotesk.
   yellow **Go** button; error card when a task fails; **Results** section header
   with count, tappable result cards (title, dim subtitle, chevron), and the
   Glasses card with bridge state, last input event, and **Open HUD / Close
-  HUD**.
+  HUD**. Profile results also show a small headshot beside the name and use
+  headline/location as the subtitle.
 - **Result detail**: back header, one card with every field and source, a
   sources card, and full-width yellow **Show on glasses** (opens the HUD at
-  that row and returns).
+  that row and returns). For person profiles: a headshot + name + headline
+  header card with inline `LOCATION:`, an about prose card, Experience /
+  Education / Notes bullet cards, Links, optional extra inline fields, and
+  **Show on glasses**. `AutumnProfileSchema` maps flat schema column aliases
+  onto this layout; top-level `entryPages` renders the matching HUD profile.
 - **Settings**: Autumn API card, Glasses card, collapsible **Glasses layout**
   card, and tappable **Reload canned response** card.
   - **Autumn API**: when no key is saved, a joined input + **Save** button
     stores the key locally (`localStorage` on web, memory fallback elsewhere)
     and fetches usage from `GET /credits`. When saved, the card shows the masked
     key with copy/remove actions, credit usage with a refresh button, and the
-    account plan, followed by the canned-response switch and model tier
-    segmented control (`Ranger` / `Scout` / `Magpie`).
+    account plan, followed by the canned-response switch (**Canned sample**:
+    Companies / Profile when enabled) and model tier segmented control
+    (`Ranger` / `Scout` / `Magpie`).
   - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
     with sliders for **Menu width** (60–240 px, step 4, default 224 px) and
     **Preview chars** (60–400, step 10, default 250). Menu label truncation is
@@ -132,12 +166,17 @@ approximates nutshell's FK Grotesk.
 
 - `?autostart=1` — when the bridge connects, run the canned fixture (if no
   results yet) and open the results HUD. Used by simulator automation.
+- `?profile=1` — select the canned person-profile sample; combine with
+  `?demo=1` or `?autostart=1` to run it directly.
 - `?demo=1` — run the canned fixture immediately, even in a plain browser tab
   with no bridge, for phone UI screenshots.
 
 ## Screenshots
 
-- Phone UI: [`assets/screenshot.png`](../assets/screenshot.png)
+- Phone Companies UI: [`assets/screenshot.png`](../assets/screenshot.png)
 - Phone Settings + Glasses layout: [`assets/screenshot-settings.png`](../assets/screenshot-settings.png)
+- Phone People results: [`assets/screenshot-people-list.png`](../assets/screenshot-people-list.png)
+- Phone People profile: [`assets/screenshot-people.png`](../assets/screenshot-people.png)
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
 - Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)
+- Glasses people profile: [`assets/glasses-profile.png`](../assets/glasses-profile.png)

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,15 +9,18 @@ import 'package:autumn_g2/hud/hud_text.dart';
 import 'package:autumn_g2/models/hud_layout.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
+import 'package:autumn_g2/services/images/image_loader.dart';
 
-class FakeGlasses implements GlassesService, HudRenderer {
+class FakeGlasses implements GlassesService, HudRenderer, HudImageRenderer {
   final _states = StreamController<GlassesConnectionState>.broadcast();
   final _inputs = StreamController<GlassesInputEvent>.broadcast();
 
   List<HudTextContainer> lastPage = const <HudTextContainer>[];
+  HudPage? lastHudPage;
   int createCalls = 0;
   int rebuildCalls = 0;
   final Map<int, String> updates = <int, String>{};
+  final List<HudImageData> imageUpdates = <HudImageData>[];
 
   @override
   bool get requiresManualPairing => false;
@@ -49,6 +54,25 @@ class FakeGlasses implements GlassesService, HudRenderer {
   }
 
   @override
+  Future<void> createImagePage(HudPage page) async {
+    createCalls++;
+    lastHudPage = page;
+    lastPage = page.textContainers;
+  }
+
+  @override
+  Future<void> rebuildImagePage(HudPage page) async {
+    rebuildCalls++;
+    lastHudPage = page;
+    lastPage = page.textContainers;
+  }
+
+  @override
+  Future<void> updateImageRawData(HudImageData data) async {
+    imageUpdates.add(data);
+  }
+
+  @override
   Future<void> updateText({
     required int containerId,
     required String containerName,
@@ -69,6 +93,21 @@ class FakeGlasses implements GlassesService, HudRenderer {
   void emit(GlassesEventKind kind, int type) {
     _inputs.add(GlassesInputEvent(kind: kind, type: type));
   }
+}
+
+class _FakeImageLoader implements ImageLoader {
+  final Map<String, List<int>> images;
+
+  const _FakeImageLoader(this.images);
+
+  @override
+  Future<Uint8List?> load(String url) async {
+    final bytes = images[url];
+    return bytes == null ? null : Uint8List.fromList(bytes);
+  }
+
+  @override
+  void dispose() {}
 }
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -304,6 +343,88 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.results);
     expect(glasses.lastPage.first.width, 144);
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('profile entry renders headshot header and updates image across entries', () async {
+    final glasses = FakeGlasses();
+    final loader = _FakeImageLoader(<String, List<int>>{
+      '/dev/a.png': <int>[1, 2, 3],
+      '/dev/b.png': <int>[4, 5, 6],
+    });
+    final hud = HudController(glasses, imageLoader: loader);
+    AutumnRow profile(String name, String image, String location) {
+      return AutumnRow.fromJson(<String, dynamic>{
+        'name': <String, dynamic>{'value': name},
+        'headline': <String, dynamic>{'value': 'Sample headline for $name'},
+        'image_url': <String, dynamic>{'value': image},
+        'location': <String, dynamic>{'value': location},
+        'about': <String, dynamic>{
+          'value': List<String>.filled(6, 'About $name. ').join(),
+        },
+        'experience': <String, dynamic>{
+          'value': <String>['Role one at $name', 'Role two at $name'],
+        },
+      });
+    }
+
+    final rows = <AutumnRow>[
+      profile('Claude Shannon', '/dev/a.png', 'Cambridge, Massachusetts'),
+      profile('Grace Hopper', '/dev/b.png', 'Arlington, Virginia'),
+    ];
+
+    await hud.open(rows: rows, kind: 'person');
+    expect(glasses.lastPage.first.content, contains('> Claude Shannon'));
+    expect(glasses.lastPage.last.content, contains('Sample headline'));
+    expect(glasses.lastPage.last.content, contains('LOCATION: Cambridge'));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(hud.screen, HudScreen.entry);
+    final page = glasses.lastHudPage;
+    expect(page, isNotNull);
+    expect(page!.imageContainers, hasLength(1));
+    expect(page.imageContainers.single.id, 4);
+    expect(page.imageContainers.single.name, 'headshot');
+    expect(page.imageContainers.single.x, 6);
+    expect(page.imageContainers.single.y, 6);
+    expect(page.imageContainers.single.width, 64);
+    expect(page.imageData, hasLength(1));
+    expect(page.imageData.single.base64Data, base64Encode(<int>[1, 2, 3]));
+
+    final header = page.textContainers.first;
+    expect(header.id, 5);
+    expect(header.name, 'profile');
+    expect(header.x, 78);
+    expect(header.capture, isFalse);
+    expect(header.content, startsWith('Claude Shannon'));
+    final body = page.textContainers.last;
+    expect(body.id, 3);
+    expect(body.name, 'entry');
+    expect(body.y, 72);
+    expect(body.height, 216);
+    expect(body.capture, isTrue);
+    expect(body.content, contains('LOCATION: Cambridge, Massachusetts'));
+    expect(body.content, isNot(contains('Source:')));
+
+    var guard = 0;
+    while (hud.rowIndex == 0 && guard < 8) {
+      glasses.emit(GlassesEventKind.text, 2);
+      await settle();
+      await settle();
+      guard++;
+    }
+    expect(hud.rowIndex, 1);
+    expect(glasses.updates[5], contains('Grace Hopper'));
+    expect(glasses.updates[3], contains('LOCATION: Arlington, Virginia'));
+    expect(glasses.imageUpdates, isNotEmpty);
+    expect(
+      glasses.imageUpdates.last.base64Data,
+      base64Encode(<int>[4, 5, 6]),
+    );
 
     await hud.dispose();
     await glasses.dispose();

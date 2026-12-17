@@ -14,6 +14,8 @@ import 'theme/autumn_theme.dart';
 
 enum AppTab { assistant, settings }
 
+enum FixtureSample { companies, profile }
+
 class AppState extends ChangeNotifier {
   AppState({
     SettingsStore? settingsStore,
@@ -22,16 +24,19 @@ class AppState extends ChangeNotifier {
         _creditsApi = creditsApi ?? HttpAutumnCreditsApi(),
         _glasses = createGlassesService() {
     _loadSettings();
+    if (_profileHook) fixtureSample = FixtureSample.profile;
     _hud = HudController(_glasses, layout: hudLayout);
     _connectionSub = _glasses.connectionState.listen(_onConnection);
     _inputSub = _glasses.inputEvents.listen(_onInput);
     _glasses.initialize();
-    if (_demo) unawaited(run(demoPrompt));
+    if (_demo) unawaited(run(demoPromptForSample));
     if (hasSavedApiKey) unawaited(refreshCredits());
   }
 
   static const String demoPrompt =
       'Find AI infrastructure startups hiring founding engineers.';
+  static const String profileDemoPrompt =
+      'Build a full profile of Claude Shannon.';
 
   final SettingsStore _store;
   final AutumnCreditsApi _creditsApi;
@@ -57,6 +62,8 @@ class AppState extends ChangeNotifier {
   String lastInput = 'None yet';
   AutumnTask? task;
   List<AutumnRow> rows = const <AutumnRow>[];
+  String? outputKind;
+  FixtureSample fixtureSample = FixtureSample.companies;
   bool busy = false;
   String? error;
   AutumnCredits? credits;
@@ -67,8 +74,14 @@ class AppState extends ChangeNotifier {
 
   bool get _autostart => Uri.base.queryParameters['autostart'] == '1';
   bool get _demo => Uri.base.queryParameters['demo'] == '1';
+  bool get _profileHook => Uri.base.queryParameters['profile'] == '1';
   bool get hudOpen => _hud.isOpen;
   bool get hasSavedApiKey => apiKey.trim().isNotEmpty;
+  String get demoPromptForSample =>
+      fixtureSample == FixtureSample.profile ? profileDemoPrompt : demoPrompt;
+  String get fixturePath => fixtureSample == FixtureSample.profile
+      ? 'dev/autumn_profile_response.json'
+      : 'dev/autumn_response.json';
 
   int get navWidth => _navWidth;
   int get previewChars => _previewChars;
@@ -104,6 +117,10 @@ class AppState extends ChangeNotifier {
       min: HudLayoutConfig.minPreviewChars,
       max: HudLayoutConfig.maxPreviewChars,
     );
+    fixtureSample = _store.getString(fixtureSampleStorageKey) ==
+            FixtureSample.profile.name
+        ? FixtureSample.profile
+        : FixtureSample.companies;
   }
 
   AutumnThemePreference _parseTheme(String? raw) {
@@ -236,6 +253,18 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  void setFixtureSample(FixtureSample value) {
+    if (fixtureSample == value) return;
+    fixtureSample = value;
+    _store.setString(fixtureSampleStorageKey, value.name);
+    _resetApi();
+    rows = const <AutumnRow>[];
+    outputKind = null;
+    task = null;
+    error = null;
+    notifyListeners();
+  }
+
   void setUseFixture(bool value) {
     if (useFixture == value) return;
     useFixture = value;
@@ -274,8 +303,10 @@ class AppState extends ChangeNotifier {
         throw AutumnException(finished.message ?? 'Autumn needs more input.');
       }
 
-      rows = await api.rows(finished.id);
-      await _hud.showResults(rows);
+      final output = await api.rows(finished.id);
+      rows = output.rows;
+      outputKind = output.kind;
+      await _hud.showResults(rows, kind: outputKind);
     } on Object catch (e) {
       error = e.toString();
     } finally {
@@ -285,7 +316,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> openHud() async {
-    await _hud.open(rows: rows);
+    await _hud.open(rows: rows, kind: outputKind);
     notifyListeners();
   }
 
@@ -295,7 +326,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> showOnGlasses(int index) async {
-    await _hud.showResults(rows, index: index);
+    await _hud.showResults(rows, index: index, kind: outputKind);
     notifyListeners();
   }
 
@@ -307,7 +338,7 @@ class AppState extends ChangeNotifier {
 
   AutumnApi _apiForMode() {
     if (_api != null) return _api!;
-    if (useFixture) return _api = FixtureAutumnApi();
+    if (useFixture) return _api = FixtureAutumnApi(path: fixturePath);
     if (apiKey.trim().isEmpty) {
       throw const AutumnException(
         'Add your Autumn API key in Settings, or use the canned response.',
@@ -330,9 +361,11 @@ class AppState extends ChangeNotifier {
     if (!_autostart) return;
 
     if (rows.isEmpty && useFixture) {
-      unawaited(run(demoPrompt));
+      unawaited(run(demoPromptForSample));
     } else {
-      unawaited(_hud.open(rows: rows).then((_) => notifyListeners()));
+      unawaited(
+        _hud.open(rows: rows, kind: outputKind).then((_) => notifyListeners()),
+      );
     }
   }
 

@@ -71,3 +71,9 @@ abstract class HudRenderer {
   Future<void> createPage(List<HudTextContainer> containers);
   Future<void> rebuildPage(List<HudTextContainer> containers);
 }
+
+abstract class HudImageRenderer implements HudRenderer {
+  Future<void> createImagePage(HudPage page);
+  Future<void> rebuildImagePage(HudPage page);
+  Future<void> updateImageRawData(HudImageData data);
+}

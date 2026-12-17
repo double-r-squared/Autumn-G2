@@ -37,6 +37,25 @@ up past the top flows to the previous entry's bottom.
 The same two levels are available on the phone: result rows → detail fields →
 **Show on glasses** at any row.
 
+## People profiles
+
+Person rows (`output.kind: "person"`) use a schema template that maps flat
+Autumn schema columns onto a profile layout: a small headshot beside the name
+and headline, inline `LOCATION:` metadata, about prose, experience, education,
+notes, and links. On the glasses the headshot renders in an image container
+pinned next to the name header while the profile body pages below. Results
+cards and the split-view preview use the profile schema formatting too.
+
+Canned sample: **Settings → Canned sample → Profile** (or add `&profile=1` to
+the URL). The canned people are Claude Shannon, Grace Hopper, and Alan Turing
+with local, lightly preprocessed grayscale headshots.
+
+![People results with headshots](assets/screenshot-people-list.png)
+
+![People profile on the phone](assets/screenshot-people.png)
+
+![People profile on the glasses](assets/glasses-profile.png)
+
 ## What works
 
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
@@ -44,6 +63,12 @@ The same two levels are available on the phone: result rows → detail fields �
 - API key + usage in Settings: save a key locally (masked key with copy/remove
   and clear state), read credits from `GET /credits`, refresh, and surface
   errors; canned response remains the default.
+- Profile layout for `person` schemas: headshot + name/headline header, inline
+  metadata, prose and sections, links; glasses image container via
+  `updateImageRawData`; alias-based template in `AutumnProfileSchema`.
+- Canned samples: companies (`web/dev/autumn_response.json`) and profile
+  (`web/dev/autumn_profile_response.json`) switchable in Settings; both
+  gitignored and stripped from release output.
 - Glasses layout controls in Settings: collapse/expand card with **Menu width**
   (60–240 px) and **Preview chars** (60–400) sliders, persisted locally and
   pushed to the open HUD after a debounce.
@@ -75,10 +100,12 @@ lib/main.dart                     # App shell: theme mode + compact header
 lib/app_state.dart                # Bridge, theme pref, settings, task flow, dev hooks
 lib/theme/autumn_theme.dart       # Nutshell palette/type tokens + Material/Forui themes
 lib/widgets/                      # Shared nutshell-style UI wrappers + glasses card
-lib/hud/                          # Results/entry text formatting + HUD controller
-lib/models/hud_layout.dart        # 576 × 288 canvas + container payload models
-lib/services/autumn/              # Autumn models, live HTTP client, fixture client
-lib/views/                        # Assistant, result detail, settings views
+lib/widgets/profile_headshot.dart # Phone headshot with initials fallback
+lib/hud/                          # Results/entry formatting + HUD controller
+lib/models/hud_layout.dart        # 576 × 288 canvas + text/image container models
+lib/services/autumn/              # Autumn models, clients, fixture, profile schema
+lib/services/images/              # Headshot fetch/cache for HUD image containers
+lib/views/                        # Assistant, result/profile detail, settings views
 lib/services/glasses/
   glasses_service.dart            # Contract, events, HudRenderer
   glasses_factory.dart            # Conditional import router

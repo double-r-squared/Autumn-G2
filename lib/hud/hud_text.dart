@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/profile_schema.dart';
 
 const int navWindow = 8;
 const int navMaxChars = 24;
@@ -11,6 +12,10 @@ const int entryHeaderLines = 2;
 const int entryBodyMaxLines = entryPageMaxLines - entryHeaderLines;
 const int entryLineMaxColumns = 52;
 const int entryTitleMaxChars = 24;
+const int profileHeaderNameMaxChars = 28;
+const int profileHeaderHeadlineMaxChars = 48;
+const int profileBodyMaxLines = 7;
+const int profileEntryImageSize = 64;
 
 String oneLine(String value) {
   return value
@@ -71,6 +76,17 @@ String resultsPreview(
 }) {
   final title = oneLine(row.title);
   final header = '[${index + 1}/$total] $title';
+  final profile = AutumnProfileSchema.tryParse(row);
+  if (profile != null) {
+    final lines = <String>[
+      if (profile.headline != null) oneLine(profile.headline!),
+      if (profile.location != null)
+        'LOCATION: ${oneLine(profile.location!)}',
+      if (profile.about != null) oneLine(profile.about!),
+    ];
+    final body = lines.isEmpty ? '' : '\n\n${lines.join('\n')}';
+    return truncate('$header$body', maxChars);
+  }
   final lines = row.columns
       .where((entry) => entry.value.value.isNotEmpty)
       .where((entry) => oneLine(entry.value.value) != title)
@@ -81,6 +97,14 @@ String resultsPreview(
 }
 
 String rowSubtitle(AutumnRow row) {
+  final profile = AutumnProfileSchema.tryParse(row);
+  if (profile != null) {
+    final parts = <String>[
+      if (profile.headline != null) profile.headline!,
+      if (profile.location != null) profile.location!,
+    ];
+    if (parts.isNotEmpty) return truncate(parts.join('  ·  '), 110);
+  }
   final parts = row.columns
       .where((entry) => entry.value.value.isNotEmpty)
       .skip(1)
@@ -129,9 +153,16 @@ class HudEntryDocument {
 
 class HudEntryPage {
   final String text;
+  final String? header;
   final List<HudEntryImage> images;
 
-  const HudEntryPage(this.text, {this.images = const <HudEntryImage>[]});
+  const HudEntryPage(
+    this.text, {
+    this.header,
+    this.images = const <HudEntryImage>[],
+  });
+
+  bool get hasProfileHeader => header != null;
 }
 
 HudEntryDocument entryDocumentForRow(AutumnRow row) {
@@ -153,14 +184,130 @@ List<HudEntryPage> entryPages(
   AutumnRow row, {
   required int index,
   required int total,
+  String? kind,
   int maxBytes = entryPageMaxBytes,
 }) {
+  final profile = AutumnProfileSchema.tryParse(row, outputKind: kind);
+  if (profile != null) {
+    return profileEntryPages(
+      profile,
+      index: index,
+      total: total,
+      maxBytes: maxBytes,
+    );
+  }
   return paginateEntryDocument(
     entryDocumentForRow(row),
     index: index,
     total: total,
     maxBytes: maxBytes,
   );
+}
+
+List<HudEntryPage> profileEntryPages(
+  AutumnProfile profile, {
+  required int index,
+  required int total,
+  int maxBytes = entryPageMaxBytes,
+}) {
+  final name = truncate(oneLine(profile.name), profileHeaderNameMaxChars);
+  final headline = profile.headline == null
+      ? ''
+      : truncate(oneLine(profile.headline!), profileHeaderHeadlineMaxChars);
+  final headerReserve = utf8ByteLength('$name\n$headline · 999/999') + 4;
+  final bodyBudget = maxBytes - headerReserve;
+  final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
+  final segments = _profileSegments(profile);
+  final bodyPages = segments.isEmpty
+      ? const <List<String>>[
+          <String>['(no profile details)'],
+        ]
+      : _paginateSegments(
+          segments,
+          maxLines: profileBodyMaxLines,
+          maxBytes: bodyByteLimit,
+        );
+
+  final images = <HudEntryImage>[
+    if (profile.imageUrl != null)
+      HudEntryImage(name: 'Headshot', url: profile.imageUrl!),
+  ];
+
+  final pages = <HudEntryPage>[];
+  for (var i = 0; i < bodyPages.length; i++) {
+    final pageLabel = bodyPages.length > 1
+        ? '${i + 1}/${bodyPages.length}'
+        : null;
+    final headerLines = <String>[name];
+    if (pageLabel != null) {
+      final suffix = ' · $pageLabel';
+      final maxHeadline = profileHeaderHeadlineMaxChars - suffix.length;
+      final shortHeadline = headline.isEmpty
+          ? ''
+          : maxHeadline > 0
+              ? truncate(headline, maxHeadline)
+              : '';
+      headerLines.add('$shortHeadline$suffix'.trim());
+    } else if (headline.isNotEmpty) {
+      headerLines.add(headline);
+    }
+    pages.add(
+      HudEntryPage(
+        bodyPages[i].join('\n'),
+        header: headerLines.join('\n'),
+        images: images,
+      ),
+    );
+  }
+  return pages;
+}
+
+List<List<String>> _profileSegments(AutumnProfile profile) {
+  final segments = <List<String>>[];
+  if (profile.location != null) {
+    segments.add(
+      _wrapText('LOCATION: ${oneLine(profile.location!)}'),
+    );
+  }
+  if (profile.about != null) {
+    segments.add(_wrapText(profile.about!));
+  }
+  if (profile.experience.isNotEmpty) {
+    segments.add(<String>[
+      'EXPERIENCE',
+      for (final item in profile.experience) ..._bulletLines(item),
+    ]);
+  }
+  if (profile.education.isNotEmpty) {
+    segments.add(<String>[
+      'EDUCATION',
+      for (final item in profile.education) ..._bulletLines(item),
+    ]);
+  }
+  if (profile.highlights.isNotEmpty) {
+    segments.add(<String>[
+      'NOTES',
+      for (final item in profile.highlights) ..._bulletLines(item),
+    ]);
+  }
+  for (final extra in profile.extras) {
+    segments.add(
+      _wrapText('${extra.label.toUpperCase()}: ${preserveLines(extra.value)}'),
+    );
+  }
+  return segments;
+}
+
+List<String> _bulletLines(String item) {
+  final wrapped = _wrapText(
+    preserveLines(item),
+    maxColumns: entryLineMaxColumns - 2,
+  );
+  if (wrapped.isEmpty) return const <String>[];
+  return <String>[
+    '- ${wrapped.first}',
+    for (final line in wrapped.skip(1)) '  $line',
+  ];
 }
 
 List<HudEntryPage> paginateEntryDocument(
@@ -266,7 +413,7 @@ List<List<String>> _paginateSegments(
   return pages;
 }
 
-List<String> _wrapText(String text) {
+List<String> _wrapText(String text, {int maxColumns = entryLineMaxColumns}) {
   final result = <String>[];
   for (final rawLine in text.split('\n')) {
     final line = rawLine.trimRight();
@@ -274,12 +421,12 @@ List<String> _wrapText(String text) {
       result.add('');
       continue;
     }
-    result.addAll(_wrapLine(line));
+    result.addAll(_wrapLine(line, maxColumns: maxColumns));
   }
   return result;
 }
 
-List<String> _wrapLine(String line) {
+List<String> _wrapLine(String line, {int maxColumns = entryLineMaxColumns}) {
   final lines = <String>[];
   var current = StringBuffer();
   var columns = 0;
@@ -294,21 +441,21 @@ List<String> _wrapLine(String line) {
   for (final word in line.split(RegExp(r'\s+'))) {
     if (word.isEmpty) continue;
     final wordColumns = _textColumns(word);
-    if (columns > 0 && columns + 1 + wordColumns <= entryLineMaxColumns) {
+    if (columns > 0 && columns + 1 + wordColumns <= maxColumns) {
       current.write(' ');
       current.write(word);
       columns += 1 + wordColumns;
       continue;
     }
     if (columns > 0) flush();
-    if (wordColumns <= entryLineMaxColumns) {
+    if (wordColumns <= maxColumns) {
       current.write(word);
       columns = wordColumns;
       continue;
     }
     for (final rune in word.runes) {
       final width = _runeColumns(rune);
-      if (columns > 0 && columns + width > entryLineMaxColumns) flush();
+      if (columns > 0 && columns + width > maxColumns) flush();
       current.write(String.fromCharCode(rune));
       columns += width;
     }

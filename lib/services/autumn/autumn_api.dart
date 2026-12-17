@@ -8,7 +8,7 @@ import 'autumn_models.dart';
 abstract class AutumnApi {
   Future<AutumnTask> start(String prompt, {String version = 'ranger'});
   Future<AutumnTask> wait(String taskId);
-  Future<List<AutumnRow>> rows(String taskId);
+  Future<AutumnOutput> rows(String taskId);
   void dispose();
 }
 
@@ -60,18 +60,29 @@ class HttpAutumnApi implements AutumnApi {
   }
 
   @override
-  Future<List<AutumnRow>> rows(String taskId) async {
+  Future<AutumnOutput> rows(String taskId) async {
     final response = await _client.get(
       Uri.parse('$_base/task/$taskId/output?limit=100'),
       headers: _headers,
     );
     final json = _decode(response);
     final rows = json['rows'];
-    if (rows is! List) return const <AutumnRow>[];
-    return rows
-        .whereType<Map>()
-        .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
-        .toList();
+    final output = json['output'];
+    String? kind;
+    if (output is Map) {
+      kind = output['kind']?.toString();
+    } else if (json['kind'] != null) {
+      kind = json['kind'].toString();
+    }
+    return AutumnOutput(
+      rows is! List
+          ? const <AutumnRow>[]
+          : rows
+              .whereType<Map>()
+              .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
+              .toList(),
+      kind: kind,
+    );
   }
 
   Map<String, dynamic> _decode(http.Response response) {
@@ -148,15 +159,20 @@ class FixtureAutumnApi implements AutumnApi {
   }
 
   @override
-  Future<List<AutumnRow>> rows(String taskId) async {
+  Future<AutumnOutput> rows(String taskId) async {
     final fixture = await _load();
     final output = fixture['output'];
     final rows = output is Map ? output['rows'] : null;
-    if (rows is! List) return const <AutumnRow>[];
-    return rows
-        .whereType<Map>()
-        .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
-        .toList();
+    final kind = output is Map ? output['kind']?.toString() : null;
+    return AutumnOutput(
+      rows is! List
+          ? const <AutumnRow>[]
+          : rows
+              .whereType<Map>()
+              .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
+              .toList(),
+      kind: kind,
+    );
   }
 
   void reload() => _fixture = null;

@@ -11,7 +11,8 @@ external JSPromise<JSObject> _waitForEvenAppBridge();
 @JS('window.flutter_inappwebview')
 external JSAny? get _flutterInAppWebView;
 
-class WebGlassesService implements GlassesService, HudRenderer {
+class WebGlassesService
+    implements GlassesService, HudRenderer, HudImageRenderer {
   final _stateController = StreamController<GlassesConnectionState>.broadcast();
   final _inputController = StreamController<GlassesInputEvent>.broadcast();
 
@@ -163,6 +164,65 @@ class WebGlassesService implements GlassesService, HudRenderer {
         .callMethod<JSPromise<JSAny?>>(
           'rebuildPageContainer'.toJS,
           HudLayout.pagePayload(containers).jsify(),
+        )
+        .toDart;
+  }
+
+  @override
+  Future<void> createImagePage(HudPage page) async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>(
+          'createStartUpPageContainer'.toJS,
+          HudLayout.pagePayloadWithImages(
+            page.textContainers,
+            page.imageContainers,
+          ).jsify(),
+        )
+        .toDart;
+    await _sendPageImages(page);
+  }
+
+  @override
+  Future<void> rebuildImagePage(HudPage page) async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>(
+          'rebuildPageContainer'.toJS,
+          HudLayout.pagePayloadWithImages(
+            page.textContainers,
+            page.imageContainers,
+          ).jsify(),
+        )
+        .toDart;
+    await _sendPageImages(page);
+  }
+
+  Future<void> _sendPageImages(HudPage page) async {
+    if (page.imageData.isEmpty) return;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    for (final data in page.imageData) {
+      try {
+        await updateImageRawData(data);
+      } catch (_) {
+        // Keep the text HUD usable if the headset rejects an image.
+      }
+    }
+  }
+
+  @override
+  Future<void> updateImageRawData(HudImageData data) async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>(
+          'updateImageRawData'.toJS,
+          data.toJson().jsify(),
         )
         .toDart;
   }

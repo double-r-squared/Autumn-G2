@@ -583,6 +583,7 @@ class AutumnListItemContent extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? trailingIconPath;
+  final Widget? leading;
   final int titleMaxLines;
   final int subtitleMaxLines;
 
@@ -591,6 +592,7 @@ class AutumnListItemContent extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailingIconPath,
+    this.leading,
     this.titleMaxLines = 2,
     this.subtitleMaxLines = 3,
   });
@@ -601,6 +603,10 @@ class AutumnListItemContent extends StatelessWidget {
     final subtitleText = subtitle?.trim() ?? '';
     return Row(
       children: [
+        if (leading != null) ...[
+          leading!,
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

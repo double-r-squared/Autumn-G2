@@ -1,17 +1,30 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
 import '../services/glasses/glasses_service.dart';
+import '../services/images/image_loader.dart';
 import 'hud_text.dart';
 
 enum HudScreen { results, entry }
+
+enum _EntryMode { generic, profileText, profileImage }
+
+class _LoadedImage {
+  final String url;
+  final Uint8List bytes;
+
+  const _LoadedImage(this.url, this.bytes);
+}
 
 class HudController {
   HudController(
     this._glasses, {
     HudLayoutConfig layout = const HudLayoutConfig(),
-  }) {
+    ImageLoader? imageLoader,
+  }) : _imageLoader = imageLoader ?? HttpImageLoader() {
     _layout = layout;
     _subscription = _glasses.inputEvents.listen(_handle);
   }
@@ -19,8 +32,11 @@ class HudController {
   static const int _navId = 1;
   static const int _previewId = 2;
   static const int _entryId = 3;
+  static const int _headshotId = 4;
+  static const int _profileHeaderId = 5;
 
   final GlassesService _glasses;
+  final ImageLoader _imageLoader;
   HudLayoutConfig _layout = const HudLayoutConfig();
   StreamSubscription<GlassesInputEvent>? _subscription;
 
@@ -29,6 +45,9 @@ class HudController {
   List<HudEntryPage> _pages = const <HudEntryPage>[];
   int _pageIndex = 0;
   HudScreen _screen = HudScreen.results;
+  String? _outputKind;
+  _EntryMode _entryMode = _EntryMode.generic;
+  String? _entryImageUrl;
   bool _open = false;
   bool _busy = false;
 
@@ -38,10 +57,15 @@ class HudController {
   int get rowIndex => _rowIndex;
   int get pageIndex => _pageIndex;
   int get pageCount => _pages.length;
+  String? get outputKind => _outputKind;
   HudLayoutConfig get layout => _layout;
 
   AutumnRow? get _row =>
       _rows.isEmpty ? null : _rows[_rowIndex.clamp(0, _rows.length - 1)];
+
+  HudEntryPage get _currentPage => _pages.isEmpty
+      ? const HudEntryPage('No results yet.')
+      : _pages[_pageIndex.clamp(0, _pages.length - 1)];
 
   void setLayout(HudLayoutConfig layout) {
     _layout = layout;
@@ -56,8 +80,13 @@ class HudController {
     await _push(_resultContainers(), rebuild: true);
   }
 
-  Future<void> open({List<AutumnRow>? rows, int index = 0}) async {
+  Future<void> open({
+    List<AutumnRow>? rows,
+    int index = 0,
+    String? kind,
+  }) async {
     if (rows != null) _rows = rows;
+    _outputKind = kind;
     _rowIndex = _rows.isEmpty ? 0 : index.clamp(0, _rows.length - 1);
     _resetEntry();
     _screen = HudScreen.results;
@@ -66,8 +95,13 @@ class HudController {
     _open = true;
   }
 
-  Future<void> showResults(List<AutumnRow> rows, {int index = 0}) async {
+  Future<void> showResults(
+    List<AutumnRow> rows, {
+    int index = 0,
+    String? kind,
+  }) async {
     _rows = rows;
+    _outputKind = kind;
     _rowIndex = rows.isEmpty ? 0 : index.clamp(0, rows.length - 1);
     _resetEntry();
     _screen = HudScreen.results;
@@ -87,6 +121,7 @@ class HudController {
 
   Future<void> dispose() async {
     await _subscription?.cancel();
+    _imageLoader.dispose();
   }
 
   void _handle(GlassesInputEvent event) {
@@ -106,16 +141,16 @@ class HudController {
         } else if (isDown) {
           _moveRow(1);
         } else if (isClick) {
-          _openEntry();
+          unawaited(_openEntry());
         } else if (isDouble) {
           unawaited(close());
         }
         break;
       case HudScreen.entry:
         if (isDown) {
-          _scrollEntry(1);
+          unawaited(_scrollEntry(1));
         } else if (isUp) {
-          _scrollEntry(-1);
+          unawaited(_scrollEntry(-1));
         } else if (isDouble) {
           _backToResults();
         }
@@ -151,48 +186,110 @@ class HudController {
     }
   }
 
-  void _openEntry() {
+  Future<void> _openEntry() async {
+    if (_busy) return;
     final row = _row;
     if (row == null) return;
-    final pages = entryPages(row, index: _rowIndex, total: _rows.length);
+    final pages = entryPages(
+      row,
+      index: _rowIndex,
+      total: _rows.length,
+      kind: _outputKind,
+    );
     if (pages.isEmpty) return;
-    _pages = pages;
-    _pageIndex = 0;
-    _screen = HudScreen.entry;
-    unawaited(_push(_entryContainers(), rebuild: true));
+
+    _busy = true;
+    try {
+      final page = pages.first;
+      final image = await _loadHeadshot(page);
+      _pages = pages;
+      _pageIndex = 0;
+      _screen = HudScreen.entry;
+      _entryMode = _modeFor(page, image != null);
+      _entryImageUrl = image?.url;
+      await _renderEntryPage(page, image: image, rebuild: true);
+    } finally {
+      _busy = false;
+    }
   }
 
-  void _scrollEntry(int delta) {
-    if (_rows.isEmpty || _pages.isEmpty) return;
+  Future<void> _scrollEntry(int delta) async {
+    if (_busy || _rows.isEmpty || _pages.isEmpty) return;
 
     final nextPage = _pageIndex + delta;
     if (nextPage >= 0 && nextPage < _pages.length) {
       _pageIndex = nextPage;
-      unawaited(_updateEntryText());
+      await _updateEntryText();
       return;
     }
 
-    final nextRow = (_rowIndex + delta) % _rows.length;
     if (_rows.length < 2) return;
-    _rowIndex = nextRow < 0 ? nextRow + _rows.length : nextRow;
-    final row = _rows[_rowIndex];
-    _pages = entryPages(row, index: _rowIndex, total: _rows.length);
-    _pageIndex = delta > 0 ? 0 : _pages.length - 1;
-    unawaited(_updateEntryText());
+    _busy = true;
+    try {
+      final next = (_rowIndex + delta) % _rows.length;
+      final nextRow = next < 0 ? next + _rows.length : next;
+      final row = _rows[nextRow];
+      final pages = entryPages(
+        row,
+        index: nextRow,
+        total: _rows.length,
+        kind: _outputKind,
+      );
+      if (pages.isEmpty) return;
+      final nextPageIndex = delta > 0 ? 0 : pages.length - 1;
+      final page = pages[nextPageIndex];
+      final image = await _loadHeadshot(page);
+      final mode = _modeFor(page, image != null);
+
+      _rowIndex = nextRow;
+      _pages = pages;
+      _pageIndex = nextPageIndex;
+
+      if (mode != _entryMode) {
+        _entryMode = mode;
+        _entryImageUrl = image?.url;
+        await _renderEntryPage(page, image: image, rebuild: true);
+        return;
+      }
+
+      final previousImageUrl = _entryImageUrl;
+      _entryImageUrl = image?.url;
+      await _writeEntryText();
+      if (mode == _EntryMode.profileImage &&
+          image != null &&
+          image.url != previousImageUrl) {
+        await _updateHeadshot(image);
+      }
+    } finally {
+      _busy = false;
+    }
   }
 
   Future<void> _updateEntryText() async {
     if (_busy || _pages.isEmpty) return;
     _busy = true;
     try {
-      await _glasses.updateText(
-        containerId: _entryId,
-        containerName: 'entry',
-        content: _pages[_pageIndex.clamp(0, _pages.length - 1)].text,
-      );
+      await _writeEntryText();
     } finally {
       _busy = false;
     }
+  }
+
+  Future<void> _writeEntryText() async {
+    if (_pages.isEmpty) return;
+    final page = _currentPage;
+    if (_entryMode != _EntryMode.generic && page.header != null) {
+      await _glasses.updateText(
+        containerId: _profileHeaderId,
+        containerName: 'profile',
+        content: page.header!,
+      );
+    }
+    await _glasses.updateText(
+      containerId: _entryId,
+      containerName: 'entry',
+      content: page.text,
+    );
   }
 
   void _backToResults() {
@@ -204,6 +301,138 @@ class HudController {
   void _resetEntry() {
     _pages = const <HudEntryPage>[];
     _pageIndex = 0;
+    _entryMode = _EntryMode.generic;
+    _entryImageUrl = null;
+  }
+
+  Future<_LoadedImage?> _loadHeadshot(HudEntryPage page) async {
+    if (page.header == null || page.images.isEmpty) return null;
+    final image = page.images.first;
+    final url = image.url.trim();
+    if (url.isEmpty) return null;
+    final bytes = await _imageLoader.load(url);
+    if (bytes == null || bytes.isEmpty) return null;
+    return _LoadedImage(url, bytes);
+  }
+
+  _EntryMode _modeFor(HudEntryPage page, bool hasImage) {
+    if (page.header == null) return _EntryMode.generic;
+    return hasImage ? _EntryMode.profileImage : _EntryMode.profileText;
+  }
+
+  HudImageContainer _headshotContainer() {
+    return const HudImageContainer(
+      id: _headshotId,
+      name: 'headshot',
+      x: 6,
+      y: 6,
+      width: profileEntryImageSize,
+      height: profileEntryImageSize,
+    );
+  }
+
+  HudTextContainer _profileHeaderContainer(String content, {required bool withImage}) {
+    return HudTextContainer(
+      id: _profileHeaderId,
+      name: 'profile',
+      x: withImage ? 78 : 0,
+      y: 0,
+      width: withImage ? 492 : HudLayout.canvasWidth,
+      height: 68,
+      content: content,
+      padding: 6,
+    );
+  }
+
+  HudTextContainer _entryContainer(String content, {required bool compact}) {
+    return HudTextContainer(
+      id: _entryId,
+      name: 'entry',
+      x: 0,
+      y: compact ? 72 : 0,
+      width: HudLayout.canvasWidth,
+      height: compact ? 216 : HudLayout.canvasHeight,
+      content: content,
+      capture: true,
+      padding: 6,
+    );
+  }
+
+  HudPage _buildEntryPage(HudEntryPage page, {_LoadedImage? image}) {
+    switch (_entryMode) {
+      case _EntryMode.generic:
+        return HudPage(
+          textContainers: <HudTextContainer>[
+            _entryContainer(page.text, compact: false),
+          ],
+        );
+      case _EntryMode.profileText:
+        return HudPage(
+          textContainers: <HudTextContainer>[
+            _profileHeaderContainer(page.header ?? '', withImage: false),
+            _entryContainer(page.text, compact: true),
+          ],
+        );
+      case _EntryMode.profileImage:
+        final data = image == null
+            ? null
+            : HudImageData(
+                containerId: _headshotId,
+                containerName: 'headshot',
+                base64Data: base64Encode(image.bytes),
+              );
+        return HudPage(
+          textContainers: <HudTextContainer>[
+            _profileHeaderContainer(page.header ?? '', withImage: true),
+            _entryContainer(page.text, compact: true),
+          ],
+          imageContainers: <HudImageContainer>[_headshotContainer()],
+          imageData: <HudImageData>[?data],
+        );
+    }
+  }
+
+  Future<void> _renderEntryPage(
+    HudEntryPage page, {
+    required _LoadedImage? image,
+    required bool rebuild,
+  }) async {
+    final renderer =
+        _glasses is HudRenderer ? _glasses as HudRenderer : null;
+    if (renderer == null) return;
+    final hudPage = _buildEntryPage(page, image: image);
+    if (hudPage.hasImages && renderer is HudImageRenderer) {
+      final imageRenderer = renderer;
+      if (rebuild) {
+        await imageRenderer.rebuildImagePage(hudPage);
+      } else {
+        await imageRenderer.createImagePage(hudPage);
+      }
+      return;
+    }
+    if (rebuild) {
+      await renderer.rebuildPage(hudPage.textContainers);
+    } else {
+      await renderer.createPage(hudPage.textContainers);
+    }
+  }
+
+  Future<void> _updateHeadshot(_LoadedImage image) async {
+    final renderer = _glasses is HudImageRenderer
+        ? _glasses as HudImageRenderer
+        : null;
+    if (renderer == null) return;
+    try {
+      await renderer.updateImageRawData(
+        HudImageData(
+          containerId: _headshotId,
+          containerName: 'headshot',
+          base64Data: base64Encode(image.bytes),
+        ),
+      );
+    } catch (_) {
+      // Text remains visible if an image update fails.
+    }
   }
 
   Future<void> _push(
@@ -251,25 +480,6 @@ class HudController {
         _navContainer(_navText()),
         _previewContainer(_previewText()),
       ];
-
-  List<HudTextContainer> _entryContainers() {
-    final page = _pages.isEmpty
-        ? const HudEntryPage('No results yet.')
-        : _pages[_pageIndex.clamp(0, _pages.length - 1)];
-    return <HudTextContainer>[
-      HudTextContainer(
-        id: _entryId,
-        name: 'entry',
-        x: 0,
-        y: 0,
-        width: HudLayout.canvasWidth,
-        height: HudLayout.canvasHeight,
-        content: page.text,
-        capture: true,
-        padding: 6,
-      ),
-    ];
-  }
 
   HudTextContainer _navContainer(String content) {
     return HudTextContainer(

@@ -149,4 +149,87 @@ void main() {
     expect(preserveLines('line one\r\nline two'), 'line one\nline two');
     expect(oneLine(' line   one\nline two '), 'line one line two');
   });
+
+  test('profile pages render headshot, inline metadata and clean sections', () {
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Claude Shannon', 'source_id': 's1'},
+      'headline': <String, dynamic>{
+        'value': 'Mathematician & engineer · Father of information theory',
+      },
+      'image_url': <String, dynamic>{
+        'value': '/dev/profile_claude_shannon.png',
+      },
+      'location': <String, dynamic>{'value': 'Cambridge, Massachusetts'},
+      'about': <String, dynamic>{
+        'value':
+            'Claude Elwood Shannon (1916–2001) was an American mathematician, electrical engineer, and cryptographer. He founded information theory and laid the groundwork for digital circuit design and modern communication systems.',
+      },
+      'experience': <String, dynamic>{
+        'value': <String>[
+          'Bell Labs · Research mathematician (1941–1972)',
+          'MIT · Professor of mathematics and electrical engineering (1956–1978)',
+        ],
+      },
+      'education': <String, dynamic>{
+        'value': <String>['University of Michigan · B.S. 1936', 'MIT · M.S. & Ph.D. 1940'],
+      },
+      'notes': <String, dynamic>{
+        'value': <String>[
+          'Published A Mathematical Theory of Communication (1948)',
+          'Introduced the bit as a fundamental unit of information',
+        ],
+      },
+      'links': <String, dynamic>{
+        'value': <String>[
+          'https://en.wikipedia.org/wiki/Claude_Shannon',
+          'https://www.britannica.com/biography/Claude-Shannon',
+        ],
+      },
+      'website': <String, dynamic>{'value': 'https://example.com'},
+      '_sources': <String, dynamic>{
+        's1': 'https://en.wikipedia.org/wiki/Claude_Shannon',
+      },
+    });
+
+    final pages = entryPages(row, index: 0, total: 3, kind: 'person');
+    expect(pages.length, greaterThan(1));
+    expect(pages.first.images, hasLength(1));
+    expect(pages.first.images.single.name, 'Headshot');
+    expect(
+      pages.first.images.single.url,
+      '/dev/profile_claude_shannon.png',
+    );
+    expect(pages.first.header, startsWith('Claude Shannon'));
+    expect(pages.first.header, contains('1/${pages.length}'));
+    expect(pages.first.header!.split('\n').length, lessThanOrEqualTo(2));
+
+    final joined = pages.map((page) => page.text).join('\n');
+    expect(joined, contains('LOCATION: Cambridge, Massachusetts'));
+    expect(joined, contains('Claude Elwood Shannon'));
+    expect(joined, contains('EXPERIENCE'));
+    expect(joined, contains('- Bell Labs'));
+    expect(joined, contains('EDUCATION'));
+    expect(joined, contains('NOTES'));
+    expect(joined, isNot(contains('Source:')));
+    expect(joined, isNot(contains('https://')));
+    expect(joined, isNot(contains('website')));
+
+    for (final page in pages) {
+      expect(
+        page.text.split('\n').length,
+        lessThanOrEqualTo(profileBodyMaxLines),
+      );
+      expect(page.images, hasLength(1));
+      expect(
+        utf8ByteLength(page.header ?? '') + utf8ByteLength(page.text),
+        lessThanOrEqualTo(entryPageMaxBytes),
+      );
+    }
+
+    final preview = resultsPreview(row, 0, 3);
+    expect(preview, contains('[1/3] Claude Shannon'));
+    expect(preview, contains('Mathematician & engineer'));
+    expect(preview, contains('LOCATION: Cambridge, Massachusetts'));
+    expect(rowSubtitle(row), contains('Mathematician & engineer'));
+  });
 }

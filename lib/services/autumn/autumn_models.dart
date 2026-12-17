@@ -12,17 +12,20 @@ class AutumnException implements Exception {
 class AutumnCell {
   final String value;
   final String? sourceId;
+  final Object? rawValue;
 
-  const AutumnCell(this.value, [this.sourceId]);
+  const AutumnCell(this.value, [this.sourceId, this.rawValue]);
 
   factory AutumnCell.fromJson(Object? json) {
     if (json is Map && json.containsKey('value')) {
+      final raw = json['value'];
       return AutumnCell(
-        stringify(json['value']),
+        stringify(raw),
         json['source_id']?.toString(),
+        raw,
       );
     }
-    return AutumnCell(stringify(json));
+    return AutumnCell(stringify(json), null, json);
   }
 }
 
@@ -103,6 +106,13 @@ class AutumnTask {
 
   bool get failed => state == 'failed' || state == 'canceled';
   bool get needsInput => state == 'input-required';
+}
+
+class AutumnOutput {
+  final List<AutumnRow> rows;
+  final String? kind;
+
+  const AutumnOutput(this.rows, {this.kind});
 }
 
 class AutumnCredits {

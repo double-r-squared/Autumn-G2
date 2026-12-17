@@ -10,6 +10,81 @@ class HudLayout {
       'textObject': containers.map((c) => c.toJson()).toList(),
     };
   }
+
+  static Map<String, dynamic> pagePayloadWithImages(
+    List<HudTextContainer> textContainers,
+    List<HudImageContainer> imageContainers,
+  ) {
+    return <String, dynamic>{
+      'containerTotalNum': textContainers.length + imageContainers.length,
+      'textObject': textContainers.map((c) => c.toJson()).toList(),
+      if (imageContainers.isNotEmpty)
+        'imageObject': imageContainers.map((c) => c.toJson()).toList(),
+    };
+  }
+}
+
+class HudPage {
+  final List<HudTextContainer> textContainers;
+  final List<HudImageContainer> imageContainers;
+  final List<HudImageData> imageData;
+
+  const HudPage({
+    this.textContainers = const <HudTextContainer>[],
+    this.imageContainers = const <HudImageContainer>[],
+    this.imageData = const <HudImageData>[],
+  });
+
+  bool get hasImages => imageContainers.isNotEmpty && imageData.isNotEmpty;
+}
+
+class HudImageContainer {
+  final int id;
+  final String name;
+  final int x;
+  final int y;
+  final int width;
+  final int height;
+
+  const HudImageContainer({
+    required this.id,
+    required this.name,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'xPosition': x,
+      'yPosition': y,
+      'width': width,
+      'height': height,
+      'containerID': id,
+      'containerName': name,
+    };
+  }
+}
+
+class HudImageData {
+  final int containerId;
+  final String containerName;
+  final String base64Data;
+
+  const HudImageData({
+    required this.containerId,
+    required this.containerName,
+    required this.base64Data,
+  });
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'containerID': containerId,
+      'containerName': containerName,
+      'imageData': base64Data,
+    };
+  }
 }
 
 class HudLayoutConfig {

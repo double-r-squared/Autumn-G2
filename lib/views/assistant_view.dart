@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../hud/hud_text.dart';
+import '../services/autumn/profile_schema.dart';
 import '../theme/autumn_theme.dart';
 import '../widgets/autumn_widgets.dart';
 import '../widgets/glasses_card.dart';
+import '../widgets/profile_headshot.dart';
 import 'result_detail_view.dart';
 
 class AssistantView extends StatefulWidget {
@@ -140,14 +142,30 @@ class _AssistantViewState extends State<AssistantView> {
             )
           else
             for (final entry in state.rows.asMap().entries)
-              AutumnCard(
-                onTap: () => _openDetail(context, entry.key),
-                child: AutumnListItemContent(
-                  title: entry.value.title,
-                  subtitle: rowSubtitle(entry.value),
-                  trailingIconPath: AutumnIcons.chevronRight,
-                  titleMaxLines: 1,
-                ),
+              Builder(
+                builder: (context) {
+                  final row = entry.value;
+                  final profile = AutumnProfileSchema.tryParse(
+                    row,
+                    outputKind: state.outputKind,
+                  );
+                  return AutumnCard(
+                    onTap: () => _openDetail(context, entry.key),
+                    child: AutumnListItemContent(
+                      leading: profile == null
+                          ? null
+                          : ProfileHeadshot(
+                              imageUrl: profile.imageUrl,
+                              initials: profile.initials,
+                              size: 44,
+                            ),
+                      title: row.title,
+                      subtitle: rowSubtitle(row),
+                      trailingIconPath: AutumnIcons.chevronRight,
+                      titleMaxLines: 1,
+                    ),
+                  );
+                },
               ),
           GlassesCard(state: state),
         ],

@@ -63,8 +63,10 @@ evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
 
 `?autostart=1` is a dev hook in `lib/app_state.dart`: once the bridge reports
 `connected`, the app runs the canned fixture if there are no rows yet and
-opens the split-view HUD. `?demo=1` runs the canned fixture in a plain browser
-tab (no bridge) for phone UI screenshots.
+opens the split-view HUD. Add `&profile=1` to run the canned person-profile
+sample (`web/dev/autumn_profile_response.json`) instead; `?demo=1` runs the
+selected canned fixture in a plain browser tab (no bridge) for phone UI
+screenshots, and `?demo=1&profile=1` does so for the people UI.
 
 Endpoints (`http://127.0.0.1:9898`):
 
@@ -105,16 +107,24 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    current row selected; `double_click` on results → `shutDownPageContainer`.
 6. Glasses framebuffer PNGs captured for results and entry (576×288, green
    RGBA lit pixels).
+7. Profile sample (`?autostart=1&profile=1`): `click` opens entry with
+   `RebuildPageContainer` containing `profile` header text (name/headline +
+   page count) and `entry` body plus image object `headshot` (64×64); simulator
+   logs `update_image_raw_data container=4` with PNG bytes and renders the
+   headshot. `down` pages via `TextContainerUpgrade` on `profile` + `entry`;
+   crossing to the next person sends `UpdateImageRawData` for the new headshot.
 
 ### Screenshots
 
 - Glasses: `GET /api/screenshot/glasses` returns 576×288 RGBA with green RGB
   and alpha carrying intensity. Composite alpha onto black when saving docs
-  screenshots (`assets/glasses-results.png`, `assets/glasses-entry.png`).
+  screenshots (`assets/glasses-results.png`, `assets/glasses-entry.png`,
+  `assets/glasses-profile.png`).
 - Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
   minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
-  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (Assistant) and
-  `assets/screenshot-settings.png` (Settings + Glasses layout).
+  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png`,
+  `assets/screenshot-settings.png`, `assets/screenshot-people-list.png`, and
+  `assets/screenshot-people.png` (`?demo=1&profile=1` for the people views).
 - Refresh the README image embeds in `assets/` as the phone/HUD UI evolves so
   the docs never show an outdated iteration.
 

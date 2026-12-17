@@ -72,9 +72,15 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    full-screen entry page with all fields, paginated when needed with
    continuous cross-entry scrolling. Selection/page changes use
    `textContainerUpgrade`; click drills into an entry, double-click returns to
-   results or closes. See [hud-ui.md](hud-ui.md).
-7. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
-   opens the HUD; `?demo=1` runs it in a plain browser tab for screenshots.
+   results or closes. Person profiles use the profile layout + a pinned
+   headshot image container (`updateImageRawData`). See [hud-ui.md](hud-ui.md).
+7. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
+   headshot + name/headline header, inline `LOCATION:`, about prose,
+   experience/education/notes sections, links and inline extras on phone and
+   glasses; canned profile fixture selectable in Settings or `?profile=1`.
+8. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
+   opens the HUD; `?profile=1` selects the profile sample; `?demo=1` runs it in
+   a plain browser tab for screenshots.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.
@@ -94,6 +100,13 @@ In a plain browser tab there is no host, so the service settles on
 - `createPage(List<HudTextContainer>)` → `createStartUpPageContainer`
 - `rebuildPage(List<HudTextContainer>)` → `rebuildPageContainer`
 
+`HudImageRenderer` (also `WebGlassesService`, kept separate from the mobile
+stub) adds:
+
+- `createImagePage(HudPage)` / `rebuildImagePage(HudPage)` → page payload with
+  text + `imageObject`, then image send
+- `updateImageRawData(HudImageData)` → `updateImageRawData` (base64 PNG bytes)
+
 `GlassesInputEvent` carries `kind` (`system`, `text`, `list`), numeric `type`
 (host event enum), `containerName`, optional list `index`/`itemName`, and a
 human-readable `label`.
@@ -107,24 +120,27 @@ human-readable `label`.
 | `lib/theme/autumn_theme.dart` | Nutshell palette tokens, typography, Material/Forui themes |
 | `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
 | `lib/widgets/glasses_card.dart` | Shared Glasses bridge + HUD open/close card |
-| `lib/hud/hud_text.dart` | Windowed nav, results preview, flat entry document/pagination |
-| `lib/hud/hud_controller.dart` | Results ↔ entry navigation, cross-entry scrolling, HUD rendering |
-| `lib/models/hud_layout.dart` | Canvas constants and container payload models |
+| `lib/widgets/profile_headshot.dart` | Phone headshot image with initials fallback |
+| `lib/hud/hud_text.dart` | Windowed nav, results/profile preview, entry/profile pages |
+| `lib/hud/hud_controller.dart` | Results ↔ entry navigation, profile images, HUD rendering |
+| `lib/models/hud_layout.dart` | Canvas constants, text/image containers, page payloads |
 | `lib/views/assistant_view.dart` | Prompt, status, results list, glasses card |
-| `lib/views/result_detail_view.dart` | Field/source detail and **Show on glasses** |
-| `lib/views/settings_view.dart` | API key, fixture toggle, tier, fixture reload |
+| `lib/views/result_detail_view.dart` | Field/source detail, profile detail, **Show on glasses** |
+| `lib/views/settings_view.dart` | API key/usage, canned sample/toggle, tier, layout, reload |
 | `lib/services/autumn/autumn_models.dart` | Task/row/cell/credits parsing |
 | `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` |
 | `lib/services/autumn/autumn_credits.dart` | `GET /credits` client for key/usage |
+| `lib/services/autumn/profile_schema.dart` | Alias-based person profile schema template |
+| `lib/services/images/image_loader.dart` | Headshot fetch/cache for HUD image containers |
 | `lib/services/storage/` | Persisted settings store (`localStorage` web / memory fallback) |
-| `lib/services/glasses/glasses_service.dart` | Shared contract, events, `HudRenderer` |
+| `lib/services/glasses/glasses_service.dart` | Shared contract, events, `HudRenderer`, `HudImageRenderer` |
 | `lib/services/glasses/glasses_factory.dart` | Conditional import router |
 | `lib/services/glasses/glasses_service_stub.dart` | Analyzer fallback |
 | `lib/services/glasses/glasses_service_web.dart` | Active Even Hub JS bridge implementation |
 | `lib/services/glasses/glasses_service_mobile.dart` | Enterprise stub — do not implement yet |
 | `web/index.html` | Flutter web entrypoint; loads SDK bundle first |
 | `web/even_hub_sdk.js` | Generated SDK IIFE bundle (`global EvenHubSDK`) |
-| `web/dev/` | Local canned response (gitignored, stripped from release build) |
+| `web/dev/` | Local canned responses + profile headshots (gitignored, stripped from release) |
 | `assets/icons/` | Selected even-toolkit pixel-art SVGs (+ MIT license) |
 | `app.json` | Even Hub manifest |
 | `test/` | Layout, text/entry formatting, model/credits parsing, HUD controller tests |
