@@ -95,20 +95,22 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    `active_event_container: Some(2)`.
 2. `down` / `up` → `TextContainerUpgrade` on containers 1 and 2 with wrapped
    selection (`> Together AI`, `[2/8] Together AI`).
-3. `click` → `RebuildPageContainer` into fields split view (`> name`,
-   `Modal Labs` + source).
-4. `down`/`up` in fields updates both containers; `click` →
-   `RebuildPageContainer` with one 576×288 `value` container.
-5. `double_click` → back to fields; another `double_click` → back to results.
-   `double_click` on results → `shutDownPageContainer`.
-6. Glasses framebuffer PNGs captured for results/fields/value (576×288,
-   green RGBA lit pixels).
+3. `click` → `RebuildPageContainer` into one full-screen `entry` container
+   (576×288, capture 1) with all fields and sources for the selected row.
+4. `down`/`up` in the entry view → `TextContainerUpgrade` on container 3;
+   scrolling past the last page flows to the next entry's first page, and
+   scrolling up past the first page flows to the previous entry's last page
+   (wrapping across entries).
+5. `double_click` in entry → `RebuildPageContainer` back to results with the
+   current row selected; `double_click` on results → `shutDownPageContainer`.
+6. Glasses framebuffer PNGs captured for results and entry (576×288, green
+   RGBA lit pixels).
 
 ### Screenshots
 
 - Glasses: `GET /api/screenshot/glasses` returns 576×288 RGBA with green RGB
   and alpha carrying intensity. Composite alpha onto black when saving docs
-  screenshots (`assets/glasses-*.png`).
+  screenshots (`assets/glasses-results.png`, `assets/glasses-entry.png`).
 - Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
   minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
   (`deviceScaleFactor: 2`) to capture `assets/screenshot.png`.

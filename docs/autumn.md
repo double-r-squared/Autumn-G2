@@ -1,8 +1,8 @@
 # Autumn AI Integration
 
 Autumn research tasks run on the phone side (`lib/services/autumn/`). Results
-are parsed into rows and rendered on the glasses HUD as a nested list:
-results → fields of the selected row → full field value (see
+are parsed into rows and rendered on the glasses HUD as a flat list:
+results → one scrollable entry page with all fields for the selected row (see
 [hud-ui.md](hud-ui.md)).
 
 ## Client interface
@@ -24,6 +24,10 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
 1. `POST /task` with body
    `{"prompt": "...", "clarify": false, "version": "ranger"}`.
    `version` is `ranger`, `scout`, or `magpie`.
+   Structured task schemas (for example company/person profiles from the API
+   docs) are not sent yet; `research` stays open-ended until those output
+   schemas are decided. The HUD entry model already supports future nested
+   sections and image rows.
 2. `GET /task/{task_id}?wait=50` in a loop until `done: true`.
    HTTP 429/503 pauses for `Retry-After` seconds (default 5) and retries.
    `state: failed` / `canceled` or `state: input-required` surfaces the task

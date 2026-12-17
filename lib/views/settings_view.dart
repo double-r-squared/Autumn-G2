@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../theme/autumn_theme.dart';
+import '../widgets/autumn_widgets.dart';
+import '../widgets/glasses_card.dart';
 
 class SettingsView extends StatefulWidget {
   final AppState state;
@@ -24,96 +27,185 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    final p = AutumnPalette.of(context);
+    final keyEmpty = _apiKey.text.trim().isEmpty;
+    final connected = state.useFixture || state.apiKey.trim().isNotEmpty;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          AutumnCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
               children: [
-                Text(
-                  'AUTUMN API',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _apiKey,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: 'API key',
-                    hintText: 'autumn_...',
-                  ),
-                  onChanged: state.setApiKey,
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Use canned response'),
-                  subtitle: const Text('Reads dev/autumn_response.json'),
-                  value: state.useFixture,
-                  onChanged: state.setUseFixture,
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: state.version,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: 'Model tier',
-                  ),
-                  items: const <DropdownMenuItem<String>>[
-                    DropdownMenuItem(value: 'ranger', child: Text('ranger')),
-                    DropdownMenuItem(value: 'scout', child: Text('scout')),
-                    DropdownMenuItem(value: 'magpie', child: Text('magpie')),
+                Row(
+                  children: [
+                    AutumnStatusDot(connected: connected),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Autumn API',
+                      style: autumnText(p, size: 17, letterSpacing: -0.17),
+                    ),
                   ],
-                  onChanged: (value) {
-                    if (value != null) state.setVersion(value);
-                  },
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AutumnTextField(
+                          controller: _apiKey,
+                          hint: 'autumn_...',
+                          obscureText: true,
+                          borderRadius: const BorderRadius.horizontal(
+                            left: Radius.circular(6),
+                          ),
+                          onChanged: (value) {
+                            state.setApiKey(value);
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                      AutumnYellowButton(
+                        label: 'Save',
+                        tone: keyEmpty
+                            ? AutumnButtonTone.muted
+                            : AutumnButtonTone.yellow,
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(6),
+                        ),
+                        onTap: keyEmpty
+                            ? null
+                            : () {
+                                state.setApiKey(_apiKey.text);
+                                FocusScope.of(context).unfocus();
+                              },
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  'Used for live tasks when the canned response is off.',
+                  style: autumnText(
+                    p,
+                    size: 13,
+                    letterSpacing: -0.13,
+                    color: p.textDim,
+                  ),
+                ),
+                const AutumnDivider(),
+                InkWell(
+                  onTap: () => state.setUseFixture(!state.useFixture),
+                  borderRadius: BorderRadius.circular(6),
+                  hoverColor: p.surfaceLight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Use canned response',
+                                style: autumnText(
+                                  p,
+                                  size: 15,
+                                  letterSpacing: -0.15,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Reads dev/autumn_response.json',
+                                style: autumnText(
+                                  p,
+                                  size: 13,
+                                  letterSpacing: -0.13,
+                                  color: p.textDim,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        AutumnSwitch(
+                          value: state.useFixture,
+                          onChanged: state.setUseFixture,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const AutumnDivider(),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      'Model tier',
+                      style: autumnText(
+                        p,
+                        size: 13,
+                        letterSpacing: -0.13,
+                        color: p.textDim,
+                      ),
+                    ),
+                    AutumnSegmentedControl<String>(
+                      options: const [
+                        AutumnSegmentedOption('ranger', 'Ranger'),
+                        AutumnSegmentedOption('scout', 'Scout'),
+                        AutumnSegmentedOption('magpie', 'Magpie'),
+                      ],
+                      value: state.version,
+                      onChanged: state.setVersion,
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                title: const Text('GLASSES'),
-                subtitle: Text(
-                  'Bridge: ${state.bridge.name}\nLast input: ${state.lastInput}',
+          GlassesCard(state: state),
+          AutumnCard(
+            onTap: state.reloadFixture,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Reload canned response',
+                        style: autumnText(
+                          p,
+                          size: 15,
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'web/dev/autumn_response.json is gitignored and '
+                        'served at /dev/autumn_response.json.',
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                          color: p.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                isThreeLine: true,
-                trailing: FilledButton.tonal(
-                  onPressed: state.hudOpen ? state.closeHud : state.openHud,
-                  child: Text(state.hudOpen ? 'Close HUD' : 'Open HUD'),
-                ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                AutumnIcon(AutumnIcons.restore, size: 18, color: p.textDim),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              const ListTile(
-                title: Text('DEV FIXTURE'),
-                subtitle: Text(
-                  'web/dev/autumn_response.json is gitignored and served '
-                  'at /dev/autumn_response.json.',
-                ),
-              ),
-              ListTile(
-                title: const Text('Reload canned response'),
-                trailing: const Icon(Icons.refresh),
-                onTap: state.reloadFixture,
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

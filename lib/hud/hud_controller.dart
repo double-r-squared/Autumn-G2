@@ -5,7 +5,7 @@ import '../services/autumn/autumn_models.dart';
 import '../services/glasses/glasses_service.dart';
 import 'hud_text.dart';
 
-enum HudScreen { results, fields, value }
+enum HudScreen { results, entry }
 
 class HudController {
   HudController(this._glasses) {
@@ -14,18 +14,18 @@ class HudController {
 
   static const int _navId = 1;
   static const int _previewId = 2;
-  static const int _valueId = 3;
+  static const int _entryId = 3;
   static const int _navWidth = 224;
   static const int _gap = 4;
-  static const int _previewWidth =
-      HudLayout.canvasWidth - _navWidth - _gap;
+  static const int _previewWidth = HudLayout.canvasWidth - _navWidth - _gap;
 
   final GlassesService _glasses;
   StreamSubscription<GlassesInputEvent>? _subscription;
 
   List<AutumnRow> _rows = const <AutumnRow>[];
   int _rowIndex = 0;
-  int _fieldIndex = 0;
+  List<HudEntryPage> _pages = const <HudEntryPage>[];
+  int _pageIndex = 0;
   HudScreen _screen = HudScreen.results;
   bool _open = false;
   bool _busy = false;
@@ -34,17 +34,16 @@ class HudController {
   bool get isOpen => _open;
   List<AutumnRow> get rows => _rows;
   int get rowIndex => _rowIndex;
+  int get pageIndex => _pageIndex;
+  int get pageCount => _pages.length;
 
   AutumnRow? get _row =>
       _rows.isEmpty ? null : _rows[_rowIndex.clamp(0, _rows.length - 1)];
 
-  List<MapEntry<String, AutumnCell>> get _fields =>
-      _row?.columns ?? const <MapEntry<String, AutumnCell>>[];
-
   Future<void> open({List<AutumnRow>? rows, int index = 0}) async {
     if (rows != null) _rows = rows;
     _rowIndex = _rows.isEmpty ? 0 : index.clamp(0, _rows.length - 1);
-    _fieldIndex = 0;
+    _resetEntry();
     _screen = HudScreen.results;
 
     await _push(_resultContainers(), rebuild: _open);
@@ -54,7 +53,7 @@ class HudController {
   Future<void> showResults(List<AutumnRow> rows, {int index = 0}) async {
     _rows = rows;
     _rowIndex = rows.isEmpty ? 0 : index.clamp(0, rows.length - 1);
-    _fieldIndex = 0;
+    _resetEntry();
     _screen = HudScreen.results;
 
     if (_open) {
@@ -91,24 +90,19 @@ class HudController {
         } else if (isDown) {
           _moveRow(1);
         } else if (isClick) {
-          _enterFields();
+          _openEntry();
         } else if (isDouble) {
           unawaited(close());
         }
         break;
-      case HudScreen.fields:
-        if (isUp) {
-          _moveField(-1);
-        } else if (isDown) {
-          _moveField(1);
-        } else if (isClick) {
-          _enterValue();
+      case HudScreen.entry:
+        if (isDown) {
+          _scrollEntry(1);
+        } else if (isUp) {
+          _scrollEntry(-1);
         } else if (isDouble) {
           _backToResults();
         }
-        break;
-      case HudScreen.value:
-        if (isDouble) _backToFields();
         break;
     }
   }
@@ -117,13 +111,6 @@ class HudController {
     if (_rows.length < 2) return;
     _rowIndex = (_rowIndex + delta) % _rows.length;
     if (_rowIndex < 0) _rowIndex += _rows.length;
-    unawaited(_updateSelection());
-  }
-
-  void _moveField(int delta) {
-    if (_fields.length < 2) return;
-    _fieldIndex = (_fieldIndex + delta) % _fields.length;
-    if (_fieldIndex < 0) _fieldIndex += _fields.length;
     unawaited(_updateSelection());
   }
 
@@ -148,28 +135,59 @@ class HudController {
     }
   }
 
-  void _enterFields() {
-    if (_fields.isEmpty) return;
-    _screen = HudScreen.fields;
-    _fieldIndex = 0;
-    unawaited(_push(_fieldContainers(), rebuild: true));
+  void _openEntry() {
+    final row = _row;
+    if (row == null) return;
+    final pages = entryPages(row, index: _rowIndex, total: _rows.length);
+    if (pages.isEmpty) return;
+    _pages = pages;
+    _pageIndex = 0;
+    _screen = HudScreen.entry;
+    unawaited(_push(_entryContainers(), rebuild: true));
   }
 
-  void _enterValue() {
-    if (_fields.isEmpty) return;
-    _screen = HudScreen.value;
-    unawaited(_push(_valueContainers(), rebuild: true));
+  void _scrollEntry(int delta) {
+    if (_rows.isEmpty || _pages.isEmpty) return;
+
+    final nextPage = _pageIndex + delta;
+    if (nextPage >= 0 && nextPage < _pages.length) {
+      _pageIndex = nextPage;
+      unawaited(_updateEntryText());
+      return;
+    }
+
+    final nextRow = (_rowIndex + delta) % _rows.length;
+    if (_rows.length < 2) return;
+    _rowIndex = nextRow < 0 ? nextRow + _rows.length : nextRow;
+    final row = _rows[_rowIndex];
+    _pages = entryPages(row, index: _rowIndex, total: _rows.length);
+    _pageIndex = delta > 0 ? 0 : _pages.length - 1;
+    unawaited(_updateEntryText());
+  }
+
+  Future<void> _updateEntryText() async {
+    if (_busy || _pages.isEmpty) return;
+    _busy = true;
+    try {
+      await _glasses.updateText(
+        containerId: _entryId,
+        containerName: 'entry',
+        content: _pages[_pageIndex.clamp(0, _pages.length - 1)].text,
+      );
+    } finally {
+      _busy = false;
+    }
   }
 
   void _backToResults() {
+    _resetEntry();
     _screen = HudScreen.results;
     unawaited(_push(_resultContainers(), rebuild: true));
   }
 
-  void _backToFields() {
-    if (_fields.isEmpty) return;
-    _screen = HudScreen.fields;
-    unawaited(_push(_fieldContainers(), rebuild: true));
+  void _resetEntry() {
+    _pages = const <HudEntryPage>[];
+    _pageIndex = 0;
   }
 
   Future<void> _push(
@@ -193,13 +211,7 @@ class HudController {
   }
 
   String _navText() {
-    return switch (_screen) {
-      HudScreen.results =>
-        windowedNav(_rows.map((row) => row.title).toList(), _rowIndex),
-      HudScreen.fields =>
-        windowedNav(_fields.map((field) => field.key).toList(), _fieldIndex),
-      HudScreen.value => '',
-    };
+    return windowedNav(_rows.map((row) => row.title).toList(), _rowIndex);
   }
 
   String _previewText() {
@@ -207,45 +219,27 @@ class HudController {
     if (row == null) {
       return 'No results yet.\n\nAsk Autumn on the phone, then open the HUD.';
     }
-
-    if (_screen == HudScreen.fields && _fields.isNotEmpty) {
-      final field = _fields[_fieldIndex.clamp(0, _fields.length - 1)];
-      return fieldPreview(field.key, field.value, _sourceFor(field.value));
-    }
-
     return resultsPreview(row, _rowIndex, _rows.length);
   }
-
-  String? _sourceFor(AutumnCell cell) => _row?.sources[cell.sourceId];
 
   List<HudTextContainer> _resultContainers() => <HudTextContainer>[
         _navContainer(_navText()),
         _previewContainer(_previewText()),
       ];
 
-  List<HudTextContainer> _fieldContainers() {
-    if (_fields.isEmpty) return _resultContainers();
-    final field = _fields[_fieldIndex.clamp(0, _fields.length - 1)];
-    return <HudTextContainer>[
-      _navContainer(_navText()),
-      _previewContainer(
-        fieldPreview(field.key, field.value, _sourceFor(field.value)),
-      ),
-    ];
-  }
-
-  List<HudTextContainer> _valueContainers() {
-    if (_fields.isEmpty) return _resultContainers();
-    final field = _fields[_fieldIndex.clamp(0, _fields.length - 1)];
+  List<HudTextContainer> _entryContainers() {
+    final page = _pages.isEmpty
+        ? const HudEntryPage('No results yet.')
+        : _pages[_pageIndex.clamp(0, _pages.length - 1)];
     return <HudTextContainer>[
       HudTextContainer(
-        id: _valueId,
-        name: 'value',
+        id: _entryId,
+        name: 'entry',
         x: 0,
         y: 0,
         width: HudLayout.canvasWidth,
         height: HudLayout.canvasHeight,
-        content: valueText(field.key, field.value, _sourceFor(field.value)),
+        content: page.text,
         capture: true,
         padding: 6,
       ),

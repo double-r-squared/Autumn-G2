@@ -99,12 +99,16 @@ page shape. The split view uses two text containers (`nav` + `preview`):
 }
 ```
 
-The value screen rebuilds to one full-screen container (`containerID: 3`,
-`containerName: "value"`, `576 × 288`, `isEventCapture: 1`).
+The entry screen rebuilds to one full-screen container (`containerID: 3`,
+`containerName: "entry"`, `576 × 288`, `isEventCapture: 1`, padding 6) holding
+all fields and sources for the selected result, paginated if needed.
 
-`textColor` is deliberately omitted on create: the host schema in simulator
-0.7.1 rejected it as an unknown field, and the device default is level 4
-(brightest) anyway.
+`textColor` is brightness 0–4 (0 dimmest, 4 brightest). It is deliberately
+omitted from create/rebuild payloads so the host default (4) applies;
+`borderColor` uses a different 0–15 scale. SDK `0.0.16` has no container
+fill/shading/background field — only border, radius, padding, and `textColor`
+brightness. If a future SDK adds shading, extend `HudTextContainer` and
+`HudLayout.pagePayload` with that field.
 
 ### Upgrade payload used (`HudLayout` / `GlassesService.updateText`)
 
@@ -118,7 +122,8 @@ The value screen rebuilds to one full-screen container (`containerID: 3`,
 
 `containerID` and `containerName` must match the active page. The split view
 upgrades containers `1` (`nav`) and `2` (`preview`) separately on selection
-changes.
+changes; the entry screen upgrades container `3` (`entry`) when paging or
+crossing into another entry.
 
 ## Events
 

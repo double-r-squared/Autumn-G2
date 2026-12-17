@@ -3,16 +3,16 @@
 Autumn-G2 is an Even G2 HUD research client in the **Consumer Even Hub WebView**
 phase. A Flutter Web app runs inside the Even Realities app (or the Even Hub
 simulator) WebView, calls the Autumn AI API (or a local canned response), and
-renders a nutshell-style split-view list on the glasses through the official
-Even Hub JS bridge.
+renders a nutshell-style results menu and full-screen entry view on the glasses
+through the official Even Hub JS bridge.
 
 The Enterprise mobile SDK path is intentionally stubbed and untouched.
 
 ## Architecture
 
 ```
-Phone UI (Flutter Web)
-  lib/main.dart, lib/views/*
+Phone UI (Flutter Web + Forui)
+  lib/main.dart, lib/views/*, lib/widgets/*, lib/theme/*
         │
         ▼
 AppState (lib/app_state.dart)
@@ -46,24 +46,32 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
   `@evenrealities/even_hub_sdk` (currently `0.0.16`) with `npm run build:sdk`.
 - `lib/models/hud_layout.dart` owns the 576 × 288 canvas constants and the JSON
   payload shape for page creation/rebuild.
+- `lib/theme/autumn_theme.dart` owns nutshell's light/dark palette, type scale,
+  Material theme, and Forui theme. `lib/widgets/autumn_widgets.dart` wraps
+  Forui widgets and even-toolkit pixel icons in nutshell-style primitives
+  (cards, yellow buttons, inputs, icon buttons, segmented control, empty
+  state, status dot).
 
 ## Current behavior
 
-1. **Assistant tab** — prompt text field, status line, **Go**, result rows as
-   tappable cards, and a **Glasses** card (bridge state, last input event,
-   **Open HUD / Close HUD**).
-2. **Result detail** — field cards with selectable values and sources, plus
+1. **Assistant tab** — prompt card with Forui input, status line, yellow **Go**
+   button, error card when a task fails, **Results** cards, and a **Glasses**
+   card (bridge state, last input event, **Open HUD / Close HUD**).
+2. **Result detail** — back header, field/source cards, sources list, and
    **Show on glasses** to open the HUD at that row.
 3. **Settings tab** — Autumn API key, canned-response switch (default on),
-   model tier (`ranger` / `scout` / `magpie`), glasses card, and fixture reload.
-4. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
+   model tier (`ranger` / `scout` / `magpie`), Glasses card, and fixture reload.
+4. **Header** — compact nutshell-style bar with a theme toggle cycling
+   Light → Dark → System (default Light) and a Settings/Assistant icon button.
+5. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
    `GET /task/{id}/output?limit=100`; rows are parsed into dynamic fields with
    `_sources` URLs. See [autumn.md](autumn.md).
-5. **Glasses HUD** — split view (nav + live preview) for results and fields;
-   full-screen value view. Scroll changes the selection in place with
-   `textContainerUpgrade`; click drills in; double-click goes back or closes.
-   See [hud-ui.md](hud-ui.md).
-6. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
+6. **Glasses HUD** — results split view (nav + live preview) opens a single
+   full-screen entry page with all fields, paginated when needed with
+   continuous cross-entry scrolling. Selection/page changes use
+   `textContainerUpgrade`; click drills into an entry, double-click returns to
+   results or closes. See [hud-ui.md](hud-ui.md).
+7. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
    opens the HUD; `?demo=1` runs it in a plain browser tab for screenshots.
 
 In a plain browser tab there is no host, so the service settles on
@@ -92,10 +100,13 @@ human-readable `label`.
 
 | Path | Purpose |
 | --- | --- |
-| `lib/main.dart` | App shell: header + Assistant/Settings segmented nav |
-| `lib/app_state.dart` | Bridge, settings, task flow, autostart/demo hooks |
-| `lib/hud/hud_text.dart` | Windowed nav, preview/value formatting, truncation |
-| `lib/hud/hud_controller.dart` | Results → fields → value navigation and HUD rendering |
+| `lib/main.dart` | App shell: theme mode, compact header, Assistant/Settings switch |
+| `lib/app_state.dart` | Bridge, theme pref, settings, task flow, autostart/demo hooks |
+| `lib/theme/autumn_theme.dart` | Nutshell palette tokens, typography, Material/Forui themes |
+| `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
+| `lib/widgets/glasses_card.dart` | Shared Glasses bridge + HUD open/close card |
+| `lib/hud/hud_text.dart` | Windowed nav, results preview, flat entry document/pagination |
+| `lib/hud/hud_controller.dart` | Results ↔ entry navigation, cross-entry scrolling, HUD rendering |
 | `lib/models/hud_layout.dart` | Canvas constants and container payload models |
 | `lib/views/assistant_view.dart` | Prompt, status, results list, glasses card |
 | `lib/views/result_detail_view.dart` | Field/source detail and **Show on glasses** |
@@ -110,8 +121,9 @@ human-readable `label`.
 | `web/index.html` | Flutter web entrypoint; loads SDK bundle first |
 | `web/even_hub_sdk.js` | Generated SDK IIFE bundle (`global EvenHubSDK`) |
 | `web/dev/` | Local canned response (gitignored, stripped from release build) |
+| `assets/icons/` | Selected even-toolkit pixel-art SVGs (+ MIT license) |
 | `app.json` | Even Hub manifest |
-| `test/` | Layout, text formatting, model parsing, and HUD controller tests |
+| `test/` | Layout, text/entry formatting, model parsing, HUD controller tests |
 | `assets/` | Phone and glasses screenshots used in the README |
 | `AGENTS.md` | Guardrails for coding agents |
 | `docs/` | System documentation (this folder) |
@@ -120,6 +132,6 @@ human-readable `label`.
 See also:
 
 - [autumn.md](autumn.md) — API flow, output row format, canned fixture
-- [hud-ui.md](hud-ui.md) — split-view layout, controls, text limits, phone UI
+- [hud-ui.md](hud-ui.md) — two-level HUD layout, controls, text limits, phone UI
 - [even-hub-sdk.md](even-hub-sdk.md) — bridge API, container schema, events, gotchas
 - [dev-loop.md](dev-loop.md) — toolchain, simulator automation, hardware QR, build/pack

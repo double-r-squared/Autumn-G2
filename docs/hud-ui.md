@@ -1,82 +1,120 @@
 # Glasses HUD and Phone UI
 
-The HUD mirrors nutshell-G2's split view on the 576 × 288 canvas: a nav column
-on the left and a live preview on the right. The phone app shows the same
-result hierarchy as cards, with the glasses as the compact viewer.
+The HUD has two levels on the 576 × 288 canvas: a **results menu** split
+between a navigation column and a live preview, and a single full-screen
+**entry** page with all fields for the selected result. The phone app mirrors
+the same two levels as nutshell-style cards.
 
 ## Screens
 
 ```
-Results (split view) ──click──► Fields (split view) ──click──► Value (full screen)
-       ▲                              │                              │
-       └────────double-click──────────┘◄────────double-click────────┘
+Results (split view) ──click──► Entry (full screen, flat scrollable fields)
+       ▲                              │
+       └────────double-click──────────┘
        │
        └──double-click──► close page (shutDownPageContainer)
 ```
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Results | Row titles, windowed | Selected row summary | Scroll: change row; click: open fields; double-click: close HUD |
-| Fields | Field names of selected row | Selected field value + source | Scroll: change field; click: open full value; double-click: back to results |
-| Value | — | Full field value + source | Double-click: back to fields; click/scroll ignored |
+| Results | Row titles, windowed | Selected row summary | Scroll: change row (wraps); click: open entry at top; double-click: close HUD |
+| Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
 
 - Scroll events are boundary `textEvent`s (`1` = top, `2` = bottom) and wrap
-  around the list, so every swipe moves the selection.
+  around the results list, so every swipe moves the selection.
+- Entry scrolling is continuous across entries: scrolling past an entry's
+  bottom opens the next entry at page 1; scrolling up past the first page opens
+  the previous entry's last page. With multiple rows, boundaries wrap around.
+- On returning to results, the results selection follows the row most recently
+  viewed in the entry.
 - Navigation only listens while the page is open and no render/update is in
   flight.
-- With no rows, the split view still opens and shows `(no results)` plus a
-  hint on the preview.
+- With no rows, the results split view still opens and shows `(no results)`
+  plus a hint on the preview; click is ignored and double-click closes.
 
 ## Container layout
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Split view | `1` / `nav` | `x=0, y=0, 224 × 288` | width 1, color 8, radius 12, padding 6 | 0 |
-| Split view | `2` / `preview` | `x=228, y=0, 348 × 288` | none, padding 6 | 1 |
-| Value | `3` / `value` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
+| Results | `1` / `nav` | `x=0, y=0, 224 × 288` | width 1, color 8, radius 12, padding 6 | 0 |
+| Results | `2` / `preview` | `x=228, y=0, 348 × 288` | none, padding 6 | 1 |
+| Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
-Exactly one container per page captures events. Selection and field changes
-use `textContainerUpgrade` on the stable `nav` and `preview` containers (no
-rebuild, no flicker). Entering/leaving a screen uses `rebuildPageContainer`
-because the container set or geometry changes; first open uses
-`createStartUpPageContainer`.
+Exactly one container per page captures events. Selection changes on results
+and page/entry changes inside the entry view use `textContainerUpgrade` on the
+stable `nav`, `preview`, and `entry` containers (no rebuild, no flicker).
+Entering/leaving a screen uses `rebuildPageContainer` because the container
+set or geometry changes; first open uses `createStartUpPageContainer`.
 
-`textColor` is omitted (host default brightness 4).
+`textColor` (brightness 0–4) is omitted, so the host uses its default
+brightness 4. SDK `0.0.16` has no container fill/shading field; the palette
+uses borders and layout, and `HudTextContainer` can carry a future shading
+field when the SDK adds one.
 
 ## Text budget
 
-- Canvas content limit for create/rebuild is 1000 characters; `updateText`
+- Canvas content limit for create/rebuild is 1000 chars/bytes; `updateText`
   allows 2000.
-- Nav shows a window around the active item (about 8 labels), prefixed with
-  `> ` when active, truncated to 24 characters per label, with `^` / `v`
+- Results nav shows a window around the active item (about 8 labels), prefixed
+  with `> ` when active, truncated to 24 characters per label, with `^` / `v`
   overflow markers. At most 10 lines.
-- Nav and preview text is flattened to one line per entry; the full value
-  screen preserves line breaks inside field values.
-- Preview is truncated to 250 characters; the value screen to 950 characters
-  (stays under the 1000-character page limit).
+- Results preview shows `[i/total] Title` plus the first non-title fields,
+  truncated to 250 characters.
+- Entry pages keep every field (including title/name, description, location,
+  stage, hiring signal, website) and its `Source: <url>` line on one flat page
+  when they fit. Pages are capped at 10 rendered lines (header + blank + up to
+  8 body lines) and 960 bytes, with a `[i/total] Title · page/pages` header
+  (title truncated to 24 chars). Long lines word-wrap at 52 columns and field
+  blocks stay together on a page unless a single block is taller than a page.
+- Keeping each page within the viewport means no host-internal scrolling: every
+  touchpad/ring scroll reaches a page boundary and produces the boundary
+  `textEvent` the controller uses for page/entry transitions.
+- Entry labels and source URLs are flattened to one line; field values keep
+  line breaks.
 - Row title resolution prefers `title`, `name`, `company`, `person`, or
   `headline`, then the first non-empty field.
-- `_sources` maps a cell's `source_id` to a URL, shown as `Source: <url>` on
-  field previews and the value screen. Keys starting with `_` never render as
-  fields.
+- `_sources` maps a cell's `source_id` to a URL, shown as `Source: <url>`.
+  Keys starting with `_` never render as fields.
+
+## Extensible entry model
+
+`lib/hud/hud_text.dart` builds an entry as a `HudEntryDocument` with
+`HudEntrySection` groups (optional heading + blocks) and an image list
+(`HudEntryImage`). Autumn rows map to one section with one block per field;
+future `research` responses can nest selectable sections/entries without
+rewriting `HudController`. Images are attached to the first page in
+`HudEntryPage.images`; rendering them as an image object with the name to its
+right is a future addition to the page layout.
 
 ## Phone UI
 
-Default Material widgets only, arranged like nutshell-G2:
+Flutter + Forui (`forui: ^0.28.1`) with nutshell's light/dark palette and
+typography tokens from `lib/theme/autumn_theme.dart`, shared wrappers in
+`lib/widgets/autumn_widgets.dart`, and the 191-icon Even pixel-art set from
+even-toolkit in `assets/icons/` (MIT; see
+`assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
+approximates nutshell's FK Grotesk.
 
-- Header with `autumn` and a segmented **Assistant / Settings** switch.
-- **Assistant**: prompt card with status and **Go**, result rows as tappable
-  cards, and a **Glasses** card with the bridge state, last input event, and
-  **Open HUD / Close HUD**.
-- **Result detail**: field cards with selectable text and per-field sources,
-  a sources list, and **Show on glasses** (opens the HUD at that row).
-- **Settings**: Autumn API key, canned-response switch, model tier selector
-  (`ranger` / `scout` / `magpie`), glasses card, and fixture reload.
+- **Header** (compact, `px-3 pt-2 pb-1`): theme toggle on the left cycling
+  Light → Dark → System (default Light, sun/moon icon reflecting the effective
+  theme); Settings gear on the right, swapping to a Home icon on Settings to
+  return to Assistant.
+- **Assistant**: prompt card with Forui multiline input, status line, and
+  yellow **Go** button; error card when a task fails; **Results** section header
+  with count, tappable result cards (title, dim subtitle, chevron), and the
+  Glasses card with bridge state, last input event, and **Open HUD / Close
+  HUD**.
+- **Result detail**: back header, one card with every field and source, a
+  sources card, and full-width yellow **Show on glasses** (opens the HUD at
+  that row and returns).
+- **Settings**: Autumn API card (joined input + **Save** button, canned
+  response switch, model tier segmented control `Ranger` / `Scout` /
+  `Magpie`), Glasses card, and tappable **Reload canned response** card.
 
 ## Dev hooks
 
 - `?autostart=1` — when the bridge connects, run the canned fixture (if no
-  results yet) and open the split-view HUD. Used by simulator automation.
+  results yet) and open the results HUD. Used by simulator automation.
 - `?demo=1` — run the canned fixture immediately, even in a plain browser tab
   with no bridge, for phone UI screenshots.
 
@@ -84,5 +122,4 @@ Default Material widgets only, arranged like nutshell-G2:
 
 - Phone UI: [`assets/screenshot.png`](../assets/screenshot.png)
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
-- Glasses fields split view: [`assets/glasses-fields.png`](../assets/glasses-fields.png)
-- Glasses value screen: [`assets/glasses-value.png`](../assets/glasses-value.png)
+- Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)

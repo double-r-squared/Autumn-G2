@@ -25,6 +25,7 @@ class HudTextContainer {
   final int borderColor;
   final int borderRadius;
   final int padding;
+  final int? textColor;
 
   const HudTextContainer({
     required this.id,
@@ -39,6 +40,7 @@ class HudTextContainer {
     this.borderColor = 5,
     this.borderRadius = 0,
     this.padding = 4,
+    this.textColor,
   });
 
   Map<String, dynamic> toJson() {
@@ -55,6 +57,7 @@ class HudTextContainer {
       'containerName': name,
       'isEventCapture': capture ? 1 : 0,
       'content': content,
+      if (textColor != null) 'textColor': textColor,
     };
   }
 }

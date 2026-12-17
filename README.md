@@ -1,36 +1,36 @@
 # Autumn-G2
 
-Autumn G2 turns Even G2 glasses into a split-view research results viewer. A
-Flutter Web app runs inside the Even Realities app (Consumer Even Hub WebView)
-and drives the 576 × 288 HUD through the official Even Hub JS bridge. It calls
-the Autumn AI API, with a local canned response for token-free development.
-The Enterprise mobile SDK path is intentionally stubbed for later.
+Autumn G2 turns Even G2 glasses into a research results viewer. A Flutter Web
+app runs inside the Even Realities app (Consumer Even Hub WebView) and drives
+the 576 × 288 HUD through the official Even Hub JS bridge. It calls the Autumn
+AI API, with a local canned response for token-free development. The Enterprise
+mobile SDK path is intentionally stubbed for later.
 
-The phone UI mirrors nutshell-G2: header with segmented **Assistant /
-Settings** nav, card-based views, result list, result detail, and settings for
-the API key, canned fixture, and model tier.
+The phone UI mirrors nutshell-G2 using Forui: a compact icon header with a
+Light / Dark / System theme toggle, nutshell's light/dark palette and type
+scale, card-based Assistant and Settings views, result detail, and even-toolkit
+pixel-art icons.
 
 ![Autumn G2 phone view and glasses display](assets/screenshot.png)
 
 ## On the glasses
 
-The HUD mirrors nutshell-G2's split view: nav on the left, live preview on the
-right. Scroll to move the selection, tap to drill in, double-tap to go back.
+The HUD has two levels: a results menu split between nav on the left and a live
+preview on the right, and a full-screen entry page with all fields for the
+selected result. Scroll to move through rows or pages, tap a row to open its
+entry, double-tap to go back to results (or close from results).
 
 **Results** — row titles on the left, selected row summary on the right.
 
 ![Results screen, first row](assets/glasses-results.png)
 
-**Fields** — tap a row to browse its fields; the preview shows the selected
-field and its source.
+**Entry** — tap a row to open all fields and sources on one flat, scrollable
+page. Scrolling past an entry's bottom flows to the next entry's top; scrolling
+up past the top flows to the previous entry's bottom.
 
-![Fields screen, name field](assets/glasses-fields.png)
+![Entry screen, all fields](assets/glasses-entry.png)
 
-**Value** — tap a field to open the full value and source on the full canvas.
-
-![Value screen](assets/glasses-value.png)
-
-The same hierarchy is available on the phone: result rows → detail fields →
+The same two levels are available on the phone: result rows → detail fields →
 **Show on glasses** at any row.
 
 ## What works
@@ -40,12 +40,15 @@ The same hierarchy is available on the phone: result rows → detail fields →
 - Canned dev response (`web/dev/autumn_response.json`, gitignored) behind the
   same `AutumnApi` interface, default on; toggle to live API with
   `--dart-define=AUTUMN_API_KEY=...` or the Settings field.
-- Nested glasses list: results → fields → full value; windowed nav, scroll
-  wrap-around, click drill-in, double-click back/close.
-- Split-view rendering with in-place `textContainerUpgrade` on selection
+- Two-level HUD: results split view → single full-screen entry with all fields,
+  paginated under the page byte budget, bidirectional cross-entry scrolling,
+  click drill-in, double-click back/close.
+- Split-view rendering with in-place `textContainerUpgrade` on selection/page
   changes and `rebuildPageContainer` on screen changes.
-- Phone UI: Assistant prompt/results/glasses cards, result detail, Settings,
-  headless hooks `?autostart=1` and `?demo=1`.
+- Phone UI: Forui-based nutshell styling, compact header theme toggle
+  (Light → Dark → System), Assistant prompt/results/glasses cards, result
+  detail, Settings, headless hooks `?autostart=1` and `?demo=1`.
+- Even-toolkit pixel-art icons bundled from `assets/icons/` (MIT).
 - Release build strips `build/web/dev` so the canned response never ships.
 
 ## Project layout
@@ -54,12 +57,15 @@ The same hierarchy is available on the phone: result rows → detail fields →
 app.json                          # Even Hub manifest (com.doublersquared.autumng2)
 AGENTS.md                         # Agent guardrails
 assets/                           # README screenshots
+assets/icons/                     # Selected even-toolkit SVGs + MIT license
 web/index.html                    # Loads even_hub_sdk.js before flutter_bootstrap.js
 web/even_hub_sdk.js               # Bundled @evenrealities/even_hub_sdk (generated)
 web/dev/                          # Local canned response (gitignored)
-lib/main.dart                     # App shell: header + segmented nav
-lib/app_state.dart                # Bridge, settings, task flow, autostart/demo
-lib/hud/                          # HUD text formatting + nested navigation controller
+lib/main.dart                     # App shell: theme mode + compact header
+lib/app_state.dart                # Bridge, theme pref, settings, task flow, dev hooks
+lib/theme/autumn_theme.dart       # Nutshell palette/type tokens + Material/Forui themes
+lib/widgets/                      # Shared nutshell-style UI wrappers + glasses card
+lib/hud/                          # Results/entry text formatting + HUD controller
 lib/models/hud_layout.dart        # 576 × 288 canvas + container payload models
 lib/services/autumn/              # Autumn models, live HTTP client, fixture client
 lib/views/                        # Assistant, result detail, settings views
@@ -134,7 +140,7 @@ evenhub pack app.json build/web --sdk-ver 0.0.16 -o autumn-g2.ehpk
 
 - [`docs/README.md`](docs/README.md) — architecture and repository map
 - [`docs/autumn.md`](docs/autumn.md) — Autumn API flow, row format, canned fixture
-- [`docs/hud-ui.md`](docs/hud-ui.md) — HUD layout, controls, text budgets, phone UI
+- [`docs/hud-ui.md`](docs/hud-ui.md) — two-level HUD layout, controls, text budgets, phone UI
 - [`docs/even-hub-sdk.md`](docs/even-hub-sdk.md) — bridge schema and gotchas
 - [`docs/dev-loop.md`](docs/dev-loop.md) — simulator automation, hardware, build/pack
 

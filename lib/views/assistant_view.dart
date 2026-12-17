@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../hud/hud_text.dart';
+import '../theme/autumn_theme.dart';
+import '../widgets/autumn_widgets.dart';
+import '../widgets/glasses_card.dart';
 import 'result_detail_view.dart';
 
 class AssistantView extends StatefulWidget {
@@ -28,118 +31,127 @@ class _AssistantViewState extends State<AssistantView> {
     super.dispose();
   }
 
+  void _openDetail(BuildContext context, int index) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ResultDetailView(
+          state: widget.state,
+          index: index,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    final p = AutumnPalette.of(context);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          AutumnCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
               children: [
-                Text(
-                  'ASK AUTUMN',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 12),
-                TextField(
+                AutumnTextField(
                   controller: _prompt,
+                  hint: 'What should Autumn research?',
                   minLines: 2,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    hintText: 'What should Autumn research?',
-                  ),
                   onChanged: state.setPrompt,
                 ),
-                const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: Text(state.statusLine)),
+                    Expanded(
+                      child: Text(
+                        state.statusLine,
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                          color: p.textDim,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    FilledButton(
-                      onPressed:
-                          state.busy ? null : () => state.run(_prompt.text),
-                      child: Text(state.busy ? 'Working...' : 'Go'),
+                    AutumnYellowButton(
+                      label: state.busy ? 'Working...' : 'Go',
+                      iconPath: AutumnIcons.go,
+                      tone: state.busy
+                          ? AutumnButtonTone.muted
+                          : AutumnButtonTone.yellow,
+                      onTap: state.busy
+                          ? null
+                          : () => state.run(_prompt.text),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-        ),
-        if (state.error != null) ...[
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.error_outline),
-              title: const Text('Could not run the task'),
-              subtitle: Text(state.error!),
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                title: const Text('RESULTS'),
-                subtitle: Text('${state.rows.length} rows'),
-                trailing: OutlinedButton(
-                  onPressed: state.openHud,
-                  child: const Text('Open HUD'),
-                ),
-              ),
-              const Divider(height: 1),
-              if (state.rows.isEmpty)
-                const ListTile(
-                  title: Text('No results yet'),
-                  subtitle: Text('Run a prompt to fill the glasses list.'),
-                )
-              else
-                ...state.rows.asMap().entries.map(
-                  (entry) => Column(
-                    children: [
-                      ListTile(
-                        title: Text(entry.value.title),
-                        subtitle: Text(rowSubtitle(entry.value)),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ResultDetailView(
-                              state: state,
-                              index: entry.key,
-                            ),
+          if (state.error != null)
+            AutumnCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AutumnIcon(AutumnIcons.alert, size: 20, color: p.negative),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Could not run the task',
+                          style: autumnText(
+                            p,
+                            size: 15,
+                            letterSpacing: -0.15,
                           ),
                         ),
-                      ),
-                      if (entry.key < state.rows.length - 1)
-                        const Divider(height: 1),
-                    ],
+                        const SizedBox(height: 4),
+                        SelectableText(
+                          state.error!,
+                          style: autumnText(
+                            p,
+                            size: 13,
+                            letterSpacing: -0.13,
+                            color: p.textDim,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ],
+              ),
+            ),
+          AutumnSectionHeader(title: 'Results', count: state.rows.length),
+          if (state.rows.isEmpty)
+            const AutumnCard(
+              child: AutumnEmptyState(
+                iconPath: AutumnIcons.search,
+                title: 'No results yet',
+                description: 'Run a prompt to fill the glasses list.',
+              ),
+            )
+          else
+            for (final entry in state.rows.asMap().entries)
+              AutumnCard(
+                onTap: () => _openDetail(context, entry.key),
+                child: AutumnListItemContent(
+                  title: entry.value.title,
+                  subtitle: rowSubtitle(entry.value),
+                  trailingIconPath: AutumnIcons.chevronRight,
+                  titleMaxLines: 1,
                 ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            title: const Text('GLASSES'),
-            subtitle: Text(
-              'Bridge: ${state.bridge.name}\nLast input: ${state.lastInput}',
-            ),
-            isThreeLine: true,
-            trailing: FilledButton.tonal(
-              onPressed: state.hudOpen ? state.closeHud : state.openHud,
-              child: Text(state.hudOpen ? 'Close HUD' : 'Open HUD'),
-            ),
-          ),
-        ),
-      ],
+              ),
+          GlassesCard(state: state),
+        ],
+      ),
     );
   }
 }

@@ -7,6 +7,7 @@ import 'services/autumn/autumn_api.dart';
 import 'services/autumn/autumn_models.dart';
 import 'services/glasses/glasses_factory.dart';
 import 'services/glasses/glasses_service.dart';
+import 'theme/autumn_theme.dart';
 
 enum AppTab { assistant, settings }
 
@@ -29,6 +30,8 @@ class AppState extends ChangeNotifier {
   AutumnApi? _api;
 
   AppTab tab = AppTab.assistant;
+  final ValueNotifier<AutumnThemePreference> themeNotifier =
+      ValueNotifier<AutumnThemePreference>(AutumnThemePreference.light);
   GlassesConnectionState bridge = GlassesConnectionState.disconnected;
   String apiKey = const String.fromEnvironment('AUTUMN_API_KEY');
   bool useFixture = true;
@@ -57,6 +60,19 @@ class AppState extends ChangeNotifier {
 
   void setTab(AppTab value) {
     tab = value;
+    notifyListeners();
+  }
+
+  AutumnThemePreference get themePreference => themeNotifier.value;
+
+  ThemeMode get themeMode => switch (themePreference) {
+    AutumnThemePreference.light => ThemeMode.light,
+    AutumnThemePreference.dark => ThemeMode.dark,
+    AutumnThemePreference.system => ThemeMode.system,
+  };
+
+  void cycleTheme() {
+    themeNotifier.value = themePreference.next;
     notifyListeners();
   }
 
@@ -183,6 +199,7 @@ class AppState extends ChangeNotifier {
     unawaited(_hud.dispose());
     unawaited(_glasses.dispose());
     _api?.dispose();
+    themeNotifier.dispose();
     super.dispose();
   }
 }

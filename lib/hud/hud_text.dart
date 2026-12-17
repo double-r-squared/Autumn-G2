@@ -1,12 +1,28 @@
+import 'dart:convert';
+
 import '../services/autumn/autumn_models.dart';
 
 const int navWindow = 8;
 const int navMaxChars = 24;
+const int entryPageMaxBytes = 960;
+const int entryPageMaxLines = 10;
+const int entryHeaderLines = 2;
+const int entryBodyMaxLines = entryPageMaxLines - entryHeaderLines;
+const int entryLineMaxColumns = 52;
+const int entryTitleMaxChars = 24;
 
 String oneLine(String value) {
   return value
       .replaceAll(RegExp(r'[\x00-\x1F\x7F]+'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
+String preserveLines(String value) {
+  return value
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]'), '')
       .trim();
 }
 
@@ -47,26 +63,15 @@ String windowedNav(
 }
 
 String resultsPreview(AutumnRow row, int index, int total) {
-  final header = '[${index + 1}/$total] ${oneLine(row.title)}';
+  final title = oneLine(row.title);
+  final header = '[${index + 1}/$total] $title';
   final lines = row.columns
       .where((entry) => entry.value.value.isNotEmpty)
+      .where((entry) => oneLine(entry.value.value) != title)
       .take(4)
       .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}');
-  return truncate('$header\n\n${lines.join('\n')}', 250);
-}
-
-String fieldPreview(String name, AutumnCell cell, String? source) {
-  final sourceLine = source == null ? '' : '\n\nSource: ${oneLine(source)}';
-  return truncate('${oneLine(name)}\n\n${oneLine(cell.value)}$sourceLine', 250);
-}
-
-String valueText(String name, AutumnCell cell, String? source) {
-  final body = cell.value.replaceAll(
-    RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]'),
-    '',
-  );
-  final sourceLine = source == null ? '' : '\n\nSource: $source';
-  return truncate('${oneLine(name)}\n\n$body$sourceLine', 950);
+  final body = lines.isEmpty ? '' : '\n\n${lines.join('\n')}';
+  return truncate('$header$body', 250);
 }
 
 String rowSubtitle(AutumnRow row) {
@@ -77,3 +82,249 @@ String rowSubtitle(AutumnRow row) {
       .map((entry) => '${entry.key}: ${oneLine(entry.value.value)}');
   return truncate(parts.join('  ·  '), 110);
 }
+
+class HudEntryImage {
+  final String name;
+  final String url;
+
+  const HudEntryImage({required this.name, required this.url});
+}
+
+class HudEntryBlock {
+  final String label;
+  final String value;
+  final String? source;
+
+  const HudEntryBlock({
+    required this.label,
+    required this.value,
+    this.source,
+  });
+}
+
+class HudEntrySection {
+  final String? heading;
+  final List<HudEntryBlock> blocks;
+
+  const HudEntrySection({this.heading, required this.blocks});
+}
+
+class HudEntryDocument {
+  final String title;
+  final List<HudEntrySection> sections;
+  final List<HudEntryImage> images;
+
+  const HudEntryDocument({
+    required this.title,
+    required this.sections,
+    this.images = const <HudEntryImage>[],
+  });
+}
+
+class HudEntryPage {
+  final String text;
+  final List<HudEntryImage> images;
+
+  const HudEntryPage(this.text, {this.images = const <HudEntryImage>[]});
+}
+
+HudEntryDocument entryDocumentForRow(AutumnRow row) {
+  final blocks = <HudEntryBlock>[];
+  for (final entry in row.columns) {
+    final cell = entry.value;
+    final source = cell.sourceId == null ? null : row.sources[cell.sourceId];
+    blocks.add(
+      HudEntryBlock(label: entry.key, value: cell.value, source: source),
+    );
+  }
+  return HudEntryDocument(
+    title: row.title,
+    sections: <HudEntrySection>[HudEntrySection(blocks: blocks)],
+  );
+}
+
+List<HudEntryPage> entryPages(
+  AutumnRow row, {
+  required int index,
+  required int total,
+  int maxBytes = entryPageMaxBytes,
+}) {
+  return paginateEntryDocument(
+    entryDocumentForRow(row),
+    index: index,
+    total: total,
+    maxBytes: maxBytes,
+  );
+}
+
+List<HudEntryPage> paginateEntryDocument(
+  HudEntryDocument document, {
+  required int index,
+  required int total,
+  int maxBytes = entryPageMaxBytes,
+}) {
+  final baseHeader =
+      '[${index + 1}/$total] ${truncate(oneLine(document.title), entryTitleMaxChars)}';
+  final headerReserve = utf8ByteLength('$baseHeader · 9999/9999') + 2;
+  final bodyBudget = maxBytes - headerReserve;
+  final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
+  final segments = _entrySegments(document);
+  final bodyPages = segments.isEmpty
+      ? const <List<String>>[
+          <String>['(no fields)'],
+        ]
+      : _paginateSegments(
+          segments,
+          maxLines: entryBodyMaxLines,
+          maxBytes: bodyByteLimit,
+        );
+
+  final pages = <HudEntryPage>[];
+  for (var i = 0; i < bodyPages.length; i++) {
+    final header = bodyPages.length > 1
+        ? '$baseHeader · ${i + 1}/${bodyPages.length}'
+        : baseHeader;
+    pages.add(HudEntryPage('$header\n\n${bodyPages[i].join('\n')}'));
+  }
+
+  if (document.images.isNotEmpty) {
+    final first = pages.first;
+    pages[0] = HudEntryPage(first.text, images: document.images);
+  }
+  return pages;
+}
+
+List<List<String>> _entrySegments(HudEntryDocument document) {
+  final segments = <List<String>>[];
+  for (final section in document.sections) {
+    final heading = section.heading == null ? '' : oneLine(section.heading!);
+    if (heading.isNotEmpty) {
+      segments.add(_wrapText(heading));
+    }
+    for (final block in section.blocks) {
+      final lines = <String>[];
+      final label = oneLine(block.label);
+      if (label.isNotEmpty) lines.addAll(_wrapText(label));
+      final value = preserveLines(block.value);
+      lines.addAll(_wrapText(value.isEmpty ? '(empty)' : value));
+      final source = block.source == null ? '' : oneLine(block.source!);
+      if (source.isNotEmpty) lines.addAll(_wrapText('Source: $source'));
+      if (lines.isNotEmpty) segments.add(lines);
+    }
+  }
+  return segments;
+}
+
+List<List<String>> _paginateSegments(
+  List<List<String>> segments, {
+  required int maxLines,
+  required int maxBytes,
+}) {
+  final pages = <List<String>>[];
+  var current = <String>[];
+
+  bool fits(List<String> lines) =>
+      lines.length <= maxLines && utf8ByteLength(lines.join('\n')) <= maxBytes;
+
+  void flush() {
+    if (current.isEmpty) return;
+    pages.add(current);
+    current = <String>[];
+  }
+
+  for (final segment in segments) {
+    final withGap = <String>[
+      ...current,
+      if (current.isNotEmpty) '',
+      ...segment,
+    ];
+    if (fits(withGap)) {
+      current = withGap;
+      continue;
+    }
+    if (fits(segment)) {
+      flush();
+      current = <String>[...segment];
+      continue;
+    }
+    flush();
+    for (final line in segment) {
+      final next = <String>[...current, line];
+      if (current.isNotEmpty && !fits(next)) {
+        flush();
+      }
+      current.add(line);
+    }
+  }
+  flush();
+  return pages;
+}
+
+List<String> _wrapText(String text) {
+  final result = <String>[];
+  for (final rawLine in text.split('\n')) {
+    final line = rawLine.trimRight();
+    if (line.isEmpty) {
+      result.add('');
+      continue;
+    }
+    result.addAll(_wrapLine(line));
+  }
+  return result;
+}
+
+List<String> _wrapLine(String line) {
+  final lines = <String>[];
+  var current = StringBuffer();
+  var columns = 0;
+
+  void flush() {
+    final value = current.toString().trimRight();
+    if (value.isNotEmpty) lines.add(value);
+    current = StringBuffer();
+    columns = 0;
+  }
+
+  for (final word in line.split(RegExp(r'\s+'))) {
+    if (word.isEmpty) continue;
+    final wordColumns = _textColumns(word);
+    if (columns > 0 && columns + 1 + wordColumns <= entryLineMaxColumns) {
+      current.write(' ');
+      current.write(word);
+      columns += 1 + wordColumns;
+      continue;
+    }
+    if (columns > 0) flush();
+    if (wordColumns <= entryLineMaxColumns) {
+      current.write(word);
+      columns = wordColumns;
+      continue;
+    }
+    for (final rune in word.runes) {
+      final width = _runeColumns(rune);
+      if (columns > 0 && columns + width > entryLineMaxColumns) flush();
+      current.write(String.fromCharCode(rune));
+      columns += width;
+    }
+  }
+  flush();
+  return lines.isEmpty ? const <String>[''] : lines;
+}
+
+int _textColumns(String value) =>
+    value.runes.fold<int>(0, (total, rune) => total + _runeColumns(rune));
+
+int _runeColumns(int rune) {
+  final wide = (rune >= 0x1100 && rune <= 0x115F) ||
+      (rune >= 0x2E80 && rune <= 0xA4CF) ||
+      (rune >= 0xAC00 && rune <= 0xD7A3) ||
+      (rune >= 0xF900 && rune <= 0xFAFF) ||
+      (rune >= 0xFE30 && rune <= 0xFE6F) ||
+      (rune >= 0xFF00 && rune <= 0xFF60) ||
+      (rune >= 0xFFE0 && rune <= 0xFFE6) ||
+      (rune >= 0x1F300 && rune <= 0x1FAFF) ||
+      (rune >= 0x20000 && rune <= 0x3FFFD);
+  return wide ? 2 : 1;
+}
+
+int utf8ByteLength(String value) => utf8.encode(value).length;
