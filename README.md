@@ -13,9 +13,9 @@ pixel-art icons. Settings stores the Autumn API key locally, tracks credits via
 `GET /credits`, and exposes persisted Glasses layout controls (menu width and
 preview chars).
 
-![Autumn G2 phone view and glasses display](assets/screenshot.png)
-
-![Autumn G2 Settings with API key, usage, and Glasses layout](assets/screenshot-settings.png)
+| Companies & results | Settings & layout |
+| --- | --- |
+| ![Autumn G2 phone view](assets/screenshot.png) | ![Autumn G2 Settings with API key, usage, and Glasses layout](assets/screenshot-settings.png) |
 
 ## On the glasses
 
@@ -50,9 +50,9 @@ Canned sample: **Settings → Canned sample → Profile** (or add `&profile=1` t
 the URL). The canned people are Claude Shannon, Grace Hopper, and Alan Turing
 with local, lightly preprocessed grayscale headshots.
 
-![People results with headshots](assets/screenshot-people-list.png)
-
-![People profile on the phone](assets/screenshot-people.png)
+| People results | People profile |
+| --- | --- |
+| ![People results with headshots](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
 
 ![People profile on the glasses](assets/glasses-profile.png)
 
