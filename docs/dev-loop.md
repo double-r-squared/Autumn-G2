@@ -1,0 +1,127 @@
+# Dev Loop and Toolchain
+
+## Installed toolchain
+
+| Tool | Version | Location |
+| --- | --- | --- |
+| Flutter SDK | 3.50.3 stable | `~/development/flutter` |
+| Node.js | 24.14.0 | nvm |
+| `evenhub` CLI | 0.3.1 | global npm |
+| `evenhub-simulator` | 0.9.5 | global npm |
+
+`~/development/flutter/bin` is not on the default `PATH`; add it (e.g. in
+`~/.zshrc`):
+
+```bash
+export PATH="$HOME/development/flutter/bin:$PATH"
+```
+
+Flutter 3.50 notes:
+
+- Material widgets now come from `package:material_ui/material_ui.dart`
+  (`material_ui: ^1.1.0` in `pubspec.yaml`), not `package:flutter/material.dart`.
+- Flutter commands must be run as your user, not root (root-owned files in the
+  project or Flutter cache cause permission problems).
+
+## Local dev loop (simulator)
+
+Terminal 1 — Flutter web dev server on a fixed port:
+
+```bash
+flutter run -d web-server --web-port 5173 --web-hostname 127.0.0.1
+```
+
+Terminal 2 — Even Hub simulator:
+
+```bash
+evenhub-simulator http://127.0.0.1:5173
+```
+
+With debug logging (prints every bridge call received by the simulator):
+
+```bash
+RUST_LOG=debug evenhub-simulator http://127.0.0.1:5173
+```
+
+Notes:
+
+- Debug builds take ~20 s to compile/serve before the app boots in the sim.
+- The simulator's webview screenshot endpoint (`/api/screenshot/webview`) can
+  come back blank because Flutter renders inside a shadow root that
+  `html2canvas` does not traverse; use the glasses framebuffer screenshot and
+  simulator logs for assertions instead.
+- `evenhub-simulator` opens a GUI window; header log lines confirm the
+  automation server once `--automation-port` is passed.
+
+## Headless automation
+
+```bash
+evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
+```
+
+`?autostart=1` is a dev hook in `lib/main.dart`: once the bridge reports
+`connected`, the app calls `createStartUpPageContainer` automatically.
+
+Endpoints (`http://127.0.0.1:9898`):
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/ping` | Health check → `pong` |
+| `GET /api/screenshot/glasses` | 576×288 RGBA PNG of the framebuffer; lit pixels have `alpha > 0` |
+| `GET /api/screenshot/webview` | Host webview PNG via html2canvas |
+| `GET /api/console[?since_id=N]` | Captured console/error entries |
+| `DELETE /api/console` | Clear console buffer |
+| `POST /api/input` | `{"action": "up\|down\|click\|double_click\|long_press\|long_press_release\|context_menu"}` |
+
+Smoke loop:
+
+```bash
+curl -X POST http://127.0.0.1:9898/api/input \
+  -H 'Content-Type: application/json' -d '{"action":"click"}'
+curl -s http://127.0.0.1:9898/api/screenshot/glasses -o glasses.png
+```
+
+Input is silently dropped until an event-capturing container exists; allow
+~4 s after launch (keying off a log line is better than sleeping).
+
+Verified behavior (simulator 0.9.5, SDK 0.0.16):
+
+1. `createStartUpPageContainer` accepted and drawn; log shows
+   `active_event_container: Some(1)`.
+2. `click` → app logs `CLICK (0)` → `textContainerUpgrade` with
+   `Counter: 1` reaches the simulator.
+3. Glasses framebuffer has lit pixels (experiment measured 923 of 165,888).
+
+## Real G2 hardware
+
+Prereqs: Developer Mode enabled on the G2 (see the vendor quickstart docs),
+same Wi-Fi for laptop and phone.
+
+```bash
+evenhub qr --url "http://<YOUR_LAN_IP>:5173"
+```
+
+Scan from the Even Realities app → Even Hub → Scan QR. The phone loads the
+live dev server; keep the dev server running for hot reload.
+
+## Checks and builds
+
+```bash
+flutter analyze
+flutter test
+flutter build web --release
+evenhub pack app.json build/web --sdk-ver 0.0.16 -o autumn-g2.ehpk
+npm run build:sdk
+```
+
+`flutter build web --release` copies `web/even_hub_sdk.js` into `build/web/`
+and the custom `web/index.html` keeps the SDK script tag before
+`flutter_bootstrap.js`.
+
+## Package scripts
+
+- `npm run build:sdk` — rebundle `web/even_hub_sdk.js` from `node_modules`
+- `npm run dev` — `flutter run -d web-server --web-port 5173`
+- `npm run sim` — `evenhub-simulator http://localhost:5173`
+- `npm run analyze` — `flutter analyze`
+- `npm run build:web` — `flutter build web --release`

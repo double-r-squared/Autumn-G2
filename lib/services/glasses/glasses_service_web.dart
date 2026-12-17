@@ -1,0 +1,195 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import '../../models/hud_layout.dart';
+import 'glasses_service.dart';
+
+@JS('EvenHubSDK.waitForEvenAppBridge')
+external JSPromise<JSObject> _waitForEvenAppBridge();
+
+@JS('window.flutter_inappwebview')
+external JSAny? get _flutterInAppWebView;
+
+class WebGlassesService implements GlassesService {
+  final _stateController = StreamController<GlassesConnectionState>.broadcast();
+  final _inputController = StreamController<GlassesInputEvent>.broadcast();
+
+  JSObject? _bridge;
+  JSFunction? _unsubscribeEvents;
+  bool _disposed = false;
+
+  @override
+  bool get requiresManualPairing => false;
+
+  @override
+  Stream<GlassesConnectionState> get connectionState =>
+      _stateController.stream;
+
+  @override
+  Stream<GlassesInputEvent> get inputEvents => _inputController.stream;
+
+  @override
+  Future<void> initialize() async {
+    if (_bridge != null) return;
+    _emitState(GlassesConnectionState.connecting);
+
+    if (_flutterInAppWebView == null) {
+      _emitState(GlassesConnectionState.browserPreview);
+      return;
+    }
+
+    try {
+      _bridge = await _waitForEvenAppBridge()
+          .toDart
+          .timeout(const Duration(seconds: 8));
+      _subscribeEvents();
+      _emitState(GlassesConnectionState.connected);
+    } catch (_) {
+      _emitState(GlassesConnectionState.browserPreview);
+    }
+  }
+
+  void _subscribeEvents() {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    final listener = ((JSObject event) {
+      final sysEvent = event['sysEvent'];
+      if (sysEvent == null || !sysEvent.isA<JSObject>()) return;
+
+      final typeValue = (sysEvent as JSObject)['eventType'];
+      final rawType = typeValue == null ? 0 : _eventTypeValue(typeValue);
+      if (rawType < 0) return;
+      if (!_disposed) {
+        _inputController.add(GlassesInputEvent(_eventLabel(rawType), rawType));
+      }
+    }).toJS;
+
+    final unsubscribe = bridge.callMethod('onEvenHubEvent'.toJS, listener);
+    if (unsubscribe != null && unsubscribe.isA<JSFunction>()) {
+      _unsubscribeEvents = unsubscribe as JSFunction;
+    }
+  }
+
+  int _eventTypeValue(JSAny? value) {
+    if (value == null) return -1;
+    if (value.isA<JSNumber>()) return (value as JSNumber).toDartInt;
+    if (value.isA<JSString>()) {
+      final raw = (value as JSString).toDart;
+      return _eventTypeByName[raw] ?? int.tryParse(raw) ?? -1;
+    }
+    return -1;
+  }
+
+  String _eventLabel(int rawType) => switch (rawType) {
+        0 => 'CLICK',
+        1 => 'SCROLL_UP',
+        2 => 'SCROLL_DOWN',
+        3 => 'DOUBLE_CLICK',
+        4 => 'FOREGROUND_ENTER',
+        5 => 'FOREGROUND_EXIT',
+        6 => 'ABNORMAL_EXIT',
+        7 => 'SYSTEM_EXIT',
+        8 => 'IMU_DATA',
+        9 => 'LONG_PRESS',
+        10 => 'LONG_PRESS_RELEASE',
+        _ => 'EVENT_$rawType',
+      };
+
+  @override
+  Future<void> createStartupPage({
+    required int containerId,
+    required String containerName,
+    required String content,
+  }) async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    final payload = HudLayout.startupPagePayload(
+      containerId: containerId,
+      containerName: containerName,
+      content: content,
+    ).jsify();
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>(
+          'createStartUpPageContainer'.toJS,
+          payload,
+        )
+        .toDart;
+  }
+
+  @override
+  Future<void> updateText({
+    required int containerId,
+    required String containerName,
+    required String content,
+  }) async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    final payload = HudLayout.textUpgradePayload(
+      containerId: containerId,
+      containerName: containerName,
+      content: content,
+    ).jsify();
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>('textContainerUpgrade'.toJS, payload)
+        .toDart;
+  }
+
+  @override
+  Future<void> shutdownPage() async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>(
+          'shutDownPageContainer'.toJS,
+          0.toJS,
+        )
+        .toDart;
+  }
+
+  @override
+  Future<void> dispose() async {
+    _disposed = true;
+    _unsubscribeEvents?.callAsFunction();
+    _unsubscribeEvents = null;
+    _bridge = null;
+    await _stateController.close();
+    await _inputController.close();
+  }
+
+  void _emitState(GlassesConnectionState state) {
+    if (!_disposed) _stateController.add(state);
+  }
+}
+
+const _eventTypeByName = <String, int>{
+  'CLICK': 0,
+  'CLICK_EVENT': 0,
+  'SCROLL_TOP': 1,
+  'SCROLL_TOP_EVENT': 1,
+  'SCROLL_BOTTOM': 2,
+  'SCROLL_BOTTOM_EVENT': 2,
+  'DOUBLE_CLICK': 3,
+  'DOUBLE_CLICK_EVENT': 3,
+  'FOREGROUND_ENTER': 4,
+  'FOREGROUND_ENTER_EVENT': 4,
+  'FOREGROUND_EXIT': 5,
+  'FOREGROUND_EXIT_EVENT': 5,
+  'ABNORMAL_EXIT': 6,
+  'ABNORMAL_EXIT_EVENT': 6,
+  'SYSTEM_EXIT': 7,
+  'SYSTEM_EXIT_EVENT': 7,
+  'IMU_DATA_REPORT': 8,
+  'LONG_PRESS': 9,
+  'LONG_PRESS_EVENT': 9,
+  'LONG_PRESS_RELEASE': 10,
+  'LONG_PRESS_RELEASE_EVENT': 10,
+};
+
+GlassesService getPlatformGlassesService() => WebGlassesService();

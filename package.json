@@ -1,0 +1,21 @@
+{
+  "name": "autumn-g2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Even G2 starter harness (Flutter WebView phase)",
+  "scripts": {
+    "build:sdk": "esbuild node_modules/@evenrealities/even_hub_sdk/dist/index.js --bundle --format=iife --global-name=EvenHubSDK --outfile=web/even_hub_sdk.js",
+    "dev": "flutter run -d web-server --web-port 5173",
+    "sim": "evenhub-simulator http://localhost:5173",
+    "analyze": "flutter analyze",
+    "build:web": "flutter build web --release"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/double-r-squared/Autumn-G2.git"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "^0.0.16",
+    "esbuild": "^0.28.2"
+  }
+}
