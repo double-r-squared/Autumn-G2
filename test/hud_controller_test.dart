@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/hud/hud_controller.dart';
 import 'package:autumn_g2/hud/hud_text.dart';
+import 'package:autumn_g2/models/autumn_case.dart';
 import 'package:autumn_g2/models/hud_layout.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
@@ -283,7 +284,7 @@ void main() {
 
     await hud.open();
     expect(glasses.lastPage.first.content, '(no results)');
-    expect(glasses.lastPage.last.content, contains('No results yet'));
+    expect(glasses.lastPage.last.content, contains('No entries yet'));
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -425,6 +426,132 @@ void main() {
       glasses.imageUpdates.last.base64Data,
       base64Encode(<int>[4, 5, 6]),
     );
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('cases list navigates case -> results -> entry and back', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+    final caseA = AutumnCase(
+      id: 'a',
+      title: 'Case A',
+      prompts: const <String>['Find Modal Labs'],
+      rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')],
+      outputKind: 'research',
+      createdAt: DateTime(2026, 12, 17),
+    );
+    final caseB = AutumnCase(
+      id: 'b',
+      title: 'Case B',
+      prompts: const <String>['Find Together AI'],
+      rows: <AutumnRow>[row('Together AI', 'Open-source inference')],
+      outputKind: 'research',
+      createdAt: DateTime(2026, 12, 18),
+    );
+
+    await hud.openCases(<AutumnCase>[caseA, caseB], activeCaseId: 'b');
+    expect(hud.screen, HudScreen.cases);
+    expect(hud.caseIndex, 1);
+    expect(glasses.createCalls, 1);
+    expect(glasses.lastPage.first.content, contains('> Case B'));
+    expect(glasses.lastPage.first.content, contains('  Case A'));
+    expect(glasses.lastPage.last.content, contains('[2/2] Case B'));
+    expect(glasses.lastPage.last.content, contains('1 entry · research'));
+
+    glasses.emit(GlassesEventKind.text, 1);
+    await settle();
+    expect(hud.caseIndex, 0);
+    expect(glasses.updates[1], contains('> Case A'));
+    expect(glasses.updates[2], contains('[1/2] Case A'));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.results);
+    expect(hud.rows.single.title, 'Modal Labs');
+    expect(glasses.lastPage.first.content, contains('> Modal Labs'));
+    expect(glasses.lastPage.last.content, contains('[1/1] Modal Labs'));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.entry);
+    expect(glasses.lastPage.single.content, contains('name\nModal Labs'));
+
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.screen, HudScreen.results);
+
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.screen, HudScreen.cases);
+    expect(glasses.lastPage.first.content, contains('> Case A'));
+
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.isOpen, isFalse);
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('empty cases screen shows a placeholder and closes on double click', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+
+    await hud.openCases(const <AutumnCase>[]);
+    expect(hud.screen, HudScreen.cases);
+    expect(glasses.lastPage.first.content, '(no cases)');
+    expect(glasses.lastPage.last.content, contains('No cases yet'));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.cases);
+
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.isOpen, isFalse);
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('showCaseResults jumps to a case results view and back to cases', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+    final caseA = AutumnCase(
+      id: 'a',
+      title: 'Case A',
+      rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')],
+      outputKind: 'research',
+      createdAt: DateTime(2026, 12, 17),
+    );
+    final caseB = AutumnCase(
+      id: 'b',
+      title: 'Case B',
+      rows: <AutumnRow>[
+        row('Together AI', 'Open-source inference'),
+        row('Baseten', 'Model serving'),
+      ],
+      outputKind: 'research',
+      createdAt: DateTime(2026, 12, 18),
+    );
+
+    await hud.showCaseResults(
+      <AutumnCase>[caseA, caseB],
+      caseId: 'b',
+      rowIndex: 1,
+    );
+    expect(hud.screen, HudScreen.results);
+    expect(hud.rows, hasLength(2));
+    expect(hud.rowIndex, 1);
+    expect(glasses.lastPage.first.content, contains('> Baseten'));
+    expect(glasses.lastPage.last.content, contains('[2/2] Baseten'));
+
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.screen, HudScreen.cases);
+    expect(glasses.lastPage.first.content, contains('> Case B'));
 
     await hud.dispose();
     await glasses.dispose();

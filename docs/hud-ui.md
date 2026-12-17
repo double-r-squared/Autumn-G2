@@ -1,44 +1,50 @@
 # Glasses HUD and Phone UI
 
-The HUD has two levels on the 576 × 288 canvas: a **results menu** split
-between a navigation column and a live preview, and a single full-screen
-**entry** page with all fields for the selected result. The phone app mirrors
-the same two levels as nutshell-style cards.
+The HUD has three levels on the 576 × 288 canvas: a **cases** menu, a **results
+menu** split between a navigation column and a live preview, and a single
+full-screen **entry** page with all fields for the selected result. The phone
+app mirrors this as a cases list → case view (entries + bottom chat composer) →
+result/profile detail.
 
 ## Screens
 
 ```
-Results (split view) ──click──► Entry (full screen, flat scrollable fields)
-       ▲                              │
-       └────────double-click──────────┘
-       │
-       └──double-click──► close page (shutDownPageContainer)
+Cases (split view) ──click──► Results (split view) ──click──► Entry (full screen)
+      ▲                              ▲                              │
+      │                              └────────double-click──────────┘
+      └────────double-click──────────┘
+      │
+      └──double-click──► close page (shutDownPageContainer)
 ```
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: close HUD |
+| Cases | Case titles, windowed | Selected case summary (entries/kind/last prompt) | Scroll: change case (wraps); click: open case results; double-click: close HUD |
+| Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: back to cases |
 | Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same paging/cross-entry controls as Entry; headshot stays pinned |
 
 - Scroll events are boundary `textEvent`s (`1` = top, `2` = bottom) and wrap
-  around the results list, so every swipe moves the selection.
+  around lists so every swipe moves the selection.
 - Entry scrolling is continuous across entries: scrolling past an entry's
   bottom opens the next entry at page 1; scrolling up past the first page opens
   the previous entry's last page. With multiple rows, boundaries wrap around.
 - On returning to results, the results selection follows the row most recently
-  viewed in the entry.
+  viewed in the entry. Opening HUD normally lands on **Cases** with the active
+  phone case selected; **Show on glasses** deep-links to that case's Results at
+  the chosen row.
 - Navigation only listens while the page is open and no render/update is in
   flight.
-- With no rows, the results split view still opens and shows `(no results)`
-  plus a hint on the preview; click is ignored and double-click closes.
+- With no cases, the cases split view opens with `(no cases)` and a "No cases
+  yet" hint (click ignored, double-click closes). With no rows, a case's
+  results view opens with `(no results)` and "No entries yet".
 
 ## Container layout
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Results | `1` / `nav` | `x=0, y=0, 224 × 288` | width 1, color 8, radius 12, padding 6 | 0 |
-| Results | `2` / `preview` | `x=228, y=0, 348 × 288` | none, padding 6 | 1 |
+| Cases & Results | `1` / `nav` | `x=0, y=0, 224 × 288` | width 1, color 8, radius 12, padding 6 | 0 |
+| Cases & Results | `2` / `preview` | `x=228, y=0, 348 × 288` | none, padding 6 | 1 |
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
 Exactly one container per page captures events. Selection changes on results
@@ -78,9 +84,11 @@ field when the SDK adds one.
 
 - Canvas content limit for create/rebuild is 1000 chars/bytes; `updateText`
   allows 2000.
-- Results nav shows a window around the active item (about 8 labels), prefixed
-  with `> ` when active, truncated to 24 characters per label, with `^` / `v`
-  overflow markers. At most 10 lines.
+- Cases and results nav show a window around the active item (about 8 labels),
+  prefixed with `> ` when active, truncated dynamically from menu width (max
+  24 characters per label), with `^` / `v` overflow markers. At most 10 lines.
+- Case preview shows `[i/total] Case title`, entry count/kind, and last prompt
+  (omitted when identical to the title), truncated to 250 characters.
 - Results preview shows `[i/total] Title` plus the first non-title fields,
   truncated to 250 characters.
 - Entry pages keep every field (including title/name, description, location,
@@ -106,37 +114,48 @@ field when the SDK adds one.
 
 ## Extensible entry model
 
-`lib/hud/hud_text.dart` builds an entry as a `HudEntryDocument` with
-`HudEntrySection` groups (optional heading + blocks) and an image list
-(`HudEntryImage`). Autumn rows map to one section with one block per field;
-future `research` responses can nest selectable sections/entries without
-rewriting `HudController`. Images are attached to the first page in
-`HudEntryPage.images`; rendering them as an image object with the name to its
-right is a future addition to the page layout.
+`lib/hud/hud_text.dart` maps rows into pages via `HudEntryPage`. Generic rows
+use `HudEntryDocument` with `HudEntrySection` groups (optional heading +
+blocks); profile rows map through `AutumnProfileSchema` to dedicated profile
+pages with a two-line header, inline all-caps metadata, dissolved prose and
+bullet sections. Future nested `research` responses can add sections/entries
+without rewriting navigation. Headshot images render through
+`HudImageRenderer` with the name/headline header beside them.
 
-Formatting is currently generic (`label\nvalue\nSource: ...` in row order).
-Replacing that with schema-driven inline labels/prose/scaffold layouts is
-planned in [`backlog.md`](backlog.md) (BL-001).
+Generic field formatting (`label\nvalue\nSource: ...` row order) is still used
+for non-profile rows; broader schema-driven company formatting remains in
+[`backlog.md`](backlog.md) (BL-001).
 
 ## Phone UI
 
-Flutter + Forui (`forui: ^0.28.1`) with nutshell's light/dark palette and
-typography tokens from `lib/theme/autumn_theme.dart`, shared wrappers in
-`lib/widgets/autumn_widgets.dart`, and the 191-icon Even pixel-art set from
-even-toolkit in `assets/icons/` (MIT; see
-`assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
+Flutter + Forui (`forui: ^0.28.1`) with nutshell typography and three palettes
+in `lib/theme/autumn_theme.dart` (Light, Dark, and an Autumn palette sampled
+from autumn.ai's cream `#F4F1EC` / surface `#FDFCFC` / espresso `#2E2219` /
+orange `#D86B23` tokens), shared wrappers in `lib/widgets/autumn_widgets.dart`,
+and the 191-icon Even pixel-art set from even-toolkit in `assets/icons/` (MIT;
+see `assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
 approximates nutshell's FK Grotesk.
 
 - **Header** (compact, `px-3 pt-2 pb-1`): theme toggle on the left cycling
-  Light → Dark → System (default Light, sun/moon icon reflecting the effective
-  theme); Settings gear on the right, swapping to a Home icon on Settings to
-  return to Assistant.
-- **Assistant**: prompt card with Forui multiline input, status line, and
-  yellow **Go** button; error card when a task fails; **Results** section header
-  with count, tappable result cards (title, dim subtitle, chevron), and the
-  Glasses card with bridge state, last input event, and **Open HUD / Close
-  HUD**. Profile results also show a small headshot beside the name and use
-  headline/location as the subtitle.
+  Light → Dark → Autumn → System (default Light, sun/moon icon reflecting the
+  effective theme); Settings gear on the right, swapping to a Home icon on
+  Settings to return to cases/case.
+- **Cases** (top-level): yellow **New case** button at the top, then a simple
+  card list of saved cases (title + `N entries`/kind, chevron). Empty state
+  prompts creating a case. Pressing **New case** creates a `case-n (date)`
+  default and opens it immediately.
+- **Case**: header with back-to-cases, title, and rename button (dialog; a
+  rename marks the title custom so the first prompt won't replace it).
+  - Entries use **cards when 1–2 results** (company: name + location right,
+    description below; people: 44px headshot + name + headline/location), and
+    **dense rows when >2** (one card with dividers; company rows show name,
+    one-line description, location right; people rows show 32px headshot, name,
+    one-line headline, chevron) so roughly 10–14 fit on screen. No Results
+    header.
+  - The **chat composer** is pinned at the bottom: rounded Forui text field
+    with `Message Autumn...` and an inline circular yellow send button
+    (`AutumnIcons.go`); busy status appears just above it and errors as a card
+    in the body. The case title updates from the first prompt unless renamed.
 - **Result detail**: back header, one card with every field and source, a
   sources card, and full-width yellow **Show on glasses** (opens the HUD at
   that row and returns). For person profiles: a headshot + name + headline
@@ -151,32 +170,39 @@ approximates nutshell's FK Grotesk.
     and fetches usage from `GET /credits`. When saved, the card shows the masked
     key with copy/remove actions, credit usage with a refresh button, and the
     account plan, followed by the canned-response switch (**Canned sample**:
-    Companies / Profile when enabled) and model tier segmented control
-    (`Ranger` / `Scout` / `Magpie`).
+    Companies / Profile when enabled), model tier segmented control
+    (`Ranger` / `Scout` / `Magpie`), Glasses card, and layout/reload cards.
   - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
     with sliders for **Menu width** (60–240 px, step 4, default 224 px) and
     **Preview chars** (60–400, step 10, default 250). Menu label truncation is
     derived from the menu width; changes persist and are pushed to an open HUD
     after a 300 ms debounce via `rebuildPageContainer` so the nav/preview
     container geometry updates.
-  - Storage: theme preference, API key, and layout knobs persist across
-    reloads on web through `lib/services/storage/` (memory fallback elsewhere).
+  - Storage: saved cases (titles, custom-title/prompted flags, prompts, rows,
+    output kind, errors), theme preference, API key, and layout knobs persist
+    across reloads on web through `lib/services/storage/` (memory fallback
+    elsewhere). `?reset=1` clears stored cases for deterministic dev runs.
 
 ## Dev hooks
 
-- `?autostart=1` — when the bridge connects, run the canned fixture (if no
-  results yet) and open the results HUD. Used by simulator automation.
+- `?autostart=1` — when the bridge connects, run the canned fixture if needed
+  and open the HUD **cases** list. Used by simulator automation.
 - `?profile=1` — select the canned person-profile sample; combine with
   `?demo=1` or `?autostart=1` to run it directly.
-- `?demo=1` — run the canned fixture immediately, even in a plain browser tab
-  with no bridge, for phone UI screenshots.
+- `?demo=1` — create a case, run the canned fixture immediately, and open it
+  in the case view even in a plain browser tab with no bridge, for phone UI
+  screenshots.
+- `?reset=1` — clear persisted cases before hooks run.
 
 ## Screenshots
 
-- Phone Companies UI: [`assets/screenshot.png`](../assets/screenshot.png)
+- Phone Cases (Light): [`assets/screenshot.png`](../assets/screenshot.png)
+- Phone Case view (Light): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
 - Phone Settings + Glasses layout: [`assets/screenshot-settings.png`](../assets/screenshot-settings.png)
-- Phone People results: [`assets/screenshot-people-list.png`](../assets/screenshot-people-list.png)
+- Phone Autumn theme: [`assets/screenshot-autumn.png`](../assets/screenshot-autumn.png)
+- Phone People case: [`assets/screenshot-people-list.png`](../assets/screenshot-people-list.png)
 - Phone People profile: [`assets/screenshot-people.png`](../assets/screenshot-people.png)
+- Glasses cases split view: [`assets/glasses-cases.png`](../assets/glasses-cases.png)
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
 - Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)
 - Glasses people profile: [`assets/glasses-profile.png`](../assets/glasses-profile.png)

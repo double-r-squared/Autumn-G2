@@ -107,8 +107,8 @@ HIRING SIGNAL: Hiring founding infrastructure engineers;
       formatting; the menu list still uses the schema's title.
 - [ ] Unknown/open-ended `research` fields fall back to a readable layout
       instead of raw `label\nvalue` dumps.
-- [ ] Existing two-level navigation, line/byte pagination, and cross-entry
-      scrolling remain unchanged; controller tests stay green.
+- [ ] Existing cases → results → entry navigation, line/byte pagination, and
+      cross-entry scrolling remain unchanged; controller tests stay green.
 - [ ] Unit tests cover ordering, inline metadata formatting, dissolved prose
       labels, omitted website/source, fallback behavior, and future nested
       sections/images.
@@ -166,6 +166,11 @@ layouts decide table columns, inline metadata, prose, images, and spacing.
 
 ### Mobile layout ideas to explore
 
+- **Implemented first pass:** top-level case list + New case, case view with
+  dense row format (card format for 1–2 entries), company location to the right
+  of the name, and bottom chat composer. Remaining directions below are still
+  open.
+
 - **Companies/results:** place a static spreadsheet/table card above the chat
   composer. Default to roughly a quarter of the screen, showing the top ~3
   rows with a fade/ellipsis cue toward the end; allow scrolling inside that
@@ -217,6 +222,8 @@ Don't over-invest here until real profile images show problems. Later ideas:
 ## BL-004 — User-defined schema templates and layout picker
 
 **Status:** Backlog / exploratory
+**Progress:** Built-in profile template/alias mapping in `AutumnProfileSchema`
+and person layout (phone + glasses); user-editable templates remain future.
 **Area:** `AutumnProfileSchema` (current alias template), Settings, future
 schema→scaffold layer
 
@@ -231,7 +238,8 @@ built-in company/person/research templates and generic fallback as defaults.
 ## Working agreements
 
 - **README screenshots stay current:** whenever phone or HUD UI changes,
-  recapture and replace `assets/screenshot.png`, `assets/screenshot-settings.png`,
+  recapture and replace `assets/screenshot.png`, `assets/screenshot-case.png`,
+  `assets/screenshot-settings.png`, `assets/screenshot-autumn.png`,
   `assets/screenshot-people*.png`, `assets/glasses-*.png`, and any README image
   embeds in the same change so the README reflects the current UI rather than an
   older iteration.

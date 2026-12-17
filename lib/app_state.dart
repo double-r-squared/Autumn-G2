@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
 import 'hud/hud_controller.dart';
+import 'models/autumn_case.dart';
 import 'models/hud_layout.dart';
 import 'services/autumn/autumn_api.dart';
 import 'services/autumn/autumn_credits.dart';
@@ -20,16 +22,21 @@ class AppState extends ChangeNotifier {
   AppState({
     SettingsStore? settingsStore,
     AutumnCreditsApi? creditsApi,
+    GlassesService? glassesService,
+    AutumnApi? api,
   })  : _store = settingsStore ?? createSettingsStore(),
         _creditsApi = creditsApi ?? HttpAutumnCreditsApi(),
-        _glasses = createGlassesService() {
+        _glasses = glassesService ?? createGlassesService() {
+    _api = api;
     _loadSettings();
+    _loadCases();
+    if (_resetHook) _resetCases();
     if (_profileHook) fixtureSample = FixtureSample.profile;
     _hud = HudController(_glasses, layout: hudLayout);
     _connectionSub = _glasses.connectionState.listen(_onConnection);
     _inputSub = _glasses.inputEvents.listen(_onInput);
     _glasses.initialize();
-    if (_demo) unawaited(run(demoPromptForSample));
+    if (_demo) unawaited(_startDemo());
     if (hasSavedApiKey) unawaited(refreshCredits());
   }
 
@@ -49,6 +56,7 @@ class AppState extends ChangeNotifier {
   int _creditsRequestId = 0;
   int _navWidth = HudLayoutConfig.defaultNavWidth;
   int _previewChars = HudLayoutConfig.defaultPreviewChars;
+  int _caseSequence = 0;
   bool _disposed = false;
 
   AppTab tab = AppTab.assistant;
@@ -58,23 +66,29 @@ class AppState extends ChangeNotifier {
   String apiKey = '';
   bool useFixture = true;
   String version = 'ranger';
-  String prompt = '';
   String lastInput = 'None yet';
   AutumnTask? task;
-  List<AutumnRow> rows = const <AutumnRow>[];
-  String? outputKind;
   FixtureSample fixtureSample = FixtureSample.companies;
   bool busy = false;
-  String? error;
   AutumnCredits? credits;
   bool creditsLoading = false;
   String? creditsError;
 
+  final List<AutumnCase> _cases = <AutumnCase>[];
+  String? _activeCaseId;
   bool _autostarted = false;
+
+  List<AutumnCase> get cases => _cases;
+  String? get activeCaseId => _activeCaseId;
+  AutumnCase? get activeCase => _caseById(_activeCaseId);
+  List<AutumnRow> get rows => activeCase?.rows ?? const <AutumnRow>[];
+  String? get outputKind => activeCase?.outputKind;
+  String? get error => activeCase?.error;
 
   bool get _autostart => Uri.base.queryParameters['autostart'] == '1';
   bool get _demo => Uri.base.queryParameters['demo'] == '1';
   bool get _profileHook => Uri.base.queryParameters['profile'] == '1';
+  bool get _resetHook => Uri.base.queryParameters['reset'] == '1';
   bool get hudOpen => _hud.isOpen;
   bool get hasSavedApiKey => apiKey.trim().isNotEmpty;
   String get demoPromptForSample =>
@@ -94,9 +108,24 @@ class AppState extends ChangeNotifier {
     if (busy) {
       return task == null ? 'Starting task...' : 'Working: ${task!.state}';
     }
-    if (task != null) return 'Task ${task!.state} · ${rows.length} rows';
+    final current = activeCase;
+    if (current != null) {
+      if (current.error != null) return 'Error';
+      final kind = current.outputKind == null
+          ? ''
+          : ' · ${current.outputKind}';
+      return '${current.rows.length} entries$kind';
+    }
     if (bridge == GlassesConnectionState.connected) return 'Ready';
     return 'Bridge: ${bridge.name}';
+  }
+
+  AutumnCase? _caseById(String? id) {
+    if (id == null) return null;
+    for (final item in _cases) {
+      if (item.id == id) return item;
+    }
+    return null;
   }
 
   void _loadSettings() {
@@ -121,6 +150,45 @@ class AppState extends ChangeNotifier {
             FixtureSample.profile.name
         ? FixtureSample.profile
         : FixtureSample.companies;
+  }
+
+  void _loadCases() {
+    _caseSequence = _readStoredInt(
+      caseSequenceStorageKey,
+      fallback: 0,
+      min: 0,
+      max: 1 << 30,
+    );
+    final raw = _store.getString(casesStorageKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        final loaded = AutumnCase.fromJson(entry.cast<String, dynamic>());
+        if (loaded.id.isEmpty) continue;
+        _cases.add(loaded);
+      }
+      if (_caseSequence < _cases.length) _caseSequence = _cases.length;
+    } catch (_) {}
+  }
+
+  void _resetCases() {
+    _cases.clear();
+    _caseSequence = 0;
+    _activeCaseId = null;
+    _saveCases();
+  }
+
+  void _saveCases() {
+    try {
+      _store.setString(
+        casesStorageKey,
+        jsonEncode(_cases.map((item) => item.toJson()).toList()),
+      );
+      _store.setString(caseSequenceStorageKey, '$_caseSequence');
+    } catch (_) {}
   }
 
   AutumnThemePreference _parseTheme(String? raw) {
@@ -158,6 +226,7 @@ class AppState extends ChangeNotifier {
   ThemeMode get themeMode => switch (themePreference) {
         AutumnThemePreference.light => ThemeMode.light,
         AutumnThemePreference.dark => ThemeMode.dark,
+        AutumnThemePreference.autumn => ThemeMode.light,
         AutumnThemePreference.system => ThemeMode.system,
       };
 
@@ -167,7 +236,46 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setPrompt(String value) => prompt = value;
+  AutumnCase createCase({bool notify = true}) {
+    _caseSequence++;
+    final now = DateTime.now();
+    final item = AutumnCase(
+      id: 'case-${now.microsecondsSinceEpoch}-$_caseSequence',
+      title: 'case-$_caseSequence (${_formatDate(now)})',
+      createdAt: now,
+    );
+    _cases.insert(0, item);
+    _activeCaseId = item.id;
+    tab = AppTab.assistant;
+    _saveCases();
+    if (notify) notifyListeners();
+    return item;
+  }
+
+  void openCase(String id) {
+    if (_caseById(id) == null) return;
+    _activeCaseId = id;
+    tab = AppTab.assistant;
+    notifyListeners();
+  }
+
+  void closeCase() {
+    if (_activeCaseId == null) return;
+    _activeCaseId = null;
+    notifyListeners();
+  }
+
+  void renameCase(String title, {String? caseId}) {
+    final target = caseId == null ? activeCase : _caseById(caseId);
+    if (target == null) return;
+    final cleaned = title.trim();
+    if (cleaned.isEmpty) return;
+    target.title = cleaned;
+    target.titleCustomized = true;
+    target.updatedAt = DateTime.now();
+    _saveCases();
+    notifyListeners();
+  }
 
   void saveApiKey(String value) {
     final key = value.trim();
@@ -258,10 +366,6 @@ class AppState extends ChangeNotifier {
     fixtureSample = value;
     _store.setString(fixtureSampleStorageKey, value.name);
     _resetApi();
-    rows = const <AutumnRow>[];
-    outputKind = null;
-    task = null;
-    error = null;
     notifyListeners();
   }
 
@@ -277,14 +381,36 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _startDemo() async {
+    createCase(notify: false);
+    await run(demoPromptForSample);
+  }
+
+  Future<void> _runAutostart() async {
+    if (useFixture && (_cases.isEmpty || _cases.every((c) => c.rows.isEmpty))) {
+      createCase(notify: false);
+      await run(demoPromptForSample);
+    }
+    await _hud.openCases(_cases, activeCaseId: _activeCaseId);
+    notifyListeners();
+  }
+
   Future<void> run([String? text]) async {
-    final input = (text ?? prompt).trim();
+    final input = (text ?? '').trim();
     if (input.isEmpty || busy) return;
 
-    prompt = input;
+    final target = activeCase ?? createCase(notify: false);
+    final wasFirstPrompt = !target.hasPrompted;
+    if (wasFirstPrompt && !target.titleCustomized) {
+      target.title = _caseTitleFromPrompt(input);
+    }
+    target.hasPrompted = true;
+    target.prompts.add(input);
+    target.error = null;
+    target.updatedAt = DateTime.now();
     busy = true;
-    error = null;
     task = null;
+    _saveCases();
     notifyListeners();
 
     try {
@@ -304,11 +430,17 @@ class AppState extends ChangeNotifier {
       }
 
       final output = await api.rows(finished.id);
-      rows = output.rows;
-      outputKind = output.kind;
-      await _hud.showResults(rows, kind: outputKind);
+      target.rows = output.rows;
+      target.outputKind = output.kind;
+      target.error = null;
+      target.updatedAt = DateTime.now();
+      _saveCases();
+      if (_hud.isOpen) {
+        await _hud.openCases(_cases, activeCaseId: _activeCaseId);
+      }
     } on Object catch (e) {
-      error = e.toString();
+      target.error = e.toString();
+      _saveCases();
     } finally {
       busy = false;
       notifyListeners();
@@ -316,7 +448,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> openHud() async {
-    await _hud.open(rows: rows, kind: outputKind);
+    await _hud.openCases(_cases, activeCaseId: _activeCaseId);
     notifyListeners();
   }
 
@@ -326,7 +458,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> showOnGlasses(int index) async {
-    await _hud.showResults(rows, index: index, kind: outputKind);
+    final current = activeCase;
+    if (current == null) return;
+    await _hud.showCaseResults(
+      _cases,
+      caseId: current.id,
+      rowIndex: index,
+    );
     notifyListeners();
   }
 
@@ -359,14 +497,7 @@ class AppState extends ChangeNotifier {
     if (state != GlassesConnectionState.connected || _autostarted) return;
     _autostarted = true;
     if (!_autostart) return;
-
-    if (rows.isEmpty && useFixture) {
-      unawaited(run(demoPromptForSample));
-    } else {
-      unawaited(
-        _hud.open(rows: rows, kind: outputKind).then((_) => notifyListeners()),
-      );
-    }
+    unawaited(_runAutostart());
   }
 
   void _onInput(GlassesInputEvent event) {
@@ -376,6 +507,18 @@ class AppState extends ChangeNotifier {
     final index = event.index == null ? '' : ' #${event.index}';
     lastInput = '${event.kind.name}: ${event.label}$container$index';
     notifyListeners();
+  }
+
+  static String _caseTitleFromPrompt(String input) {
+    final line = input.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final runes = line.runes.toList();
+    if (runes.length <= 80) return line;
+    return '${String.fromCharCodes(runes.take(77))}...';
+  }
+
+  static String _formatDate(DateTime value) {
+    String two(int number) => number.toString().padLeft(2, '0');
+    return '${value.year}-${two(value.month)}-${two(value.day)}';
   }
 
   @override

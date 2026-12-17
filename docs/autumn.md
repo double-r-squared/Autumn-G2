@@ -55,6 +55,23 @@ key is empty, the phone shows an error card instead of calling the API.
 - The canned response default does not require a key; a saved key is only
   needed for live task calls (`Use canned response` off) and usage display.
 
+## Local cases
+
+The phone app groups task runs into cases persisted on the device through
+`SettingsStore` (`autumn:cases` and `autumn:case-seq` in `localStorage` on web,
+memory fallback elsewhere):
+
+- Each `AutumnCase` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
+  user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
+  list values), `outputKind`, `error`, and timestamps.
+- New cases get a default `case-n (YYYY-MM-DD)` title. The first submitted
+  prompt becomes the title unless the user renamed the case first
+  (`titleCustomized`); later prompts never override a custom or first-prompt
+  title. Renaming always works from the case header.
+- The case view keeps its entries (card layout for 1–2 rows, dense rows for
+  more) and the bottom chat composer; running a prompt updates that case's
+  rows/kind and saves immediately.
+
 ## Output rows
 
 Each row is a JSON object whose non-metadata keys are dynamic fields:
@@ -164,7 +181,8 @@ Fixture behavior:
   picked up without restarting. The same card's **Canned sample** switch toggles
   between `dev/autumn_response.json` (companies) and
   `dev/autumn_profile_response.json` (profile); `?profile=1` selects the
-  profile sample directly.
+  profile sample directly. Canned runs still create/update a normal local case
+  when sent from the case composer.
 
 The default demo prompt (used by `?demo=1` and `?autostart=1` when no results
 exist) is:

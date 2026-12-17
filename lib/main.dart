@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'theme/autumn_theme.dart';
-import 'views/assistant_view.dart';
+import 'views/case_view.dart';
+import 'views/cases_view.dart';
 import 'views/settings_view.dart';
 import 'widgets/autumn_widgets.dart';
 
@@ -21,16 +22,19 @@ class AutumnApp extends StatelessWidget {
     return ValueListenableBuilder<AutumnThemePreference>(
       valueListenable: state.themeNotifier,
       builder: (context, preference, _) {
+        final lightPalette = preference == AutumnThemePreference.autumn
+            ? AutumnPalette.autumn
+            : AutumnPalette.light;
         return MaterialApp(
           title: 'Autumn G2',
           debugShowCheckedModeBanner: false,
-          theme: buildMaterialTheme(AutumnPalette.light),
+          theme: buildMaterialTheme(lightPalette),
           darkTheme: buildMaterialTheme(AutumnPalette.dark),
           themeMode: state.themeMode,
           builder: (context, child) {
-            final palette = AutumnPalette.ofBrightness(
-              Theme.of(context).brightness,
-            );
+            final palette = preference == AutumnThemePreference.autumn
+                ? AutumnPalette.autumn
+                : AutumnPalette.ofBrightness(Theme.of(context).brightness);
             return FTheme(
               data: buildForuiTheme(palette),
               child: child ?? const SizedBox.shrink(),
@@ -58,6 +62,7 @@ class AppShell extends StatelessWidget {
         final effectiveDark = switch (state.themePreference) {
           AutumnThemePreference.light => false,
           AutumnThemePreference.dark => true,
+          AutumnThemePreference.autumn => false,
           AutumnThemePreference.system => systemIsDark,
         };
         final themeLabel =
@@ -97,7 +102,12 @@ class AppShell extends StatelessWidget {
                 ),
                 Expanded(
                   child: switch (state.tab) {
-                    AppTab.assistant => AssistantView(state: state),
+                    AppTab.assistant => state.activeCase == null
+                        ? CasesView(state: state)
+                        : CaseView(
+                            key: ValueKey(state.activeCaseId),
+                            state: state,
+                          ),
                     AppTab.settings => SettingsView(state: state),
                   },
                 ),

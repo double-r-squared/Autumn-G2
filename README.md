@@ -3,26 +3,52 @@
 Autumn G2 turns Even G2 glasses into a research results viewer. A Flutter Web
 app runs inside the Even Realities app (Consumer Even Hub WebView) and drives
 the 576 × 288 HUD through the official Even Hub JS bridge. It calls the Autumn
-AI API, with a local canned response for token-free development. The Enterprise
+AI API, with local canned responses for token-free development. The Enterprise
 mobile SDK path is intentionally stubbed for later.
 
-The phone UI mirrors nutshell-G2 using Forui: a compact icon header with a
-Light / Dark / System theme toggle, nutshell's light/dark palette and type
-scale, card-based Assistant and Settings views, result detail, and even-toolkit
-pixel-art icons. Settings stores the Autumn API key locally, tracks credits via
-`GET /credits`, and exposes persisted Glasses layout controls (menu width and
-preview chars).
+The phone UI keeps nutshell-G2's compact icon header and Forui styling, now
+organized around saved **cases**: a case list with a **New case** button, and a
+case view with narrow entry rows plus an AI-chat composer at the bottom. Cases,
+results, prompts, theme, API key, and layout knobs persist locally. A third
+warm **Autumn** theme adds autumn.ai's cream/espresso/orange palette alongside
+Light, Dark, and System.
 
-| Companies & results | Settings & layout |
+| Cases (Light) | Open case with dense entries + chat composer |
 | --- | --- |
-| ![Autumn G2 phone view](assets/screenshot.png) | ![Autumn G2 Settings with API key, usage, and Glasses layout](assets/screenshot-settings.png) |
+| ![Autumn G2 cases list](assets/screenshot.png) | ![Autumn G2 case view](assets/screenshot-case.png) |
+
+## Cases and chat
+
+- The top phone screen lists cases as compact rows and has **New case** at the
+  top. A new case opens immediately with a default name like
+  `case-1 (2026-12-17)`.
+- The first prompt names the case; renaming any time sets a custom name that
+  later prompts never override. The case header has back and rename controls.
+- Entries use card format for 1–2 results and dense single-card rows for more
+  (roughly 10–14 entries visible at once). Company rows put the location to
+  the right of the name with a one-line description; people rows use small
+  headshots and single-line headlines.
+- The chat composer sits at the bottom with the send button inline; the old
+  prompt card and **Results** heading are gone.
+
+| People case | People profile |
+| --- | --- |
+| ![People results with headshots](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
+
+| Settings & layout | Autumn theme |
+| --- | --- |
+| ![Autumn G2 Settings with API key, usage, and Glasses layout](assets/screenshot-settings.png) | ![Autumn G2 cases in the Autumn theme](assets/screenshot-autumn.png) |
 
 ## On the glasses
 
-The HUD has two levels: a results menu split between nav on the left and a live
-preview on the right, and a full-screen entry page with all fields for the
-selected result. Scroll to move through rows or pages, tap a row to open its
-entry, double-tap to go back to results (or close from results).
+The HUD has three levels: the **cases** list (nav + case preview), a case's
+**results** split view (nav + selected entry preview), and the full-screen
+**entry**. Scroll to move through cases/rows/pages, tap to open, double-tap to
+go back one level; double-tap on the cases screen closes the HUD. Opening the
+HUD normally lands on the case list; **Show on glasses** from a result opens
+that case's results at the chosen row.
+
+![Glasses cases list](assets/glasses-cases.png)
 
 **Results** — row titles on the left, selected row summary on the right.
 
@@ -34,9 +60,6 @@ up past the top flows to the previous entry's bottom.
 
 ![Entry screen, all fields](assets/glasses-entry.png)
 
-The same two levels are available on the phone: result rows → detail fields →
-**Show on glasses** at any row.
-
 ## People profiles
 
 Person rows (`output.kind: "person"`) use a schema template that maps flat
@@ -44,20 +67,19 @@ Autumn schema columns onto a profile layout: a small headshot beside the name
 and headline, inline `LOCATION:` metadata, about prose, experience, education,
 notes, and links. On the glasses the headshot renders in an image container
 pinned next to the name header while the profile body pages below. Results
-cards and the split-view preview use the profile schema formatting too.
+rows and the split-view preview use the profile schema formatting too.
 
 Canned sample: **Settings → Canned sample → Profile** (or add `&profile=1` to
 the URL). The canned people are Claude Shannon, Grace Hopper, and Alan Turing
 with local, lightly preprocessed grayscale headshots.
 
-| People results | People profile |
-| --- | --- |
-| ![People results with headshots](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
-
 ![People profile on the glasses](assets/glasses-profile.png)
 
 ## What works
 
+- Cases layer: saved local cases with title/prompts/rows/output kind, default
+  `case-n (date)` naming, rename, first-prompt titling (unless renamed first),
+  and navigation back to the case list.
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
 - API key + usage in Settings: save a key locally (masked key with copy/remove
@@ -72,19 +94,15 @@ with local, lightly preprocessed grayscale headshots.
 - Glasses layout controls in Settings: collapse/expand card with **Menu width**
   (60–240 px) and **Preview chars** (60–400) sliders, persisted locally and
   pushed to the open HUD after a debounce.
-- Canned dev response (`web/dev/autumn_response.json`, gitignored) behind the
-  same `AutumnApi` interface, default on; toggle to live API with
-  `--dart-define=AUTUMN_API_KEY=...` or the Settings field.
-- Two-level HUD: results split view → single full-screen entry with all fields,
-  paginated under the page byte budget, bidirectional cross-entry scrolling,
-  click drill-in, double-click back/close.
-- Split-view rendering with in-place `textContainerUpgrade` on selection/page
-  changes and `rebuildPageContainer` on screen changes.
-- Phone UI: Forui-based nutshell styling, compact header theme toggle
-  (Light → Dark → System), Assistant prompt/results/glasses cards, result
-  detail, Settings, headless hooks `?autostart=1` and `?demo=1`.
+- Themes: Light / Dark / Autumn / System, default Light, persisted.
+- Three-level HUD: cases → results → entry, with split-view in-place
+  `textContainerUpgrade` on selection/page changes and `rebuildPageContainer`
+  on screen changes; profile headshots stay pinned on entry pages.
+- Phone UI: Forui-based nutshell styling, compact header theme toggle, cases
+  list, case view with dense/card entries and bottom chat composer, result and
+  profile detail, Settings, headless hooks.
 - Even-toolkit pixel-art icons bundled from `assets/icons/` (MIT).
-- Release build strips `build/web/dev` so the canned response never ships.
+- Release build strips `build/web/dev` so canned responses never ship.
 
 ## Project layout
 
@@ -95,24 +113,29 @@ assets/                           # README screenshots
 assets/icons/                     # Selected even-toolkit SVGs + MIT license
 web/index.html                    # Loads even_hub_sdk.js before flutter_bootstrap.js
 web/even_hub_sdk.js               # Bundled @evenrealities/even_hub_sdk (generated)
-web/dev/                          # Local canned response (gitignored)
-lib/main.dart                     # App shell: theme mode + compact header
-lib/app_state.dart                # Bridge, theme pref, settings, task flow, dev hooks
-lib/theme/autumn_theme.dart       # Nutshell palette/type tokens + Material/Forui themes
-lib/widgets/                      # Shared nutshell-style UI wrappers + glasses card
-lib/widgets/profile_headshot.dart # Phone headshot with initials fallback
-lib/hud/                          # Results/entry formatting + HUD controller
+web/dev/                          # Local canned responses + headshots (gitignored)
+lib/main.dart                     # App shell: themes + compact header
+lib/app_state.dart                # Cases, bridge, settings, task flow, dev hooks
+lib/models/autumn_case.dart       # Saved case model (rows, prompts, title flags)
 lib/models/hud_layout.dart        # 576 × 288 canvas + text/image container models
+lib/theme/autumn_theme.dart       # Nutshell + Autumn palettes, type, Forui themes
+lib/widgets/                      # Shared nutshell-style UI wrappers + inputs
+lib/widgets/profile_headshot.dart # Phone headshot with initials fallback
+lib/hud/                          # Cases/results/profile text + HUD controller
 lib/services/autumn/              # Autumn models, clients, fixture, profile schema
 lib/services/images/              # Headshot fetch/cache for HUD image containers
-lib/views/                        # Assistant, result/profile detail, settings views
+lib/views/cases_view.dart         # Cases list + New case button
+lib/views/case_view.dart          # Entries (card/row) + bottom chat composer
+lib/views/result_detail_view.dart # Field/source detail and profile detail
+lib/views/settings_view.dart      # API key/usage, samples, tier, layout, reload
+lib/services/storage/             # LocalStorage/settings persistence
 lib/services/glasses/
-  glasses_service.dart            # Contract, events, HudRenderer
+  glasses_service.dart            # Contract, events, HudRenderer/HudImageRenderer
   glasses_factory.dart            # Conditional import router
   glasses_service_stub.dart       # Analyzer fallback
   glasses_service_web.dart        # ACTIVE: dart:js_interop → Even Hub WebView
   glasses_service_mobile.dart     # STUBBED: throws UnimplementedError
-test/                             # Layout, HUD text/controller, Autumn model tests
+test/                             # Model, case, HUD, schema, API tests
 docs/                             # System documentation
 ```
 
@@ -125,12 +148,13 @@ docs/                             # System documentation
 
 ## Getting started
 
-1. Create the local canned response (gitignored; format and minimal example in
+1. Create the local canned responses (gitignored; formats and examples in
    [`docs/autumn.md`](docs/autumn.md)):
 
    ```bash
    mkdir -p web/dev
    # write web/dev/autumn_response.json
+   # optionally web/dev/autumn_profile_response.json + profile_*.png
    ```
 
 2. Start the phone-side UI and simulator:
@@ -140,13 +164,14 @@ docs/                             # System documentation
    npm run sim    # evenhub-simulator http://localhost:5173
    ```
 
-3. In the phone UI, press **Go** to run the prompt, then **Open HUD** (or tap
-   a row → **Show on glasses**). To use the live API instead, turn off **Use
+3. In the phone UI, press **New case**, send a prompt from the bottom composer
+   (or load the Profile sample from Settings), then **Open HUD** / tap an
+   entry → **Show on glasses**. To use the live API instead, turn off **Use
    canned response** in Settings and enter an API key (or pass
    `--dart-define=AUTUMN_API_KEY=...`).
 
-Headless demo (`?autostart=1` runs the canned fixture and opens the HUD on
-connect):
+Headless demo (`?autostart=1` runs the canned fixture on connect and opens the
+HUD cases list):
 
 ```bash
 evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
@@ -176,8 +201,8 @@ evenhub pack app.json build/web --sdk-ver 0.0.16 -o autumn-g2.ehpk
 ## Docs
 
 - [`docs/README.md`](docs/README.md) — architecture and repository map
-- [`docs/autumn.md`](docs/autumn.md) — Autumn API flow, row format, canned fixture
-- [`docs/hud-ui.md`](docs/hud-ui.md) — two-level HUD layout, controls, text budgets, phone UI
+- [`docs/autumn.md`](docs/autumn.md) — Autumn API flow, rows, cases, canned fixtures
+- [`docs/hud-ui.md`](docs/hud-ui.md) — HUD cases/results/entry layouts, phone UI, themes
 - [`docs/even-hub-sdk.md`](docs/even-hub-sdk.md) — bridge schema and gotchas
 - [`docs/dev-loop.md`](docs/dev-loop.md) — simulator automation, hardware, build/pack
 - [`docs/backlog.md`](docs/backlog.md) — backlog work items

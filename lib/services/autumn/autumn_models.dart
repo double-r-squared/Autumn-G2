@@ -27,6 +27,13 @@ class AutumnCell {
     }
     return AutumnCell(stringify(json), null, json);
   }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'value': rawValue ?? value,
+      if (sourceId != null) 'source_id': sourceId,
+    };
+  }
 }
 
 String stringify(Object? value) {
@@ -61,6 +68,13 @@ class AutumnRow {
   }
 
   List<MapEntry<String, AutumnCell>> get columns => fields.entries.toList();
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      for (final entry in fields.entries) entry.key: entry.value.toJson(),
+      if (sources.isNotEmpty) '_sources': Map<String, String>.from(sources),
+    };
+  }
 
   String get title {
     const preferred = ['title', 'name', 'company', 'person', 'headline'];

@@ -62,11 +62,12 @@ evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
 ```
 
 `?autostart=1` is a dev hook in `lib/app_state.dart`: once the bridge reports
-`connected`, the app runs the canned fixture if there are no rows yet and
-opens the split-view HUD. Add `&profile=1` to run the canned person-profile
-sample (`web/dev/autumn_profile_response.json`) instead; `?demo=1` runs the
-selected canned fixture in a plain browser tab (no bridge) for phone UI
-screenshots, and `?demo=1&profile=1` does so for the people UI.
+`connected`, the app runs the canned fixture (if no saved cases have rows) and
+opens the HUD **cases** list. Add `&profile=1` to use the canned person-profile
+sample (`web/dev/autumn_profile_response.json`); `?demo=1` runs the selected
+canned fixture in a case view in a plain browser tab (no bridge) for phone UI
+screenshots, and `?demo=1&profile=1` does so for the people UI. `?reset=1`
+clears persisted cases first for deterministic runs.
 
 Endpoints (`http://127.0.0.1:9898`):
 
@@ -92,24 +93,28 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. Fixture result arrives → `CreateStartUpPageContainer` with two text
-   containers (`nav` 224×288 capture 0, `preview` 348×288 capture 1); log shows
-   `active_event_container: Some(2)`.
-2. `down` / `up` → `TextContainerUpgrade` on containers 1 and 2 with wrapped
-   selection (`> Together AI`, `[2/8] Together AI`).
-3. `click` → `RebuildPageContainer` into one full-screen `entry` container
-   (576×288, capture 1) with all fields and sources for the selected row.
-4. `down`/`up` in the entry view → `TextContainerUpgrade` on container 3;
-   scrolling past the last page flows to the next entry's first page, and
-   scrolling up past the first page flows to the previous entry's last page
-   (wrapping across entries).
-5. `double_click` in entry → `RebuildPageContainer` back to results with the
-   current row selected; `double_click` on results → `shutDownPageContainer`.
-6. Glasses framebuffer PNGs captured for results and entry (576×288, green
-   RGBA lit pixels).
-7. Profile sample (`?autostart=1&profile=1`): `click` opens entry with
+1. `?autostart=1&reset=1` → fixture task completes and opens the **cases** split
+   view: `CreateStartUpPageContainer` with `nav` (224×288 capture 0) and
+   `preview` (348×288 capture 1); nav shows `> Find AI infrastructur...`,
+   preview shows `[1/1] Find AI ...`, `8 entries`, and no duplicate last
+   prompt when it equals the title.
+2. `down` / `up` on cases scrolls cases with `TextContainerUpgrade` on
+   containers 1 and 2. `click` opens that case's results with
+   `RebuildPageContainer` (nav rows + selected preview).
+3. In results, `down` / `up` updates containers 1 and 2; `click` opens one
+   full-screen `entry` container (576×288, capture 1) with all fields/sources.
+4. `down`/`up` in entry → `TextContainerUpgrade` on container 3; scrolling past
+   the last page flows to the next entry's first page, and up past the first
+   page flows to the previous entry's last page (wrapping across entries).
+5. `double_click` in entry → back to results with current row selected;
+   `double_click` in results → back to cases; `double_click` on cases →
+   `ShutDownPageContainer`.
+6. Glasses framebuffer PNGs captured for cases, results, and entry (576×288,
+   green RGBA lit pixels).
+7. Profile sample (`?autostart=1&profile=1&reset=1`): opens cases with the
+   profile preview; `click` opens profile results; `click` opens entry with
    `RebuildPageContainer` containing `profile` header text (name/headline +
-   page count) and `entry` body plus image object `headshot` (64×64); simulator
+   page count), `entry` body, and image object `headshot` (64×64); simulator
    logs `update_image_raw_data container=4` with PNG bytes and renders the
    headshot. `down` pages via `TextContainerUpgrade` on `profile` + `entry`;
    crossing to the next person sends `UpdateImageRawData` for the new headshot.
@@ -118,13 +123,15 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
 - Glasses: `GET /api/screenshot/glasses` returns 576×288 RGBA with green RGB
   and alpha carrying intensity. Composite alpha onto black when saving docs
-  screenshots (`assets/glasses-results.png`, `assets/glasses-entry.png`,
-  `assets/glasses-profile.png`).
+  screenshots (`assets/glasses-cases.png`, `assets/glasses-results.png`,
+  `assets/glasses-entry.png`, `assets/glasses-profile.png`).
 - Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
   minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
-  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png`,
-  `assets/screenshot-settings.png`, `assets/screenshot-people-list.png`, and
-  `assets/screenshot-people.png` (`?demo=1&profile=1` for the people views).
+  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (cases),
+  `assets/screenshot-case.png`, `assets/screenshot-settings.png`,
+  `assets/screenshot-autumn.png`, `assets/screenshot-people-list.png`, and
+  `assets/screenshot-people.png` (`?demo=1&profile=1` for the people views;
+  `?reset=1` clears persisted cases in dev hook sessions).
 - Refresh the README image embeds in `assets/` as the phone/HUD UI evolves so
   the docs never show an outdated iteration.
 

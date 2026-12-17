@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../models/autumn_case.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
 import '../services/autumn/profile_schema.dart';
@@ -94,6 +95,24 @@ String resultsPreview(
       .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}');
   final body = lines.isEmpty ? '' : '\n\n${lines.join('\n')}';
   return truncate('$header$body', maxChars);
+}
+
+String casePreview(
+  AutumnCase item,
+  int index,
+  int total, {
+  int maxChars = HudLayoutConfig.defaultPreviewChars,
+}) {
+  final header = '[${index + 1}/$total] ${oneLine(item.title)}';
+  final kind = item.outputKind == null ? '' : oneLine(item.outputKind!);
+  final status = item.rows.isEmpty
+      ? 'No entries yet'
+      : '${item.rows.length} ${item.rows.length == 1 ? 'entry' : 'entries'}'
+          '${kind.isEmpty ? '' : ' · $kind'}';
+  final prompt = item.prompts.isEmpty ? '' : oneLine(item.prompts.last);
+  final lastPrompt =
+      prompt.isEmpty || prompt == oneLine(item.title) ? '' : '\n\nLast prompt: $prompt';
+  return truncate('$header\n\n$status$lastPrompt', maxChars);
 }
 
 String rowSubtitle(AutumnRow row) {
