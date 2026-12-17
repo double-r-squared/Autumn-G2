@@ -7,7 +7,9 @@ import 'hud/hud_controller.dart';
 import 'models/autumn_case.dart';
 import 'models/hud_layout.dart';
 import 'services/autumn/autumn_api.dart';
+import 'services/autumn/autumn_attachments.dart';
 import 'services/autumn/autumn_credits.dart';
+import 'services/autumn/autumn_model_tiers.dart';
 import 'services/autumn/autumn_models.dart';
 import 'services/glasses/glasses_factory.dart';
 import 'services/glasses/glasses_service.dart';
@@ -43,7 +45,7 @@ class AppState extends ChangeNotifier {
   static const String demoPrompt =
       'Find AI infrastructure startups hiring founding engineers.';
   static const String profileDemoPrompt =
-      'Build a full profile of Claude Shannon.';
+      'Build me the profiles of important scientists.';
 
   final SettingsStore _store;
   final AutumnCreditsApi _creditsApi;
@@ -70,6 +72,7 @@ class AppState extends ChangeNotifier {
   AutumnTask? task;
   FixtureSample fixtureSample = FixtureSample.companies;
   bool busy = false;
+  String? _busyLabel;
   AutumnCredits? credits;
   bool creditsLoading = false;
   String? creditsError;
@@ -106,6 +109,7 @@ class AppState extends ChangeNotifier {
 
   String get statusLine {
     if (busy) {
+      if (_busyLabel != null) return _busyLabel!;
       return task == null ? 'Starting task...' : 'Working: ${task!.state}';
     }
     final current = activeCase;
@@ -150,6 +154,10 @@ class AppState extends ChangeNotifier {
             FixtureSample.profile.name
         ? FixtureSample.profile
         : FixtureSample.companies;
+    final storedVersion = _store.getString(modelVersionStorageKey);
+    if (storedVersion != null && isKnownAutumnModelTier(storedVersion)) {
+      version = storedVersion;
+    }
   }
 
   void _loadCases() {
@@ -377,7 +385,9 @@ class AppState extends ChangeNotifier {
   }
 
   void setVersion(String value) {
+    if (!isKnownAutumnModelTier(value) || value == version) return;
     version = value;
+    _store.setString(modelVersionStorageKey, value);
     notifyListeners();
   }
 
@@ -395,9 +405,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> run([String? text]) async {
+  Future<void> run(
+    String? text, {
+    List<AutumnPendingFile> attachments = const <AutumnPendingFile>[],
+  }) async {
     final input = (text ?? '').trim();
     if (input.isEmpty || busy) return;
+    final files = List<AutumnPendingFile>.from(attachments);
 
     final target = activeCase ?? createCase(notify: false);
     final wasFirstPrompt = !target.hasPrompted;
@@ -410,12 +424,45 @@ class AppState extends ChangeNotifier {
     target.updatedAt = DateTime.now();
     busy = true;
     task = null;
+    _busyLabel = null;
     _saveCases();
     notifyListeners();
 
     try {
+      if (files.isNotEmpty && useFixture) {
+        throw const AutumnException(
+          'File uploads need the live API. Turn off "Use canned response" in Settings.',
+        );
+      }
+      for (final file in files) {
+        final message = validateAutumnUpload(file.name, size: file.size);
+        if (message != null) throw AutumnException(message);
+      }
+
       final api = _apiForMode();
-      task = await api.start(input, version: version);
+      String? draftId;
+      final uploaded = <String>[];
+      if (files.isNotEmpty) {
+        _busyLabel = 'Preparing upload...';
+        notifyListeners();
+        draftId = await api.createDraft(name: target.title);
+        for (final file in files) {
+          _busyLabel = 'Uploading ${file.name}...';
+          notifyListeners();
+          final upload = await api.upload(draftId, file.name, file.bytes);
+          uploaded.add(upload.filename);
+        }
+        _busyLabel = 'Starting task...';
+        notifyListeners();
+      }
+
+      task = await api.start(
+        input,
+        version: version,
+        taskId: draftId,
+        inputFiles: uploaded,
+      );
+      _busyLabel = null;
       notifyListeners();
 
       final finished = await api.wait(task!.id);
@@ -442,6 +489,7 @@ class AppState extends ChangeNotifier {
       target.error = e.toString();
       _saveCases();
     } finally {
+      _busyLabel = null;
       busy = false;
       notifyListeners();
     }

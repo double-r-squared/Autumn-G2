@@ -8,12 +8,12 @@ mobile SDK path is intentionally stubbed for later.
 
 The phone UI keeps nutshell-G2's compact icon header and Forui styling, now
 organized around saved **cases**: a case list with a **New case** button, and a
-case view with narrow entry rows plus an AI-chat composer at the bottom. Cases,
-results, prompts, theme, API key, and layout knobs persist locally. A third
-warm **Autumn** theme adds autumn.ai's cream/espresso/orange palette alongside
-Light, Dark, and System.
+case view with collapsible entry rows plus a growing AI-chat composer at the
+bottom (attachments, model picker, send). Cases, results, prompts, theme, API
+key, and layout knobs persist locally. A third warm **Autumn** theme adds
+autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
 
-| Cases (Light) | Open case with dense entries + chat composer |
+| Cases (Light) | Open case with collapsible entries + chat composer |
 | --- | --- |
 | ![Autumn G2 cases list](assets/screenshot.png) | ![Autumn G2 case view](assets/screenshot-case.png) |
 
@@ -24,12 +24,25 @@ Light, Dark, and System.
   `case-1 (2026-12-17)`.
 - The first prompt names the case; renaming any time sets a custom name that
   later prompts never override. The case header has back and rename controls.
-- Entries use card format for 1–2 results and dense single-card rows for more
-  (roughly 10–14 entries visible at once). Company rows put the location to
-  the right of the name with a one-line description; people rows use small
-  headshots and single-line headlines.
-- The chat composer sits at the bottom with the send button inline; the old
-  prompt card and **Results** heading are gone.
+- Entries are an inline accordion in one card: company rows put the location
+  to the right of the name with a one-line description; people rows use small
+  headshots and headlines. Tap a row to expand its fields/sources or full
+  profile inline with **Show on glasses**; no separate detail page. A
+  single-entry case opens with its profile expanded by default, and with more
+  than 4 entries a small slightly translucent **Collapse all** / **Expand all**
+  pill floats above the composer on the left. Expanded entries put a compact
+  glasses icon button left of the collapse chevron (**Show on glasses**) instead
+  of a full-width bar button.
+- The rounded chat composer floats over the scrolling entries with a
+  transparent surround. In standby it is one line: **+** inline with
+  `Message Autumn...`; focusing/typing or attaching files expands it upward
+  (up to 6 lines) and reveals the model picker + circular **↑** send button in
+  the bottom-right footer. Attached files appear above the text as file-stub
+  tiles with extension, name, size, and remove control. A floating glasses icon
+  button appears above the composer on the right when the glasses are not
+  connected. The model dropdown lists all tiers with the selected tier first
+  highlighted, sized to its largest label with equal padding; the selection
+  persists. The old prompt card and **Results** heading are gone.
 
 | People case | People profile |
 | --- | --- |
@@ -79,9 +92,16 @@ with local, lightly preprocessed grayscale headshots.
 
 - Cases layer: saved local cases with title/prompts/rows/output kind, default
   `case-n (date)` naming, rename, first-prompt titling (unless renamed first),
-  and navigation back to the case list.
+  inline expanded entry details, and navigation back to the case list.
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
+  Attachments use `POST /tasks/draft` → `POST /upload` → `POST /task`
+  (`task_id` + `input_files`).
+- Composer model picker and attachments: Ranger/Scout/Magpie selection from
+  the composer (persisted), compact selected-first highlighted dropdown sized
+  to the largest label, and removable file-stub tiles for Autumn's supported
+  upload types; the model tier is no longer a Settings form. No model status
+  endpoint exists, so no status indicator is shown.
 - API key + credits usage bar in Settings: save a key locally (masked key with
   copy/remove and clear state), read `GET /credits`, show remaining/total
   credits left as a bar with plan/reset detail and refresh, and surface errors;
@@ -94,15 +114,18 @@ with local, lightly preprocessed grayscale headshots.
   (`web/dev/autumn_profile_response.json`) switchable in Settings; both
   gitignored and stripped from release output.
 - Glasses layout controls in Settings: collapse/expand card with **Menu width**
-  (60–240 px) and **Preview chars** (60–400) sliders, persisted locally and
-  pushed to the open HUD after a debounce.
+  (60–240 px, default 128 px) and **Preview chars** (60–400, default 330)
+  sliders, persisted locally and pushed to the open HUD after a debounce.
 - Themes: Light / Dark / Autumn / System, default Light, persisted.
 - Three-level HUD: cases → results → entry, with split-view in-place
   `textContainerUpgrade` on selection/page changes and `rebuildPageContainer`
-  on screen changes; profile headshots stay pinned on entry pages.
+  on screen changes; profile headshots stay pinned on entry pages, and a
+  top-right `counter` container shows the stable `i/total` entry anchor.
+  Entry lines use the full canvas width for maximum readability; entry headers
+  carry no redundant page count.
 - Phone UI: Forui-based nutshell styling, compact header theme toggle, cases
-  list, case view with dense/card entries and bottom chat composer, result and
-  profile detail, Settings, headless hooks.
+  list, case view with collapsible entries and growing chat composer
+  (attachments + model picker), Settings, headless hooks.
 - Even-toolkit pixel-art icons bundled from `assets/icons/` (MIT).
 - Release build strips `build/web/dev` so canned responses never ship.
 
@@ -127,9 +150,8 @@ lib/hud/                          # Cases/results/profile text + HUD controller
 lib/services/autumn/              # Autumn models, clients, fixture, profile schema
 lib/services/images/              # Headshot fetch/cache for HUD image containers
 lib/views/cases_view.dart         # Cases list + New case button
-lib/views/case_view.dart          # Entries (card/row) + bottom chat composer
-lib/views/result_detail_view.dart # Field/source detail and profile detail
-lib/views/settings_view.dart      # API key/usage, samples, tier, layout, reload
+lib/views/case_view.dart          # Collapsible entries + growing composer
+lib/views/settings_view.dart      # API key/usage, samples, layout, reload
 lib/services/storage/             # LocalStorage/settings persistence
 lib/services/glasses/
   glasses_service.dart            # Contract, events, HudRenderer/HudImageRenderer
@@ -167,9 +189,11 @@ docs/                             # System documentation
    ```
 
 3. In the phone UI, press **New case**, send a prompt from the bottom composer
-   (or load the Profile sample from Settings), then **Open HUD** / tap an
-   entry → **Show on glasses**. To use the live API instead, turn off **Use
-   canned response** in Settings and enter an API key (or pass
+   (or load the Profile sample from Settings; its canned demo prompt asks for
+   the profiles of important scientists), pick a model tier from the composer
+   dropdown, attach files with **+** when using the live API, then **Open
+   HUD** / expand an entry → **Show on glasses**. To use the live API instead,
+   turn off **Use canned response** in Settings and enter an API key (or pass
    `--dart-define=AUTUMN_API_KEY=...`).
 
 Headless demo (`?autostart=1` runs the canned fixture on connect and opens the

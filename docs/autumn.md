@@ -23,7 +23,8 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
 
 1. `POST /task` with body
    `{"prompt": "...", "clarify": false, "version": "ranger"}`.
-   `version` is `ranger`, `scout`, or `magpie`.
+   `version` is `ranger`, `scout`, or `magpie`. With attachments the body also
+   carries the draft `task_id` and `input_files`.
    Structured task schemas (for example company/person profiles from the API
    docs) are not sent yet; `research` stays open-ended until those output
    schemas are decided. The HUD entry model already supports future nested
@@ -54,12 +55,37 @@ key is empty, the phone shows an error card instead of calling the API.
   full bar for unlimited) with `N of M credits left`, plan, optional reset date,
   and a refresh action; `401`/network errors show `Unavailable` with detail.
 - Key-gated forms are hidden when live mode is selected without a saved key:
-  the case chat composer, usage bar, and model tier are hidden until a key is
-  saved. In dev mode (canned responses on) the composer/model tier/canned
-  controls remain visible and the usage bar shows a dev placeholder prompting
-  for a key; saving a key in dev mode still fetches and displays real credits.
+  the case chat composer and usage bar are hidden until a key is saved. In dev
+  mode (canned responses on) the composer and canned controls remain visible
+  and the usage bar shows a dev placeholder prompting for a key; saving a key
+  in dev mode still fetches and displays real credits.
 - The canned response default does not require a key; a saved key is only
   needed for live task calls (`Use canned response` off) and real credits.
+
+## Composer, model tiers, and attachments
+
+- The case composer was moved out of Settings into the case view and floats
+  over the scrolling entries without an opaque footer bar. In standby it is a
+  single rounded line: **+** inline with `Message Autumn...`. Focusing/typing
+  or attaching files expands it upward; the footer reveals the **model picker**
+  (`Ranger ⌄`) to the left of a circular **↑** send button. The multiline text
+  area grows upward with a 6-line height cap.
+- Model tiers are `ranger` → **Ranger**, `scout` → **Scout**, and `magpie` →
+  **Magpie** (default `ranger`). The selected tier is persisted under
+  `autumn:model-version` and is sent as `version` on `POST /task`.
+- The model dropdown lists all tiers with the selected tier first, highlighted
+  in the accent color, and is sized to the largest label with equal padding on
+  both ends. Autumn exposes no model status endpoint, so no status indicators
+  are shown.
+- The **+** button picks `.csv`, `.txt`, `.md`, or `.markdown` files (10 MB
+  limit; `file_selector` on web) and expands the composer upward with removable
+  file-stub tiles (extension, filename, size). On send in live mode:
+  `POST /tasks/draft` → for each file
+  `POST /upload?task_id=...&filename=...` with raw bytes and
+  `Content-Type: application/octet-stream` → `POST /task` with `task_id`,
+  `input_files` (validated filenames returned by `/upload`), prompt, and version.
+  Canned mode rejects attachments with a message to turn off canned responses;
+  no uploads are faked.
 
 ## Local cases
 
@@ -74,8 +100,14 @@ memory fallback elsewhere):
   prompt becomes the title unless the user renamed the case first
   (`titleCustomized`); later prompts never override a custom or first-prompt
   title. Renaming always works from the case header.
-- The case view keeps its entries (card layout for 1–2 rows, dense rows for
-  more) and the bottom chat composer; running a prompt updates that case's
+- The case view shows entries as an inline accordion in one card: the first
+  entry is expanded by default and each header toggles its details (fields +
+  sources or the full person profile) inline with **Show on glasses**; no
+  separate result page is needed. Expanded headers put an icon-only glasses
+  button left of the collapse chevron to show that entry on the glasses. With a
+  single entry the expanded profile is the whole view. With more than 4 entries
+  a small slightly translucent **Collapse all** / **Expand all** pill floats
+  above the composer on the left. Running a prompt updates that case's
   rows/kind and saves immediately.
 
 ## Output rows
@@ -194,3 +226,6 @@ The default demo prompt (used by `?demo=1` and `?autostart=1` when no results
 exist) is:
 
 > Find AI infrastructure startups hiring founding engineers.
+
+For the profile sample the demo prompt is **"Build me the profiles of
+important scientists."**, matching the fixture's three profiles.

@@ -73,35 +73,47 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 ### Page payload used (`HudLayout.pagePayload`)
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
-page shape. The split view uses two text containers (`nav` + `preview`):
+page shape. The results split view uses three text containers (`nav` +
+`preview` + top-right `counter`; the cases split view has the same first two):
 
 ```json
 {
-  "containerTotalNum": 2,
+  "containerTotalNum": 3,
   "textObject": [
     {
       "xPosition": 0, "yPosition": 0,
-      "width": 224, "height": 288,
+      "width": 128, "height": 288,
       "borderWidth": 1, "borderColor": 8, "borderRadius": 12, "paddingLength": 6,
       "containerID": 1, "containerName": "nav",
       "isEventCapture": 0,
       "content": "..."
     },
     {
-      "xPosition": 228, "yPosition": 0,
-      "width": 348, "height": 288,
+      "xPosition": 132, "yPosition": 0,
+      "width": 444, "height": 288,
       "borderWidth": 0, "borderColor": 5, "borderRadius": 0, "paddingLength": 6,
       "containerID": 2, "containerName": "preview",
       "isEventCapture": 1,
       "content": "..."
+    },
+    {
+      "xPosition": 512, "yPosition": 0,
+      "width": 64, "height": 40,
+      "borderWidth": 0, "borderColor": 5, "borderRadius": 0, "paddingLength": 6,
+      "containerID": 6, "containerName": "counter",
+      "isEventCapture": 0,
+      "content": "1/8"
     }
   ]
 }
 ```
 
-The entry screen rebuilds to one full-screen container (`containerID: 3`,
+The entry screen rebuilds to a full-screen container (`containerID: 3`,
 `containerName: "entry"`, `576 × 288`, `isEventCapture: 1`, padding 6) holding
-all fields and sources for the selected result, paginated if needed.
+all fields and sources for the selected result, paginated if needed, plus the
+same top-right `counter` container (`6` / `counter`, capture 0) showing the
+entry position `i/total`. Profile entries also add the pinned headshot and
+`profile` header containers (see [hud-ui.md](hud-ui.md)).
 
 ### Image containers (profile headshots)
 

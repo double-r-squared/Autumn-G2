@@ -94,18 +94,22 @@ Input is silently dropped until an event-capturing container exists; allow
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
 1. `?autostart=1&reset=1` → fixture task completes and opens the **cases** split
-   view: `CreateStartUpPageContainer` with `nav` (224×288 capture 0) and
-   `preview` (348×288 capture 1); nav shows `> Find AI infrastructur...`,
+   view: `CreateStartUpPageContainer` with `nav` (128×288 capture 0) and
+   `preview` (444×288 capture 1); nav shows `> Find AI ...`,
    preview shows `[1/1] Find AI ...`, `8 entries`, and no duplicate last
    prompt when it equals the title.
 2. `down` / `up` on cases scrolls cases with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that case's results with
-   `RebuildPageContainer` (nav rows + selected preview).
-3. In results, `down` / `up` updates containers 1 and 2; `click` opens one
-   full-screen `entry` container (576×288, capture 1) with all fields/sources.
-4. `down`/`up` in entry → `TextContainerUpgrade` on container 3; scrolling past
-   the last page flows to the next entry's first page, and up past the first
-   page flows to the previous entry's last page (wrapping across entries).
+   `RebuildPageContainer` (nav rows + selected preview + top-right `counter`
+   64×40 showing `1/8`).
+3. In results, `down` / `up` updates containers 1, 2, and 6; `click` opens a
+   full-screen `entry` container (576×288, capture 1) with all fields/sources
+   plus the top-right `counter` container. Titles omit the `[i/total]` prefix
+   and lines wrap at 62 columns to use the full canvas width.
+4. `down`/`up` in entry → `TextContainerUpgrade` on container 3 (and profile
+   header when present; `counter` updates when crossing entries); scrolling
+   past the last page flows to the next entry's first page, and up past the
+   first page flows to the previous entry's last page (wrapping across entries).
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to cases; `double_click` on cases →
    `ShutDownPageContainer`.
@@ -113,11 +117,12 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    green RGBA lit pixels).
 7. Profile sample (`?autostart=1&profile=1&reset=1`): opens cases with the
    profile preview; `click` opens profile results; `click` opens entry with
-   `RebuildPageContainer` containing `profile` header text (name/headline +
-   page count), `entry` body, and image object `headshot` (64×64); simulator
-   logs `update_image_raw_data container=4` with PNG bytes and renders the
-   headshot. `down` pages via `TextContainerUpgrade` on `profile` + `entry`;
-   crossing to the next person sends `UpdateImageRawData` for the new headshot.
+   `RebuildPageContainer` containing `profile` header text (name + headline, no
+   page count), `entry` body, top-right `counter` (`1/3`), and image object
+   `headshot` (64×64); simulator logs `update_image_raw_data container=4` with
+   PNG bytes and renders the headshot. `down` pages via `TextContainerUpgrade`
+   on `profile` + `entry`; crossing to the next person sends
+   `UpdateImageRawData` for the new headshot and updates `counter`.
 
 ### Screenshots
 

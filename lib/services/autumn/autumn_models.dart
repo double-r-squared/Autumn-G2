@@ -129,6 +129,29 @@ class AutumnOutput {
   const AutumnOutput(this.rows, {this.kind});
 }
 
+class AutumnUpload {
+  final String filename;
+  final int? rows;
+  final List<String> fields;
+
+  const AutumnUpload({
+    required this.filename,
+    this.rows,
+    this.fields = const <String>[],
+  });
+
+  factory AutumnUpload.fromJson(Map<String, dynamic> json) {
+    final rawFields = json['fields'];
+    return AutumnUpload(
+      filename: (json['filename'] ?? '').toString(),
+      rows: (json['rows'] as num?)?.toInt(),
+      fields: rawFields is List
+          ? rawFields.map((value) => value.toString()).toList()
+          : const <String>[],
+    );
+  }
+}
+
 class AutumnCredits {
   final String? plan;
   final bool unlimited;

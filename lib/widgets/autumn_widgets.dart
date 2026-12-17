@@ -13,6 +13,8 @@ class AutumnIcons {
   static const String settings = 'assets/icons/menu-gear.svg';
   static const String home = 'assets/icons/menu-home.svg';
   static const String newNote = 'assets/icons/edit-new.svg';
+  static const String plus = 'assets/icons/edit-plus.svg';
+  static const String arrowUp = 'assets/icons/guide-arrow-up.svg';
   static const String edit = 'assets/icons/edit-edit.svg';
   static const String go = 'assets/icons/guide-go.svg';
   static const String search = 'assets/icons/guide-search.svg';

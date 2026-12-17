@@ -35,6 +35,7 @@ class HudController {
   static const int _entryId = 3;
   static const int _headshotId = 4;
   static const int _profileHeaderId = 5;
+  static const int _counterId = 6;
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -300,6 +301,11 @@ class HudController {
           containerName: 'preview',
           content: _previewText(),
         ),
+        _glasses.updateText(
+          containerId: _counterId,
+          containerName: 'counter',
+          content: _entryCounterText(),
+        ),
       ]);
     } finally {
       _busy = false;
@@ -410,6 +416,11 @@ class HudController {
       containerName: 'entry',
       content: page.text,
     );
+    await _glasses.updateText(
+      containerId: _counterId,
+      containerName: 'counter',
+      content: _entryCounterText(),
+    );
   }
 
   void _backToResults() {
@@ -452,13 +463,30 @@ class HudController {
   }
 
   HudTextContainer _profileHeaderContainer(String content, {required bool withImage}) {
+    final width = HudLayout.canvasWidth -
+        HudLayoutConfig.counterWidth -
+        (withImage ? 78 : 0) -
+        HudLayoutConfig.gap;
     return HudTextContainer(
       id: _profileHeaderId,
       name: 'profile',
       x: withImage ? 78 : 0,
       y: 0,
-      width: withImage ? 492 : HudLayout.canvasWidth,
+      width: width,
       height: 68,
+      content: content,
+      padding: 6,
+    );
+  }
+
+  HudTextContainer _counterContainer(String content) {
+    return HudTextContainer(
+      id: _counterId,
+      name: 'counter',
+      x: HudLayout.canvasWidth - HudLayoutConfig.counterWidth,
+      y: 0,
+      width: HudLayoutConfig.counterWidth,
+      height: HudLayoutConfig.counterHeight,
       content: content,
       padding: 6,
     );
@@ -479,11 +507,13 @@ class HudController {
   }
 
   HudPage _buildEntryPage(HudEntryPage page, {_LoadedImage? image}) {
+    final counter = _counterContainer(_entryCounterText());
     switch (_entryMode) {
       case _EntryMode.generic:
         return HudPage(
           textContainers: <HudTextContainer>[
             _entryContainer(page.text, compact: false),
+            counter,
           ],
         );
       case _EntryMode.profileText:
@@ -491,6 +521,7 @@ class HudController {
           textContainers: <HudTextContainer>[
             _profileHeaderContainer(page.header ?? '', withImage: false),
             _entryContainer(page.text, compact: true),
+            counter,
           ],
         );
       case _EntryMode.profileImage:
@@ -505,6 +536,7 @@ class HudController {
           textContainers: <HudTextContainer>[
             _profileHeaderContainer(page.header ?? '', withImage: true),
             _entryContainer(page.text, compact: true),
+            counter,
           ],
           imageContainers: <HudImageContainer>[_headshotContainer()],
           imageData: <HudImageData>[?data],
@@ -620,12 +652,30 @@ class HudController {
       _rowIndex,
       _rows.length,
       maxChars: _layout.previewMaxChars,
+      titleMaxChars: _previewTitleMaxChars,
     );
+  }
+
+  String _entryCounterText() =>
+      _rows.isEmpty ? '' : '${_rowIndex + 1}/${_rows.length}';
+
+  int get _previewTitleMaxChars {
+    const padding = 6;
+    final available = HudLayout.canvasWidth -
+        HudLayoutConfig.counterWidth -
+        (_layout.navWidth + HudLayoutConfig.gap + padding) -
+        HudLayoutConfig.gap -
+        padding;
+    final fit = available ~/ 8;
+    if (fit < 8) return 8;
+    if (fit > 60) return 60;
+    return fit;
   }
 
   List<HudTextContainer> _resultContainers() => <HudTextContainer>[
         _navContainer(_navText()),
         _previewContainer(_previewText()),
+        _counterContainer(_entryCounterText()),
       ];
 
   HudTextContainer _navContainer(String content) {

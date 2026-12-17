@@ -83,7 +83,7 @@ Move from field dumping to a **schema → layout → UI scaffold** pipeline:
 Example target shape (illustrative, not final):
 
 ```
-[1/8] Modal Labs · 1/2
+Modal Labs                        1/8
 
 STAGE: Series B
 LOCATION: New York, NY

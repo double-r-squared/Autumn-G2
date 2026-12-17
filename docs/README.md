@@ -61,20 +61,28 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    list. New cases get `case-n (YYYY-MM-DD)` defaults and open immediately;
    the first prompt names the case unless it was renamed first (custom titles
    are never overridden).
-2. **Case view** — back/rename header, entries list (cards for 1–2 rows,
-   dense single-card rows for >2; company rows with location right of the name
-   and a one-line description; people rows with 32/44px headshots), error card,
-   and a bottom chat composer with inline circular send button. No old prompt
-   card or Results heading.
-3. **Result detail** — back header, field/source cards, sources list, and
-   **Show on glasses**; person profiles render the headshot/name/headline
-   header, inline `LOCATION:`, about prose, Experience / Education / Notes
-   sections, Links, and extras.
+2. **Case view** — back/rename header, inline accordion entries in one card
+   (first expanded by default; company rows with location right + description;
+   people rows with headshot/name/headline; expanded rows show every field +
+   source or the full profile view, with an icon-only glasses button left of
+   the collapse chevron for **Show on glasses**; >4 entries add a slightly
+   translucent left **Collapse all** / **Expand all** pill floating above the
+   composer), error card, and the rounded chat composer that floats over
+   scrolling content without an opaque footer. Standby is one line: **+**
+   inline with `Message Autumn...`; focusing/typing/attaching expands upward
+   (up to 6 lines) with model picker + **↑** send in the footer and file-stub
+   attachment tiles above. A floating glasses icon button sits above the
+   composer on the right when not connected. No separate result page, old
+   prompt card, or Results heading.
+3. **Composer model picker + attachments** — Ranger/Scout/Magpie with the
+   selected tier first and accent-highlighted in a compact dropdown sized to
+   the largest label, persisted selection, removable file-stub tiles for
+   `.csv`/`.txt`/`.md`/`.markdown`; live uploads use draft → `/upload` →
+   `/task` `input_files`. No model status endpoint exists, so no status bars.
 4. **Settings tab** — Autumn API key (saved locally, masked key + copy/remove,
    usage from `GET /credits`, plan), canned-response switch, **Canned sample**
-   (Companies / Profile), model tier (`ranger` / `scout` / `magpie`), Glasses
-   card, persisted Glasses layout controls (menu width + preview chars), and
-   fixture reload.
+   (Companies / Profile), Glasses card, persisted Glasses layout controls
+   (menu width default 128 px + preview chars default 330), and fixture reload.
 5. **Header** — compact nutshell-style bar with a theme toggle cycling
    Light → Dark → Autumn → System (default Light) and a Settings/Assistant icon
    button. The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
@@ -87,11 +95,12 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    experience/education/notes sections, links and inline extras on phone and
    glasses; canned profile fixture selectable in Settings or `?profile=1`.
 8. **Glasses HUD** — cases split view → case results split view (nav + live
-   preview) → single full-screen entry page, paginated when needed with
-   continuous cross-entry scrolling. Selection/page changes use
-   `textContainerUpgrade`; click drills in; double-click backs up one level or
-   closes from cases. Person profiles add a pinned headshot image container
-   (`updateImageRawData`). See [hud-ui.md](hud-ui.md).
+   preview + top-right `counter`) → full-screen entry page with its own
+   top-right `counter`, paginated when needed with continuous cross-entry
+   scrolling. Selection/page changes use `textContainerUpgrade`; click drills
+   in; double-click backs up one level or closes from cases. Person profiles
+   add a pinned headshot image container (`updateImageRawData`). Entry text
+   wraps at 62 columns to use the full canvas width. See [hud-ui.md](hud-ui.md).
 9. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
    opens the HUD cases list; `?profile=1` selects the profile sample;
    `?demo=1` opens the fixture in a case view in a plain browser tab;
@@ -146,11 +155,12 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 | `lib/hud/hud_controller.dart` | Cases ↔ results ↔ entry navigation, profile images, HUD rendering |
 | `lib/models/hud_layout.dart` | Canvas constants, text/image containers, page payloads |
 | `lib/views/cases_view.dart` | Top-level case list and **New case** button |
-| `lib/views/case_view.dart` | Case header, card/dense entry list, bottom chat composer |
-| `lib/views/result_detail_view.dart` | Field/source detail, profile detail, **Show on glasses** |
-| `lib/views/settings_view.dart` | API key/usage, canned sample/toggle, tier, layout, reload |
-| `lib/services/autumn/autumn_models.dart` | Task/row/cell/credits parsing |
-| `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` |
+| `lib/views/case_view.dart` | Case header, collapsible entries + inline detail, growing composer |
+| `lib/views/settings_view.dart` | API key/usage, canned sample/toggle, layout, reload |
+| `lib/services/autumn/autumn_models.dart` | Task/row/cell/upload/credits parsing |
+| `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` (tasks + uploads) |
+| `lib/services/autumn/autumn_attachments.dart` | Supported upload types, 10 MB limit, pending file model |
+| `lib/services/autumn/autumn_model_tiers.dart` | Ranger/Scout/Magpie tier labels + ids |
 | `lib/services/autumn/autumn_credits.dart` | `GET /credits` client for key/usage |
 | `lib/services/autumn/profile_schema.dart` | Alias-based person profile schema template |
 | `lib/services/images/image_loader.dart` | Headshot fetch/cache for HUD image containers |

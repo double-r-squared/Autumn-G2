@@ -113,6 +113,12 @@ class _FakeImageLoader implements ImageLoader {
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
 
+HudTextContainer pageContainer(
+  List<HudTextContainer> page,
+  String name,
+) =>
+    page.firstWhere((container) => container.name == name);
+
 void main() {
   AutumnRow row(String name, String description, {String? stage}) {
     return AutumnRow.fromJson(<String, dynamic>{
@@ -135,20 +141,30 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(glasses.createCalls, 1);
     expect(glasses.rebuildCalls, 0);
-    expect(glasses.lastPage, hasLength(2));
-    final nav = glasses.lastPage.first;
-    final preview = glasses.lastPage.last;
+    expect(glasses.lastPage, hasLength(3));
+    final nav = pageContainer(glasses.lastPage, 'nav');
+    final preview = pageContainer(glasses.lastPage, 'preview');
+    final counter = pageContainer(glasses.lastPage, 'counter');
     expect(nav.content, contains('> Modal Labs'));
     expect(nav.capture, isFalse);
     expect(preview.capture, isTrue);
-    expect(preview.content, contains('[1/2] Modal Labs'));
+    expect(preview.content, contains('Modal Labs'));
+    expect(preview.content, isNot(contains('[1/2]')));
+    expect(counter.id, 6);
+    expect(counter.content, '1/2');
+    expect(counter.x, HudLayout.canvasWidth - HudLayoutConfig.counterWidth);
+    expect(counter.y, 0);
+    expect(counter.width, HudLayoutConfig.counterWidth);
+    expect(counter.height, HudLayoutConfig.counterHeight);
+    expect(counter.capture, isFalse);
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.rowIndex, 1);
     expect(glasses.updates[1], contains('> Together AI'));
-    expect(glasses.updates[2], contains('[2/2] Together AI'));
+    expect(glasses.updates[2], contains('Together AI'));
     expect(glasses.updates[2], contains('description: Open-source inference'));
+    expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
@@ -159,8 +175,9 @@ void main() {
     expect(hud.screen, HudScreen.entry);
     expect(glasses.rebuildCalls, 1);
     expect(hud.pageCount, 1);
-    expect(glasses.lastPage, hasLength(1));
-    final entry = glasses.lastPage.single;
+    expect(glasses.lastPage, hasLength(2));
+    final entry = pageContainer(glasses.lastPage, 'entry');
+    final entryCounter = pageContainer(glasses.lastPage, 'counter');
     expect(entry.id, 3);
     expect(entry.name, 'entry');
     expect(entry.x, 0);
@@ -168,24 +185,29 @@ void main() {
     expect(entry.width, HudLayout.canvasWidth);
     expect(entry.height, HudLayout.canvasHeight);
     expect(entry.capture, isTrue);
-    expect(entry.content, contains('[1/2] Modal Labs'));
+    expect(entry.content, contains('Modal Labs'));
+    expect(entry.content, isNot(contains('[1/2]')));
     expect(entry.content, contains('name\nModal Labs'));
     expect(entry.content, contains('description\nServerless GPUs'));
     expect(entry.content, contains('Source: https://example.com/Modal Labs'));
+    expect(entryCounter.content, '1/2');
+    expect(entryCounter.capture, isFalse);
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.screen, HudScreen.entry);
     expect(hud.rowIndex, 1);
     expect(hud.pageIndex, 0);
-    expect(glasses.updates[3], contains('[2/2] Together AI'));
+    expect(glasses.updates[3], contains('Together AI'));
     expect(glasses.updates[3], contains('description\nOpen-source inference'));
+    expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
     expect(hud.rowIndex, 0);
-    expect(glasses.updates[3], contains('[1/2] Modal Labs'));
+    expect(glasses.updates[3], contains('Modal Labs'));
     expect(glasses.updates[3], contains('description\nServerless GPUs'));
+    expect(glasses.updates[6], '1/2');
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
@@ -201,9 +223,10 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.results);
     expect(glasses.rebuildCalls, 2);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     expect(glasses.lastPage.first.content, contains('> Together AI'));
-    expect(glasses.lastPage.last.content, contains('[2/2] Together AI'));
+    expect(pageContainer(glasses.lastPage, 'preview').content, contains('Together AI'));
+    expect(pageContainer(glasses.lastPage, 'counter').content, '2/2');
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
@@ -232,8 +255,11 @@ void main() {
     expect(hud.pageCount, greaterThan(1));
     expect(hud.pageIndex, 0);
 
-    final firstPage = glasses.lastPage.single.content;
-    expect(firstPage, contains('· 1/${hud.pageCount}'));
+    final firstPage = pageContainer(glasses.lastPage, 'entry').content;
+    expect(firstPage, startsWith('Long Entry'));
+    expect(firstPage, isNot(contains('· 1/${hud.pageCount}')));
+    expect(firstPage, isNot(contains('[1/2]')));
+    expect(pageContainer(glasses.lastPage, 'counter').content, '1/2');
     expect(utf8ByteLength(firstPage), lessThanOrEqualTo(entryPageMaxBytes));
     expect(
       firstPage.split('\n').length,
@@ -244,7 +270,8 @@ void main() {
     await settle();
     expect(hud.rowIndex, 0);
     expect(hud.pageIndex, 1);
-    expect(glasses.updates[3], contains('· 2/${hud.pageCount}'));
+    expect(glasses.updates[3], isNot(contains('· 2/${hud.pageCount}')));
+    expect(glasses.updates[6], '1/2');
     expect(utf8ByteLength(glasses.updates[3]!), lessThanOrEqualTo(entryPageMaxBytes));
     expect(
       glasses.updates[3]!.split('\n').length,
@@ -256,13 +283,14 @@ void main() {
       await settle();
     }
     expect(hud.rowIndex, 0);
-
     final lastPage = hud.pageCount;
+
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.rowIndex, 1);
     expect(hud.pageIndex, 0);
-    expect(glasses.updates[3], contains('[2/2] Second Entry'));
+    expect(glasses.updates[3], startsWith('Second Entry'));
+    expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
@@ -271,8 +299,9 @@ void main() {
     expect(hud.pageIndex, hud.pageCount - 1);
     expect(
       glasses.updates[3],
-      contains('· ${hud.pageCount}/${hud.pageCount}'),
+      isNot(contains('· ${hud.pageCount}/${hud.pageCount}')),
     );
+    expect(glasses.updates[6], '1/2');
 
     await hud.dispose();
     await glasses.dispose();
@@ -284,7 +313,8 @@ void main() {
 
     await hud.open();
     expect(glasses.lastPage.first.content, '(no results)');
-    expect(glasses.lastPage.last.content, contains('No entries yet'));
+    expect(pageContainer(glasses.lastPage, 'preview').content, contains('No entries yet'));
+    expect(pageContainer(glasses.lastPage, 'counter').content, '');
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -310,12 +340,12 @@ void main() {
 
     await hud.open(rows: rows);
     expect(glasses.createCalls, 1);
-    var nav = glasses.lastPage.first;
-    var preview = glasses.lastPage.last;
+    var nav = pageContainer(glasses.lastPage, 'nav');
+    var preview = pageContainer(glasses.lastPage, 'preview');
     expect(nav.width, 144);
     expect(preview.x, 148);
     expect(preview.width, HudLayout.canvasWidth - 144 - 4);
-    expect(nav.content.split('\n').first.length, 16);
+    expect(nav.content.split('\n').first.length, 15);
     expect(nav.content.split('\n').first, endsWith('...'));
     expect(preview.content.length, 100);
     expect(preview.content, endsWith('...'));
@@ -325,8 +355,8 @@ void main() {
     );
     await hud.refreshLayout();
     expect(glasses.rebuildCalls, 1);
-    nav = glasses.lastPage.first;
-    preview = glasses.lastPage.last;
+    nav = pageContainer(glasses.lastPage, 'nav');
+    preview = pageContainer(glasses.lastPage, 'preview');
     expect(nav.width, 240);
     expect(preview.x, 244);
     expect(preview.width, 576 - 240 - 4);
@@ -377,9 +407,15 @@ void main() {
     ];
 
     await hud.open(rows: rows, kind: 'person');
-    expect(glasses.lastPage.first.content, contains('> Claude Shannon'));
-    expect(glasses.lastPage.last.content, contains('Sample headline'));
-    expect(glasses.lastPage.last.content, contains('LOCATION: Cambridge'));
+    expect(glasses.lastPage.first.content, contains('> Claude S...'));
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('Sample headline'),
+    );
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('LOCATION: Cambridge'),
+    );
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -400,9 +436,10 @@ void main() {
     expect(header.id, 5);
     expect(header.name, 'profile');
     expect(header.x, 78);
+    expect(header.width, HudLayout.canvasWidth - 78 - HudLayoutConfig.counterWidth - HudLayoutConfig.gap);
     expect(header.capture, isFalse);
     expect(header.content, startsWith('Claude Shannon'));
-    final body = page.textContainers.last;
+    final body = page.textContainers.firstWhere((c) => c.id == 3);
     expect(body.id, 3);
     expect(body.name, 'entry');
     expect(body.y, 72);
@@ -410,6 +447,10 @@ void main() {
     expect(body.capture, isTrue);
     expect(body.content, contains('LOCATION: Cambridge, Massachusetts'));
     expect(body.content, isNot(contains('Source:')));
+    final counter = page.textContainers.firstWhere((c) => c.id == 6);
+    expect(counter.name, 'counter');
+    expect(counter.content, '1/2');
+    expect(counter.capture, isFalse);
 
     var guard = 0;
     while (hud.rowIndex == 0 && guard < 8) {
@@ -421,6 +462,7 @@ void main() {
     expect(hud.rowIndex, 1);
     expect(glasses.updates[5], contains('Grace Hopper'));
     expect(glasses.updates[3], contains('LOCATION: Arlington, Virginia'));
+    expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
     expect(
       glasses.imageUpdates.last.base64Data,
@@ -471,12 +513,17 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(hud.rows.single.title, 'Modal Labs');
     expect(glasses.lastPage.first.content, contains('> Modal Labs'));
-    expect(glasses.lastPage.last.content, contains('[1/1] Modal Labs'));
+    expect(pageContainer(glasses.lastPage, 'preview').content, startsWith('Modal Labs'));
+    expect(pageContainer(glasses.lastPage, 'counter').content, '1/1');
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(hud.screen, HudScreen.entry);
-    expect(glasses.lastPage.single.content, contains('name\nModal Labs'));
+    expect(
+      pageContainer(glasses.lastPage, 'entry').content,
+      contains('name\nModal Labs'),
+    );
+    expect(pageContainer(glasses.lastPage, 'counter').content, '1/1');
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
@@ -546,7 +593,8 @@ void main() {
     expect(hud.rows, hasLength(2));
     expect(hud.rowIndex, 1);
     expect(glasses.lastPage.first.content, contains('> Baseten'));
-    expect(glasses.lastPage.last.content, contains('[2/2] Baseten'));
+    expect(pageContainer(glasses.lastPage, 'preview').content, startsWith('Baseten'));
+    expect(pageContainer(glasses.lastPage, 'counter').content, '2/2');
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();

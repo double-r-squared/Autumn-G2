@@ -6,7 +6,14 @@ import 'package:http/http.dart' as http;
 import 'autumn_models.dart';
 
 abstract class AutumnApi {
-  Future<AutumnTask> start(String prompt, {String version = 'ranger'});
+  Future<AutumnTask> start(
+    String prompt, {
+    String version = 'ranger',
+    String? taskId,
+    List<String> inputFiles = const <String>[],
+  });
+  Future<String> createDraft({String? name});
+  Future<AutumnUpload> upload(String taskId, String filename, List<int> bytes);
   Future<AutumnTask> wait(String taskId);
   Future<AutumnOutput> rows(String taskId);
   void dispose();
@@ -27,7 +34,12 @@ class HttpAutumnApi implements AutumnApi {
       };
 
   @override
-  Future<AutumnTask> start(String prompt, {String version = 'ranger'}) async {
+  Future<AutumnTask> start(
+    String prompt, {
+    String version = 'ranger',
+    String? taskId,
+    List<String> inputFiles = const <String>[],
+  }) async {
     final response = await _client.post(
       Uri.parse('$_base/task'),
       headers: _headers,
@@ -35,9 +47,57 @@ class HttpAutumnApi implements AutumnApi {
         'prompt': prompt,
         'clarify': false,
         'version': version,
+        if (taskId != null && taskId.trim().isNotEmpty) 'task_id': taskId,
+        if (inputFiles.isNotEmpty) 'input_files': inputFiles,
       }),
     );
     return AutumnTask.fromJson(_decode(response));
+  }
+
+  @override
+  Future<String> createDraft({String? name}) async {
+    final trimmed = name?.trim() ?? '';
+    final response = await _client.post(
+      Uri.parse('$_base/tasks/draft'),
+      headers: _headers,
+      body: jsonEncode(<String, dynamic>{
+        if (trimmed.isNotEmpty) 'name': trimmed,
+      }),
+    );
+    final task = AutumnTask.fromJson(_decode(response));
+    if (task.id.isEmpty) {
+      throw const AutumnException('Autumn API did not return a draft task id.');
+    }
+    return task.id;
+  }
+
+  @override
+  Future<AutumnUpload> upload(
+    String taskId,
+    String filename,
+    List<int> bytes,
+  ) async {
+    final uri = Uri.parse('$_base/upload').replace(
+      queryParameters: <String, String>{
+        'task_id': taskId,
+        'filename': filename,
+      },
+    );
+    final response = await _client.post(
+      uri,
+      headers: <String, String>{
+        'X-API-Key': apiKey,
+        'Content-Type': 'application/octet-stream',
+      },
+      body: bytes,
+    );
+    final upload = AutumnUpload.fromJson(_decode(response));
+    if (upload.filename.isEmpty) {
+      throw const AutumnException(
+        'Autumn API did not return an uploaded filename.',
+      );
+    }
+    return upload;
   }
 
   @override
@@ -143,12 +203,31 @@ class FixtureAutumnApi implements AutumnApi {
   }
 
   @override
-  Future<AutumnTask> start(String prompt, {String version = 'ranger'}) async {
+  Future<AutumnTask> start(
+    String prompt, {
+    String version = 'ranger',
+    String? taskId,
+    List<String> inputFiles = const <String>[],
+  }) async {
     final fixture = await _load();
     final task = Map<String, dynamic>.from(_taskJson(fixture));
     task['done'] = false;
     task['state'] = 'working';
     return AutumnTask.fromJson(task);
+  }
+
+  @override
+  Future<String> createDraft({String? name}) async => 'fixture-draft';
+
+  @override
+  Future<AutumnUpload> upload(
+    String taskId,
+    String filename,
+    List<int> bytes,
+  ) async {
+    throw const AutumnException(
+      'File uploads need the live API. Turn off "Use canned response" in Settings.',
+    );
   }
 
   @override

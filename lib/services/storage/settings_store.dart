@@ -6,6 +6,7 @@ const String themeStorageKey = 'autumn:theme';
 const String navWidthStorageKey = 'autumn:layout:nav-width';
 const String previewCharsStorageKey = 'autumn:layout:preview-chars';
 const String fixtureSampleStorageKey = 'autumn:fixture-sample';
+const String modelVersionStorageKey = 'autumn:model-version';
 const String casesStorageKey = 'autumn:cases';
 const String caseSequenceStorageKey = 'autumn:case-seq';
 

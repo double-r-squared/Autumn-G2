@@ -33,7 +33,6 @@ class _SettingsViewState extends State<SettingsView> {
     final hasKey = state.hasSavedApiKey;
     final keyEmpty = _apiKey.text.trim().isEmpty;
     final connected = state.useFixture || hasKey;
-    final showKeyForms = state.useFixture || hasKey;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -172,33 +171,6 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ],
                   ),
-                if (showKeyForms) ...[
-                  const AutumnDivider(),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: [
-                      Text(
-                        'Model tier',
-                        style: autumnText(
-                          p,
-                          size: 13,
-                          letterSpacing: -0.13,
-                          color: p.textDim,
-                        ),
-                      ),
-                      AutumnSegmentedControl<String>(
-                        options: const [
-                          AutumnSegmentedOption('ranger', 'Ranger'),
-                          AutumnSegmentedOption('scout', 'Scout'),
-                          AutumnSegmentedOption('magpie', 'Magpie'),
-                        ],
-                        value: state.version,
-                        onChanged: state.setVersion,
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),

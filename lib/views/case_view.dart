@@ -1,18 +1,22 @@
 import 'dart:async';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../hud/hud_text.dart';
 import '../models/autumn_case.dart';
+import '../services/autumn/autumn_attachments.dart';
+import '../services/autumn/autumn_model_tiers.dart';
 import '../services/autumn/autumn_models.dart';
 import '../services/autumn/profile_schema.dart';
+import '../services/glasses/glasses_service.dart';
 import '../theme/autumn_theme.dart';
 import '../widgets/autumn_widgets.dart';
+import '../widgets/model_picker.dart';
 import '../widgets/profile_headshot.dart';
-import 'result_detail_view.dart';
 
-const int _cardEntryThreshold = 2;
+const int _collapseAllThreshold = 4;
 
 class CaseView extends StatefulWidget {
   final AppState state;
@@ -25,30 +29,123 @@ class CaseView extends StatefulWidget {
 
 class _CaseViewState extends State<CaseView> {
   final TextEditingController _draft = TextEditingController();
+  final FocusNode _draftFocus = FocusNode();
+  final List<AutumnPendingFile> _attachments = <AutumnPendingFile>[];
+  final Set<int> _expandedEntries = <int>{0};
+  String? _attachmentError;
+  bool _pickingFiles = false;
+
+  bool get _composerExpanded =>
+      _draftFocus.hasFocus ||
+      _draft.text.trim().isNotEmpty ||
+      _attachments.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _draftFocus.addListener(_onDraftFocusChanged);
+  }
 
   @override
   void dispose() {
+    _draftFocus.removeListener(_onDraftFocusChanged);
+    _draftFocus.dispose();
     _draft.dispose();
     super.dispose();
+  }
+
+  void _onDraftFocusChanged() {
+    if (mounted) setState(() {});
   }
 
   void _send() {
     final text = _draft.text.trim();
     if (text.isEmpty || widget.state.busy) return;
+    final files = List<AutumnPendingFile>.from(_attachments);
     _draft.clear();
-    setState(() {});
-    unawaited(widget.state.run(text));
+    _draftFocus.unfocus();
+    setState(() {
+      _attachments.clear();
+      _attachmentError = null;
+    });
+    unawaited(widget.state.run(text, attachments: files));
   }
 
-  void _openDetail(BuildContext context, int index) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ResultDetailView(
-          state: widget.state,
-          index: index,
-        ),
-      ),
-    );
+  Future<void> _pickFiles() async {
+    if (widget.state.busy || _pickingFiles) return;
+    setState(() {
+      _pickingFiles = true;
+      _attachmentError = null;
+    });
+    try {
+      final picked = await openFiles(
+        acceptedTypeGroups: const <XTypeGroup>[
+          XTypeGroup(
+            label: 'Autumn input files',
+            extensions: <String>['csv', 'txt', 'md', 'markdown'],
+          ),
+        ],
+      );
+      if (!mounted) return;
+      final next = List<AutumnPendingFile>.from(_attachments);
+      String? error;
+      for (final file in picked) {
+        final name = file.name.trim();
+        final nameError = validateAutumnUpload(name);
+        if (nameError != null) {
+          error = nameError;
+          continue;
+        }
+        final length = await file.length();
+        final sizeError = validateAutumnUpload(name, size: length);
+        if (sizeError != null) {
+          error = sizeError;
+          continue;
+        }
+        if (next.any((item) => item.name == name)) continue;
+        final bytes = await file.readAsBytes();
+        next.add(AutumnPendingFile(name: name, bytes: bytes));
+      }
+      if (!mounted) return;
+      setState(() {
+        _attachments
+          ..clear()
+          ..addAll(next);
+        _attachmentError = error;
+        _pickingFiles = false;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _attachmentError = 'Could not open files: $e';
+        _pickingFiles = false;
+      });
+    }
+  }
+
+  void _removeAttachment(int index) {
+    if (index < 0 || index >= _attachments.length) return;
+    setState(() {
+      _attachments.removeAt(index);
+      _attachmentError = null;
+    });
+  }
+
+  void _toggleEntry(int index) {
+    setState(() {
+      if (!_expandedEntries.remove(index)) _expandedEntries.add(index);
+    });
+  }
+
+  void _toggleAllEntries(int count) {
+    setState(() {
+      final hasExpanded = _expandedEntries.any((index) => index < count);
+      if (hasExpanded) {
+        _expandedEntries.clear();
+      } else {
+        _expandedEntries.addAll(List<int>.generate(count, (index) => index));
+      }
+    });
   }
 
   Future<void> _rename(BuildContext context, AutumnCase item) async {
@@ -160,33 +257,45 @@ class _CaseViewState extends State<CaseView> {
             ],
           ),
         ),
-        Expanded(child: _buildBody(context, state, item, p)),
-        if (state.useFixture || state.hasSavedApiKey)
-          _buildComposer(context, state, p)
-        else
-          _buildKeyRequiredNotice(p),
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(child: _buildBody(context, state, item, p)),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: state.useFixture || state.hasSavedApiKey
+                    ? _buildComposer(context, state, p)
+                    : _buildKeyRequiredNotice(p),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildKeyRequiredNotice(AutumnPalette p) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: p.bg,
-        border: Border(
-          top: BorderSide(color: p.border, width: 1),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: p.surface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.border),
         ),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      child: Text(
-        'Add an Autumn API key in Settings to run live tasks.',
-        textAlign: TextAlign.center,
-        style: autumnText(
-          p,
-          size: 13,
-          letterSpacing: -0.13,
-          color: p.textDim,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Text(
+          'Add an Autumn API key in Settings to run live tasks.',
+          textAlign: TextAlign.center,
+          style: autumnText(
+            p,
+            size: 13,
+            letterSpacing: -0.13,
+            color: p.textDim,
+          ),
         ),
       ),
     );
@@ -246,17 +355,6 @@ class _CaseViewState extends State<CaseView> {
           ),
         ),
       );
-    } else if (rows.length <= _cardEntryThreshold) {
-      children.addAll(<Widget>[
-        for (var i = 0; i < rows.length; i++) ...[
-          _EntryCard(
-            row: rows[i],
-            outputKind: item.outputKind,
-            onTap: () => _openDetail(context, i),
-          ),
-          if (i < rows.length - 1) const SizedBox(height: 12),
-        ],
-      ]);
     } else {
       children.add(
         AutumnCard(
@@ -264,10 +362,13 @@ class _CaseViewState extends State<CaseView> {
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
-                _DenseEntryRow(
+                _EntryAccordion(
+                  state: state,
+                  index: i,
                   row: rows[i],
                   outputKind: item.outputKind,
-                  onTap: () => _openDetail(context, i),
+                  expanded: _expandedEntries.contains(i),
+                  onToggle: () => _toggleEntry(i),
                 ),
                 if (i < rows.length - 1) const AutumnDivider(),
               ],
@@ -277,8 +378,11 @@ class _CaseViewState extends State<CaseView> {
       );
     }
 
+    final bottomInset = !_composerExpanded
+        ? 88.0
+        : (_attachments.isEmpty ? 190.0 : 280.0);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset),
       children: children,
     );
   }
@@ -289,18 +393,39 @@ class _CaseViewState extends State<CaseView> {
     AutumnPalette p,
   ) {
     final canSend = !state.busy && _draft.text.trim().isNotEmpty;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.bg,
-        border: Border(
-          top: BorderSide(color: p.border, width: 1),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+    final canAttach = !state.busy && !_pickingFiles;
+    final editing = _composerExpanded;
+    final rowCount = state.activeCase?.rows.length ?? 0;
+    final showCollapseAll = rowCount > _collapseAllThreshold;
+    final showGlassesButton =
+        state.bridge != GlassesConnectionState.connected;
+    final hasExpanded =
+        _expandedEntries.any((index) => index < rowCount);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (showCollapseAll || showGlassesButton)
+            Padding(
+              padding: const EdgeInsets.only(left: 2, right: 2, bottom: 6),
+              child: Row(
+                children: [
+                  if (showCollapseAll)
+                    _CollapseAllButton(
+                      label: hasExpanded ? 'Collapse all' : 'Expand all',
+                      expanded: hasExpanded,
+                      onTap: () => _toggleAllEntries(rowCount),
+                    ),
+                  const Spacer(),
+                  if (showGlassesButton)
+                    _GlassesConnectButton(
+                      onTap: () => unawaited(state.openHud()),
+                    ),
+                ],
+              ),
+            ),
           if (state.busy)
             Padding(
               padding: const EdgeInsets.only(left: 6, bottom: 6),
@@ -314,27 +439,225 @@ class _CaseViewState extends State<CaseView> {
                 ),
               ),
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: AutumnTextField(
-                  controller: _draft,
-                  hint: 'Message Autumn...',
-                  minLines: 1,
-                  maxLines: 4,
-                  borderRadius: BorderRadius.circular(18),
-                  onChanged: (_) => setState(() {}),
+          Container(
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: p.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: p.brightness == Brightness.dark ? 0.25 : 0.05,
+                  ),
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_attachments.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 2, 2, 8),
+                    child: _AttachmentList(
+                      files: _attachments,
+                      onRemove: _removeAttachment,
+                    ),
+                  ),
+                Row(
+                  crossAxisAlignment: editing
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
+                  children: [
+                    AutumnIconButton(
+                      iconPath: AutumnIcons.plus,
+                      label: 'Attach file (.csv, .txt, .md, .markdown)',
+                      size: 36,
+                      iconSize: 18,
+                      color: canAttach ? p.text : p.textMuted,
+                      onTap: canAttach ? _pickFiles : null,
+                    ),
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: 36,
+                          maxHeight: 142,
+                        ),
+                        child: TextField(
+                          key: const ValueKey<String>('case-composer-input'),
+                          controller: _draft,
+                          focusNode: _draftFocus,
+                          minLines: 1,
+                          maxLines: 6,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          cursorColor: p.accent,
+                          style: autumnText(p, size: 15, letterSpacing: -0.15),
+                          decoration: InputDecoration(
+                            hintText: 'Message Autumn...',
+                            hintStyle: autumnText(
+                              p,
+                              size: 15,
+                              letterSpacing: -0.15,
+                              color: p.textDim,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.fromLTRB(4, 9, 8, 9),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (editing)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      children: [
+                        const Spacer(),
+                        AutumnModelPicker(
+                          tiers: autumnModelTiers,
+                          selectedId: state.version,
+                          enabled: !state.busy,
+                          onSelected: state.setVersion,
+                        ),
+                        const SizedBox(width: 4),
+                        _SendButton(
+                          enabled: canSend,
+                          onTap: canSend ? _send : null,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (_attachmentError != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+              child: Text(
+                _attachmentError!,
+                style: autumnText(
+                  p,
+                  size: 12,
+                  letterSpacing: -0.12,
+                  color: p.negative,
                 ),
               ),
-              const SizedBox(width: 8),
-              _SendButton(enabled: canSend, onTap: canSend ? _send : null),
-            ],
-          ),
+            ),
         ],
       ),
     );
   }
+}
+
+class _AttachmentList extends StatelessWidget {
+  final List<AutumnPendingFile> files;
+  final ValueChanged<int> onRemove;
+
+  const _AttachmentList({required this.files, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < files.length; i++)
+          Container(
+            width: 156,
+            padding: const EdgeInsets.fromLTRB(6, 6, 2, 6),
+            decoration: BoxDecoration(
+              color: p.surfaceLight,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: Text(
+                    _fileExtension(files[i].name),
+                    style: autumnText(
+                      p,
+                      size: 10,
+                      weight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                      color: p.textDim,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        files[i].name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: autumnText(p, size: 12, letterSpacing: -0.12),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _formatFileSize(files[i].size),
+                        style: autumnText(
+                          p,
+                          size: 10,
+                          letterSpacing: -0.1,
+                          color: p.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  onTap: () => onRemove(i),
+                  customBorder: const CircleBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: AutumnIcon(
+                      AutumnIcons.close,
+                      size: 12,
+                      color: p.textDim,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+String _fileExtension(String name) {
+  final dot = name.lastIndexOf('.');
+  if (dot < 0 || dot == name.length - 1) return 'FILE';
+  return name.substring(dot + 1).toUpperCase();
+}
+
+String _formatFileSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) {
+    return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  }
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
 class _SendButton extends StatelessWidget {
@@ -363,12 +686,12 @@ class _SendButton extends StatelessWidget {
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             child: Center(
               child: AutumnIcon(
-                AutumnIcons.go,
-                size: 20,
+                AutumnIcons.arrowUp,
+                size: 18,
                 color: foreground,
               ),
             ),
@@ -379,42 +702,304 @@ class _SendButton extends StatelessWidget {
   }
 }
 
-class _EntryCard extends StatelessWidget {
-  final AutumnRow row;
-  final String? outputKind;
+class _GlassesConnectButton extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _EntryCard({
-    required this.row,
-    required this.outputKind,
+  const _GlassesConnectButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Tooltip(
+      message: 'Open glasses',
+      child: Opacity(
+        opacity: 0.84,
+        child: Material(
+          color: p.surface,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            hoverColor: p.surfaceLight,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: p.border),
+              ),
+              alignment: Alignment.center,
+              child: AutumnIcon(
+                AutumnIcons.glasses,
+                size: 16,
+                color: p.textDim,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CollapseAllButton extends StatelessWidget {
+  final String label;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  const _CollapseAllButton({
+    required this.label,
+    required this.expanded,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
+    return Opacity(
+      opacity: 0.84,
+      child: Material(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          hoverColor: p.surfaceLight,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: p.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: autumnText(
+                    p,
+                    size: 12,
+                    letterSpacing: -0.12,
+                    color: p.textDim,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                AutumnIcon(
+                  expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+                  size: 12,
+                  color: p.textDim,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EntryAccordion extends StatelessWidget {
+  final AppState state;
+  final int index;
+  final AutumnRow row;
+  final String? outputKind;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  const _EntryAccordion({
+    required this.state,
+    required this.index,
+    required this.row,
+    required this.outputKind,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
     final profile = AutumnProfileSchema.tryParse(row, outputKind: outputKind);
-    if (profile != null) {
-      return AutumnCard(
-        onTap: onTap,
-        child: AutumnListItemContent(
-          leading: ProfileHeadshot(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onToggle,
+            hoverColor: p.surfaceLight,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: profile != null
+                ? _ProfileEntryHeader(
+                    profile: profile,
+                    expanded: expanded,
+                    onShowOnGlasses: () =>
+                        unawaited(state.showOnGlasses(index)),
+                  )
+                : _GenericEntryHeader(
+                    company: _CompanySummary.fromRow(row),
+                    expanded: expanded,
+                    onShowOnGlasses: () =>
+                        unawaited(state.showOnGlasses(index)),
+                  ),
+          ),
+        ),
+        if (expanded) ...[
+          const AutumnDivider(),
+          _EntryExpandedDetails(row: row, profile: profile),
+        ],
+      ],
+    );
+  }
+}
+
+class _ProfileEntryHeader extends StatelessWidget {
+  final AutumnProfile profile;
+  final bool expanded;
+  final VoidCallback onShowOnGlasses;
+
+  const _ProfileEntryHeader({
+    required this.profile,
+    required this.expanded,
+    required this.onShowOnGlasses,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final subtitle = _profileSubtitle(profile);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, expanded ? 12 : 8, 12, expanded ? 12 : 8),
+      child: Row(
+        crossAxisAlignment:
+            expanded ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          ProfileHeadshot(
             imageUrl: profile.imageUrl,
             initials: profile.initials,
-            size: 44,
+            size: expanded ? 64 : 32,
+            radius: 6,
           ),
-          title: profile.name,
-          subtitle: _profileSubtitle(profile),
-          trailingIconPath: AutumnIcons.chevronRight,
-          titleMaxLines: 1,
-          subtitleMaxLines: 2,
-        ),
-      );
-    }
+          SizedBox(width: expanded ? 12 : 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.name,
+                  maxLines: expanded ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: autumnText(
+                    p,
+                    size: expanded ? 20 : 15,
+                    letterSpacing: expanded ? -0.6 : -0.15,
+                  ),
+                ),
+                if (expanded) ...[
+                  if (profile.headline != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      profile.headline!,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: autumnText(
+                        p,
+                        size: 13,
+                        letterSpacing: -0.13,
+                        color: p.textDim,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                  if (profile.location != null) ...[
+                    const SizedBox(height: 10),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'LOCATION: ',
+                            style: autumnText(
+                              p,
+                              size: 11,
+                              letterSpacing: -0.11,
+                              color: p.textDim,
+                            ),
+                          ),
+                          TextSpan(
+                            text: profile.location!,
+                            style: autumnText(
+                              p,
+                              size: 13,
+                              letterSpacing: -0.13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ] else if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: autumnText(
+                      p,
+                      size: 13,
+                      letterSpacing: -0.13,
+                      color: p.textDim,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (expanded) ...[
+            const SizedBox(width: 4),
+            AutumnIconButton(
+              iconPath: AutumnIcons.glasses,
+              label: 'Show on glasses',
+              size: 32,
+              iconSize: 17,
+              color: p.textDim,
+              onTap: onShowOnGlasses,
+            ),
+          ],
+          const SizedBox(width: 4),
+          Padding(
+            padding: EdgeInsets.only(top: expanded ? 4 : 0),
+            child: AutumnIcon(
+              expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+              size: 16,
+              color: p.textDim,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-    final company = _CompanySummary.fromRow(row);
-    return AutumnCard(
-      onTap: onTap,
+class _GenericEntryHeader extends StatelessWidget {
+  final _CompanySummary company;
+  final bool expanded;
+  final VoidCallback onShowOnGlasses;
+
+  const _GenericEntryHeader({
+    required this.company,
+    required this.expanded,
+    required this.onShowOnGlasses,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, expanded ? 10 : 8, 12, expanded ? 10 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -425,11 +1010,15 @@ class _EntryCard extends StatelessWidget {
                   company.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: autumnText(p, size: 17, letterSpacing: -0.17),
+                  style: autumnText(
+                    p,
+                    size: expanded ? 17 : 15,
+                    letterSpacing: expanded ? -0.17 : -0.15,
+                  ),
                 ),
               ),
               if (company.location.isNotEmpty) ...[
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 118),
                   child: Text(
@@ -446,19 +1035,40 @@ class _EntryCard extends StatelessWidget {
                   ),
                 ),
               ],
+              if (expanded) ...[
+                const SizedBox(width: 4),
+                AutumnIconButton(
+                  iconPath: AutumnIcons.glasses,
+                  label: 'Show on glasses',
+                  size: 32,
+                  iconSize: 17,
+                  color: p.textDim,
+                  onTap: onShowOnGlasses,
+                ),
+              ],
+              const SizedBox(width: 4),
+              AutumnIcon(
+                expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+                size: 16,
+                color: p.textDim,
+              ),
             ],
           ),
           if (company.description.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              company.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: autumnText(
-                p,
-                size: 13,
-                letterSpacing: -0.13,
-                color: p.textDim,
+            const SizedBox(height: 3),
+            Padding(
+              padding: EdgeInsets.only(right: expanded ? 0 : 12),
+              child: Text(
+                company.description,
+                maxLines: expanded ? 4 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: autumnText(
+                  p,
+                  size: 13,
+                  letterSpacing: -0.13,
+                  color: p.textDim,
+                  height: expanded ? 1.3 : 1.25,
+                ),
               ),
             ),
           ],
@@ -468,119 +1078,68 @@ class _EntryCard extends StatelessWidget {
   }
 }
 
-class _DenseEntryRow extends StatelessWidget {
+class _EntryExpandedDetails extends StatelessWidget {
   final AutumnRow row;
-  final String? outputKind;
-  final VoidCallback onTap;
+  final AutumnProfile? profile;
 
-  const _DenseEntryRow({
+  const _EntryExpandedDetails({
     required this.row,
-    required this.outputKind,
-    required this.onTap,
+    required this.profile,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
-    final profile = AutumnProfileSchema.tryParse(row, outputKind: outputKind);
+    final children = <Widget>[];
+    final profile = this.profile;
     if (profile != null) {
-      return InkWell(
-        onTap: onTap,
-        hoverColor: p.surfaceLight,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              ProfileHeadshot(
-                imageUrl: profile.imageUrl,
-                initials: profile.initials,
-                size: 32,
-                radius: 4,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: autumnText(p, size: 15, letterSpacing: -0.15),
-                    ),
-                    if (profile.headline != null) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        profile.headline!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: autumnText(
-                          p,
-                          size: 13,
-                          letterSpacing: -0.13,
-                          color: p.textDim,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              AutumnIcon(AutumnIcons.chevronRight, size: 16, color: p.textDim),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final company = _CompanySummary.fromRow(row);
-    return InkWell(
-      onTap: onTap,
-      hoverColor: p.surfaceLight,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    company.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: autumnText(p, size: 15, letterSpacing: -0.15),
-                  ),
-                  if (company.description.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      company.description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: autumnText(
-                        p,
-                        size: 13,
-                        letterSpacing: -0.13,
-                        color: p.textDim,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+      if (profile.about != null) {
+        children.add(
+          SelectableText(
+            profile.about!,
+            style: autumnText(
+              p,
+              size: 15,
+              letterSpacing: -0.15,
+              height: 1.35,
             ),
-            if (company.location.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 118),
-                child: Text(
-                  company.location,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
+          ),
+        );
+      }
+      if (profile.experience.isNotEmpty) {
+        children.add(
+          _ExpandedProfileSection(
+            title: 'Experience',
+            items: profile.experience,
+          ),
+        );
+      }
+      if (profile.education.isNotEmpty) {
+        children.add(
+          _ExpandedProfileSection(
+            title: 'Education',
+            items: profile.education,
+          ),
+        );
+      }
+      if (profile.highlights.isNotEmpty) {
+        children.add(
+          _ExpandedProfileSection(title: 'Notes', items: profile.highlights),
+        );
+      }
+      if (profile.links.isNotEmpty) {
+        children.add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Text(
+                'Links',
+                style: autumnText(p, size: 15, letterSpacing: -0.15),
+              ),
+              for (final link in profile.links)
+                SelectableText(
+                  link,
                   style: autumnText(
                     p,
                     size: 13,
@@ -588,11 +1147,211 @@ class _DenseEntryRow extends StatelessWidget {
                     color: p.textDim,
                   ),
                 ),
+            ],
+          ),
+        );
+      }
+      if (profile.extras.isNotEmpty) {
+        children.add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              for (final extra in profile.extras)
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${extra.label.toUpperCase()}: ',
+                        style: autumnText(
+                          p,
+                          size: 11,
+                          letterSpacing: -0.11,
+                          color: p.textDim,
+                        ),
+                      ),
+                      TextSpan(
+                        text: extra.value,
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+    } else {
+      if (row.columns.isNotEmpty) {
+        children.add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              for (final field in row.columns)
+                _ExpandedFieldBlock(
+                  field: field,
+                  source: row.sources[field.value.sourceId],
+                ),
+            ],
+          ),
+        );
+      }
+      if (row.sources.isNotEmpty) {
+        children.add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Text(
+                'Sources',
+                style: autumnText(p, size: 15, letterSpacing: -0.15),
+              ),
+              for (final source in row.sources.entries)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      child: Text(
+                        source.key,
+                        style: autumnText(
+                          p,
+                          size: 11,
+                          letterSpacing: -0.11,
+                          color: p.textDim,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SelectableText(
+                        source.value,
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                          color: p.textDim,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        );
+      }
+    }
+
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _ExpandedProfileSection extends StatelessWidget {
+  final String title;
+  final List<String> items;
+
+  const _ExpandedProfileSection({
+    required this.title,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          title,
+          style: autumnText(p, size: 15, letterSpacing: -0.15),
+        ),
+        for (final item in items)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.textDim,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  item,
+                  style: autumnText(
+                    p,
+                    size: 15,
+                    letterSpacing: -0.15,
+                    height: 1.3,
+                  ),
+                ),
               ),
             ],
-          ],
+          ),
+      ],
+    );
+  }
+}
+
+class _ExpandedFieldBlock extends StatelessWidget {
+  final MapEntry<String, AutumnCell> field;
+  final String? source;
+
+  const _ExpandedFieldBlock({required this.field, this.source});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final value = field.value.value.isEmpty ? '(empty)' : field.value.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          field.key,
+          style: autumnText(
+            p,
+            size: 13,
+            letterSpacing: -0.13,
+            color: p.textDim,
+          ),
         ),
-      ),
+        const SizedBox(height: 4),
+        SelectableText(
+          value,
+          style: autumnText(p, size: 15, letterSpacing: -0.15),
+        ),
+        if (source != null) ...[
+          const SizedBox(height: 6),
+          SelectableText(
+            'Source: $source',
+            style: autumnText(
+              p,
+              size: 11,
+              letterSpacing: -0.11,
+              color: p.textDim,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

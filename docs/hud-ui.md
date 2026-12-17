@@ -43,15 +43,25 @@ Cases (split view) ──click──► Results (split view) ──click──�
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Cases & Results | `1` / `nav` | `x=0, y=0, 224 × 288` | width 1, color 8, radius 12, padding 6 | 0 |
-| Cases & Results | `2` / `preview` | `x=228, y=0, 348 × 288` | none, padding 6 | 1 |
+| Cases & Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
+| Cases & Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
+| Results & Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
+
+The top-right `counter` container shows the entry position (`i/total` for
+entries; entry headers no longer show an entry page count). It is a stable
+anchor while scrolling the results list or crossing between entries; title
+headers no longer carry a `[i/total]` prefix. Its height is 40px so the host
+does not draw a built-in scrollbar inside the counter. The results preview
+title is truncated to fit left of the counter. Cases split view keeps
+`[i/total] Case title` in its preview.
 
 Exactly one container per page captures events. Selection changes on results
 and page/entry changes inside the entry view use `textContainerUpgrade` on the
-stable `nav`, `preview`, and `entry` containers (no rebuild, no flicker).
-Entering/leaving a screen uses `rebuildPageContainer` because the container
-set or geometry changes; first open uses `createStartUpPageContainer`.
+stable `nav`, `preview`, `counter`, `profile`, and `entry` containers (no
+rebuild, no flicker). Entering/leaving a screen uses `rebuildPageContainer`
+because the container set or geometry changes; first open uses
+`createStartUpPageContainer`.
 
 ### Profile entry layout
 
@@ -62,11 +72,13 @@ header and a shorter body container:
 | Container | `containerID` / name | Position / size | Notes |
 | --- | --- | --- | --- |
 | Headshot image | `4` / `headshot` | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
-| Profile header text | `5` / `profile` | `x=78, y=0, 492 × 68` | capture 0, padding 6; name + headline (plus `· p/n` when paged) |
+| Profile header text | `5` / `profile` | `x=78, y=0, 430 × 68` | capture 0, padding 6; name + headline |
 | Profile body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page |
+| Entry counter | `6` / `counter` | `x=512, y=0, 64 × 40` | capture 0, padding 6; `i/total` entry position |
 
-When a profile has no loaded headshot, the header uses the full width
-(`x=0, width=576`) and only header + body text containers are created. Page
+When a profile has no loaded headshot, the header uses the width left of the
+counter (`x=0, width=508`) and only header + body + counter text containers are
+created. Page
 changes update both `profile` and `entry` via `textContainerUpgrade`; crossing
 to another profile updates the header/body text and sends new headshot bytes
 (serial `updateImageRawData`) when the image changes. If the container set
@@ -88,15 +100,17 @@ field when the SDK adds one.
   prefixed with `> ` when active, truncated dynamically from menu width (max
   24 characters per label), with `^` / `v` overflow markers. At most 10 lines.
 - Case preview shows `[i/total] Case title`, entry count/kind, and last prompt
-  (omitted when identical to the title), truncated to 250 characters.
-- Results preview shows `[i/total] Title` plus the first non-title fields,
-  truncated to 250 characters.
+  (omitted when identical to the title), truncated to 330 characters.
+- Results preview shows `Title` (truncated to fit left of the top-right
+  counter) plus the first non-title fields, truncated to 330 characters.
 - Entry pages keep every field (including title/name, description, location,
   stage, hiring signal, website) and its `Source: <url>` line on one flat page
   when they fit. Pages are capped at 10 rendered lines (header + blank + up to
-  8 body lines) and 960 bytes, with a `[i/total] Title · page/pages` header
-  (title truncated to 24 chars). Long lines word-wrap at 52 columns and field
-  blocks stay together on a page unless a single block is taller than a page.
+  8 body lines) and 960 bytes, with a plain `Title` header (truncated to 50
+  chars) and no entry page count. The entry counter `i/total` is in the
+  separate top-right `counter` container. Long lines word-wrap at 62 columns to use the
+  full 576px width and field blocks stay together on a page unless a single
+  block is taller than a page.
 - Profile body pages are capped at 7 rendered lines and stay within the
   960-byte total together with the two-line profile header. Profile formatting
   uses inline all-caps labels (`LOCATION: ...`), dissolves about prose (no
@@ -146,26 +160,38 @@ approximates nutshell's FK Grotesk.
   default and opens it immediately.
 - **Case**: header with back-to-cases, title, and rename button (dialog; a
   rename marks the title custom so the first prompt won't replace it).
-  - Entries use **cards when 1–2 results** (company: name + location right,
-    description below; people: 44px headshot + name + headline/location), and
-    **dense rows when >2** (one card with dividers; company rows show name,
-    one-line description, location right; people rows show 32px headshot, name,
-    one-line headline, chevron) so roughly 10–14 fit on screen. No Results
-    header.
-  - **Chat composer** is pinned at the bottom: rounded Forui text field
-    with `Message Autumn...` and an inline circular yellow send button
-    (`AutumnIcons.go`); busy status appears just above it and errors as a card
-    in the body. The case title updates from the first prompt unless renamed.
-    In live mode without a saved API key the composer form is hidden and a
-    notice says to add a key in Settings; dev mode (canned responses) keeps it
-    visible.
-- **Result detail**: back header, one card with every field and source, a
-  sources card, and full-width yellow **Show on glasses** (opens the HUD at
-  that row and returns). For person profiles: a headshot + name + headline
-  header card with inline `LOCATION:`, an about prose card, Experience /
-  Education / Notes bullet cards, Links, optional extra inline fields, and
-  **Show on glasses**. `AutumnProfileSchema` maps flat schema column aliases
-  onto this layout; top-level `entryPages` renders the matching HUD profile.
+  - Entries are an **inline accordion** in one card (no separate result page):
+    company rows show name, one-line description, location right, chevron;
+    people rows show a headshot + name/headline, chevron. Tap a row to
+    collapse/expand it; the first entry is expanded by default. Expanded
+    headers add an icon-only glasses button immediately left of the collapse
+    chevron (**Show on glasses**), replacing the old full-width bar button.
+    Expanded company/research rows show every field + `Source:` line and a
+    Sources block. Expanded people rows become the full profile view inline:
+    64px headshot, name + headline, inline `LOCATION:`, about prose,
+    Experience / Education / Notes bullets, Links, and extras. A single-entry
+    case therefore opens directly as that expanded view/list. With more than 4
+    entries a small slightly translucent **Collapse all** / **Expand all** pill
+    floats above the composer on the left.
+  - **Chat composer** floats over the scrolling entry content (Stack overlay)
+    with no opaque footer bar or top border; entries remain visible behind the
+    transparent surround and can scroll underneath. In standby it is one
+    rounded line: **+** inline with the centered `Message Autumn...` hint.
+    Focusing/typing or attaching files expands it upward; the text area grows
+    up to 6 lines and the bottom-right footer reveals the compact model picker
+    (`Ranger ⌄`) and circular yellow **↑** send button. Attached files appear
+    above the text as removable file-stub tiles (extension, filename, size).
+    Attach supports `.csv`/`.txt`/`.md`/`.markdown` up to 10 MB and uploads via
+    draft → `/upload` → `/task` `input_files` in live mode (canned mode rejects
+    attachments). The model dropdown lists Ranger/Scout/Magpie with the
+    selected tier first highlighted in the accent color and is sized to the
+    largest label with equal horizontal padding. A small icon-only glasses
+    button floats above the composer on the right while the glasses are not
+    connected (hidden once connected) and opens the HUD connection/cases view.
+    Busy status appears just above the box; errors appear as a card in the
+    body. The case title updates from the first prompt unless renamed. In live
+    mode without a saved API key the composer form is hidden and a notice says
+    to add a key in Settings; dev mode (canned responses) keeps it visible.
 - **Settings**: Autumn API card, Glasses card, collapsible **Glasses layout**
   card, and tappable **Reload canned response** card.
   - **Autumn API**: when no key is saved, a joined input + **Save** button
@@ -177,17 +203,16 @@ approximates nutshell's FK Grotesk.
     followed by the canned-response switch (**Canned sample**: Companies /
     Profile when enabled). In dev mode without a key the card shows a
     placeholder credits bar (`Dev mode` + "Add an API key..." caption); in live
-    mode without a key the credits bar and model tier are hidden until a key
-    is saved.
+    mode without a key the credits bar is hidden until a key is saved.
   - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
-    with sliders for **Menu width** (60–240 px, step 4, default 224 px) and
-    **Preview chars** (60–400, step 10, default 250). Menu label truncation is
+    with sliders for **Menu width** (60–240 px, step 4, default 128 px) and
+    **Preview chars** (60–400, step 10, default 330). Menu label truncation is
     derived from the menu width; changes persist and are pushed to an open HUD
     after a 300 ms debounce via `rebuildPageContainer` so the nav/preview
     container geometry updates.
   - Controls shown only in dev mode: **Canned sample** selector and **Reload
-    canned response** card; the model tier selector shows in dev mode or once a
-    key is saved.
+    canned response** card. Model tier is no longer in Settings; it lives in
+    the case composer picker and persists locally.
   - Storage: saved cases (titles, custom-title/prompted flags, prompts, rows,
     output kind, errors), theme preference, API key, and layout knobs persist
     across reloads on web through `lib/services/storage/` (memory fallback

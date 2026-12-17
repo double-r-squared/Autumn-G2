@@ -11,8 +11,8 @@ const int entryPageMaxBytes = 960;
 const int entryPageMaxLines = 10;
 const int entryHeaderLines = 2;
 const int entryBodyMaxLines = entryPageMaxLines - entryHeaderLines;
-const int entryLineMaxColumns = 52;
-const int entryTitleMaxChars = 24;
+const int entryLineMaxColumns = 62;
+const int entryTitleMaxChars = 50;
 const int profileHeaderNameMaxChars = 28;
 const int profileHeaderHeadlineMaxChars = 48;
 const int profileBodyMaxLines = 7;
@@ -74,9 +74,10 @@ String resultsPreview(
   int index,
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,
+  int titleMaxChars = 36,
 }) {
   final title = oneLine(row.title);
-  final header = '[${index + 1}/$total] $title';
+  final header = truncate(title, titleMaxChars);
   final profile = AutumnProfileSchema.tryParse(row);
   if (profile != null) {
     final lines = <String>[
@@ -233,7 +234,7 @@ List<HudEntryPage> profileEntryPages(
   final headline = profile.headline == null
       ? ''
       : truncate(oneLine(profile.headline!), profileHeaderHeadlineMaxChars);
-  final headerReserve = utf8ByteLength('$name\n$headline · 999/999') + 4;
+  final headerReserve = utf8ByteLength('$name\n$headline') + 4;
   final bodyBudget = maxBytes - headerReserve;
   final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
   final segments = _profileSegments(profile);
@@ -252,24 +253,12 @@ List<HudEntryPage> profileEntryPages(
       HudEntryImage(name: 'Headshot', url: profile.imageUrl!),
   ];
 
+  final headerLines = <String>[
+    name,
+    if (headline.isNotEmpty) headline,
+  ];
   final pages = <HudEntryPage>[];
   for (var i = 0; i < bodyPages.length; i++) {
-    final pageLabel = bodyPages.length > 1
-        ? '${i + 1}/${bodyPages.length}'
-        : null;
-    final headerLines = <String>[name];
-    if (pageLabel != null) {
-      final suffix = ' · $pageLabel';
-      final maxHeadline = profileHeaderHeadlineMaxChars - suffix.length;
-      final shortHeadline = headline.isEmpty
-          ? ''
-          : maxHeadline > 0
-              ? truncate(headline, maxHeadline)
-              : '';
-      headerLines.add('$shortHeadline$suffix'.trim());
-    } else if (headline.isNotEmpty) {
-      headerLines.add(headline);
-    }
     pages.add(
       HudEntryPage(
         bodyPages[i].join('\n'),
@@ -335,9 +324,8 @@ List<HudEntryPage> paginateEntryDocument(
   required int total,
   int maxBytes = entryPageMaxBytes,
 }) {
-  final baseHeader =
-      '[${index + 1}/$total] ${truncate(oneLine(document.title), entryTitleMaxChars)}';
-  final headerReserve = utf8ByteLength('$baseHeader · 9999/9999') + 2;
+  final baseHeader = truncate(oneLine(document.title), entryTitleMaxChars);
+  final headerReserve = utf8ByteLength(baseHeader) + 2;
   final bodyBudget = maxBytes - headerReserve;
   final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
   final segments = _entrySegments(document);
@@ -352,11 +340,8 @@ List<HudEntryPage> paginateEntryDocument(
         );
 
   final pages = <HudEntryPage>[];
-  for (var i = 0; i < bodyPages.length; i++) {
-    final header = bodyPages.length > 1
-        ? '$baseHeader · ${i + 1}/${bodyPages.length}'
-        : baseHeader;
-    pages.add(HudEntryPage('$header\n\n${bodyPages[i].join('\n')}'));
+  for (final bodyPage in bodyPages) {
+    pages.add(HudEntryPage('$baseHeader\n\n${bodyPage.join('\n')}'));
   }
 
   if (document.images.isNotEmpty) {

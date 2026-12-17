@@ -38,6 +38,7 @@ dependencies:
   http: ^1.7.0
   forui: ^0.28.1
   flutter_svg: ^2.6.0
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

@@ -23,15 +23,27 @@ void main() {
     expect(truncate('a very long label', 10), 'a very ...');
   });
 
-  test('results preview includes position and title', () {
+  test('results preview includes title without the entry counter', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Modal Labs'},
       'stage': <String, dynamic>{'value': 'Series B'},
     });
 
     final preview = resultsPreview(row, 0, 3);
-    expect(preview, contains('[1/3] Modal Labs'));
+    expect(preview, startsWith('Modal Labs'));
+    expect(preview, isNot(contains('[1/3]')));
     expect(preview, contains('stage: Series B'));
+  });
+
+  test('results preview truncates long titles before the counter container', () {
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{
+        'value': 'A very long company title that would collide with the counter',
+      },
+    });
+
+    final preview = resultsPreview(row, 0, 3, titleMaxChars: 20);
+    expect(preview.split('\n').first, 'A very long compa...');
   });
 
   test('short entry fits one flat page with all fields and sources', () {
@@ -44,7 +56,8 @@ void main() {
     final pages = entryPages(row, index: 0, total: 3);
     expect(pages, hasLength(1));
     final text = pages.single.text;
-    expect(text, startsWith('[1/3] Modal Labs'));
+    expect(text, startsWith('Modal Labs'));
+    expect(text, isNot(contains('[1/3]')));
     expect(text, contains('name\nModal Labs'));
     expect(text, contains('Source: https://modal.com'));
     expect(text, contains('stage\nSeries B'));
@@ -56,7 +69,10 @@ void main() {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Modal Labs'},
       'description': <String, dynamic>{
-        'value': 'Serverless GPU compute for AI inference and training.',
+        'value': List<String>.filled(
+          4,
+          'Serverless GPU compute for AI inference and training.',
+        ).join(' '),
       },
       'stage': <String, dynamic>{'value': 'Series B'},
     });
@@ -72,12 +88,12 @@ void main() {
 
     for (var i = 0; i < pages.length; i++) {
       final text = pages[i].text;
-      expect(text, startsWith('[1/2] Modal Labs'));
-      expect(text, contains('· ${i + 1}/${pages.length}'));
+      expect(text, startsWith('Modal Labs'));
+      expect(text, isNot(contains('· ${i + 1}/${pages.length}')));
       expect(text.split('\n').length, lessThanOrEqualTo(entryPageMaxLines));
       expect(utf8ByteLength(text), lessThanOrEqualTo(entryPageMaxBytes));
       for (final line in text.split('\n')) {
-        expect(line.runes.length, lessThanOrEqualTo(60));
+        expect(line.runes.length, lessThanOrEqualTo(entryLineMaxColumns));
       }
     }
   });
@@ -97,8 +113,8 @@ void main() {
 
     for (var i = 0; i < pages.length; i++) {
       final text = pages[i].text;
-      expect(text, startsWith('[1/2] Long Entry'));
-      expect(text, contains('· ${i + 1}/${pages.length}'));
+      expect(text, startsWith('Long Entry'));
+      expect(text, isNot(contains('· ${i + 1}/${pages.length}')));
       expect(text.split('\n').length, lessThanOrEqualTo(entryPageMaxLines));
       expect(utf8ByteLength(text), lessThanOrEqualTo(entryPageMaxBytes));
     }
@@ -132,7 +148,7 @@ void main() {
 
     final pages = paginateEntryDocument(document, index: 1, total: 4);
     final joined = pages.map((page) => page.text).join('\n');
-    expect(joined, contains('[2/4] Research Brief'));
+    expect(joined, startsWith('Research Brief'));
     expect(joined, contains('Overview'));
     expect(joined, contains('Summary\nLine one\nLine two'));
     expect(joined, contains('People'));
@@ -200,7 +216,7 @@ void main() {
       '/dev/profile_claude_shannon.png',
     );
     expect(pages.first.header, startsWith('Claude Shannon'));
-    expect(pages.first.header, contains('1/${pages.length}'));
+    expect(pages.first.header, isNot(contains('1/${pages.length}')));
     expect(pages.first.header!.split('\n').length, lessThanOrEqualTo(2));
 
     final joined = pages.map((page) => page.text).join('\n');
@@ -227,7 +243,7 @@ void main() {
     }
 
     final preview = resultsPreview(row, 0, 3);
-    expect(preview, contains('[1/3] Claude Shannon'));
+    expect(preview, startsWith('Claude Shannon'));
     expect(preview, contains('Mathematician & engineer'));
     expect(preview, contains('LOCATION: Cambridge, Massachusetts'));
     expect(rowSubtitle(row), contains('Mathematician & engineer'));

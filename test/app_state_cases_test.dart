@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/app_state.dart';
 import 'package:autumn_g2/services/autumn/autumn_api.dart';
+import 'package:autumn_g2/services/autumn/autumn_attachments.dart';
 import 'package:autumn_g2/services/autumn/autumn_credits.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
@@ -52,12 +54,41 @@ class _FakeGlasses implements GlassesService {
 class _FakeAutumnApi implements AutumnApi {
   final List<AutumnRow> result;
   final String? kind;
+  String? draftName;
+  String? startedVersion;
+  String? startedTaskId;
+  List<String> startedInputFiles = const <String>[];
+  final List<(String, String)> uploads = <(String, String)>[];
 
   _FakeAutumnApi(this.result, {this.kind});
 
   @override
-  Future<AutumnTask> start(String prompt, {String version = 'ranger'}) async {
+  Future<AutumnTask> start(
+    String prompt, {
+    String version = 'ranger',
+    String? taskId,
+    List<String> inputFiles = const <String>[],
+  }) async {
+    startedVersion = version;
+    startedTaskId = taskId;
+    startedInputFiles = inputFiles;
     return const AutumnTask(id: 't1', state: 'working', done: false);
+  }
+
+  @override
+  Future<String> createDraft({String? name}) async {
+    draftName = name;
+    return 'draft-1';
+  }
+
+  @override
+  Future<AutumnUpload> upload(
+    String taskId,
+    String filename,
+    List<int> bytes,
+  ) async {
+    uploads.add((taskId, filename));
+    return AutumnUpload(filename: 'uploaded_$filename');
   }
 
   @override
@@ -191,6 +222,73 @@ void main() {
 
     state.removeApiKey();
     expect(state.credits, isNull);
+    state.dispose();
+  });
+
+  test('model tier changes persist from the case composer', () {
+    final store = MemorySettingsStore();
+    final state = AppState(
+      settingsStore: store,
+      glassesService: _FakeGlasses(),
+    );
+    expect(state.version, 'ranger');
+    state.setVersion('scout');
+    expect(state.version, 'scout');
+    state.setVersion('unknown-tier');
+    expect(state.version, 'scout');
+    state.dispose();
+
+    final reloaded = AppState(
+      settingsStore: store,
+      glassesService: _FakeGlasses(),
+    );
+    expect(reloaded.version, 'scout');
+    reloaded.dispose();
+  });
+
+  test('live attachments create a draft, upload, then start with input_files', () async {
+    final api = _FakeAutumnApi(const <AutumnRow>[]);
+    final state = AppState(
+      settingsStore: MemorySettingsStore(),
+      glassesService: _FakeGlasses(),
+      api: api,
+    );
+    state.useFixture = false;
+    final item = state.createCase(notify: false);
+    final file = AutumnPendingFile(
+      name: 'leads.csv',
+      bytes: Uint8List.fromList(<int>[1, 2, 3]),
+    );
+
+    await state.run('Enrich the uploaded leads', attachments: <AutumnPendingFile>[file]);
+
+    expect(item.title, 'Enrich the uploaded leads');
+    expect(api.draftName, 'Enrich the uploaded leads');
+    expect(api.uploads, <(String, String)>[('draft-1', 'leads.csv')]);
+    expect(api.startedTaskId, 'draft-1');
+    expect(api.startedInputFiles, <String>['uploaded_leads.csv']);
+    expect(api.startedVersion, 'ranger');
+    expect(item.error, isNull);
+    state.dispose();
+  });
+
+  test('canned mode rejects attachments without calling the API', () async {
+    final api = _FakeAutumnApi(const <AutumnRow>[]);
+    final state = AppState(
+      settingsStore: MemorySettingsStore(),
+      glassesService: _FakeGlasses(),
+      api: api,
+    );
+    final item = state.createCase(notify: false);
+    final file = AutumnPendingFile(
+      name: 'leads.csv',
+      bytes: Uint8List.fromList(<int>[1, 2, 3]),
+    );
+
+    await state.run('Enrich leads', attachments: <AutumnPendingFile>[file]);
+
+    expect(api.uploads, isEmpty);
+    expect(item.error, contains('File uploads need the live API'));
     state.dispose();
   });
 }

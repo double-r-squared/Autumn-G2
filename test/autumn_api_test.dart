@@ -42,4 +42,78 @@ void main() {
     expect(output.rows.single.title, 'Claude Shannon');
     api.dispose();
   });
+
+  test('HttpAutumnApi sends model tier, draft task id, and input files', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(<String, dynamic>{
+          'task_id': 'task-1',
+          'state': 'working',
+          'done': false,
+        }),
+        200,
+      );
+    });
+    final api = HttpAutumnApi('test_key', client: client);
+
+    await api.start(
+      'Enrich leads',
+      version: 'scout',
+      taskId: 'draft-1',
+      inputFiles: const <String>['upload_1.jsonl'],
+    );
+
+    final body = jsonDecode(captured.body) as Map<String, dynamic>;
+    expect(captured.url.toString(), 'https://api.autumn.ai/task');
+    expect(body['prompt'], 'Enrich leads');
+    expect(body['version'], 'scout');
+    expect(body['task_id'], 'draft-1');
+    expect(body['input_files'], <String>['upload_1.jsonl']);
+    api.dispose();
+  });
+
+  test('HttpAutumnApi creates a draft and uploads a file', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      if (request.url.path == '/tasks/draft') {
+        return http.Response(jsonEncode(<String, dynamic>{'task_id': 'draft-1'}), 200);
+      }
+      if (request.url.path == '/upload') {
+        return http.Response(
+          jsonEncode(<String, dynamic>{
+            'filename': 'upload_1.jsonl',
+            'rows': 2,
+            'fields': <String>['name', 'company'],
+          }),
+          200,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+    final api = HttpAutumnApi('test_key', client: client);
+
+    final draftId = await api.createDraft(name: 'Leads');
+    expect(draftId, 'draft-1');
+    expect(requests.first.method, 'POST');
+    expect(requests.first.url.toString(), 'https://api.autumn.ai/tasks/draft');
+    expect(requests.first.headers['X-API-Key'], 'test_key');
+    expect(jsonDecode(requests.first.body)['name'], 'Leads');
+
+    final upload = await api.upload(draftId, 'leads.csv', <int>[1, 2, 3]);
+    expect(upload.filename, 'upload_1.jsonl');
+    expect(upload.rows, 2);
+    expect(upload.fields, <String>['name', 'company']);
+    final request = requests.last;
+    expect(
+      request.url.toString(),
+      'https://api.autumn.ai/upload?task_id=draft-1&filename=leads.csv',
+    );
+    expect(request.headers['X-API-Key'], 'test_key');
+    expect(request.headers['Content-Type'], 'application/octet-stream');
+    expect(request.bodyBytes, <int>[1, 2, 3]);
+    api.dispose();
+  });
 }
