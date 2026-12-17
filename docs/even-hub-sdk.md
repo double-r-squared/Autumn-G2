@@ -26,6 +26,7 @@ Reached through `window.EvenHubSDK` via `dart:js_interop` in
 | `waitForEvenAppBridge()` | Resolves to the `EvenAppBridge` object |
 | `bridge.onEvenHubEvent(cb)` | Subscribe to host events; returns unsubscribe fn |
 | `bridge.createStartUpPageContainer(payload)` | Create the initial page |
+| `bridge.rebuildPageContainer(payload)` | Replace the active page with a new container set |
 | `bridge.textContainerUpgrade(payload)` | Update text in place |
 | `bridge.shutDownPageContainer(exitMode)` | Close the app page (`0`) |
 
@@ -69,37 +70,55 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 - Content limits: create/rebuild ≤ 1000 chars, `textContainerUpgrade` ≤ 2000.
   A full-screen text container holds roughly 400–500 visible characters.
 
-### Startup payload used (`HudLayout.startupPagePayload`)
+### Page payload used (`HudLayout.pagePayload`)
+
+Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
+page shape. The split view uses two text containers (`nav` + `preview`):
 
 ```json
 {
-  "containerTotalNum": 1,
-  "textObject": [{
-    "xPosition": 0, "yPosition": 0,
-    "width": 576, "height": 288,
-    "borderWidth": 0, "borderColor": 5, "paddingLength": 8,
-    "containerID": 1, "containerName": "main",
-    "isEventCapture": 1,
-    "content": "..."
-  }]
+  "containerTotalNum": 2,
+  "textObject": [
+    {
+      "xPosition": 0, "yPosition": 0,
+      "width": 224, "height": 288,
+      "borderWidth": 1, "borderColor": 8, "borderRadius": 12, "paddingLength": 6,
+      "containerID": 1, "containerName": "nav",
+      "isEventCapture": 0,
+      "content": "..."
+    },
+    {
+      "xPosition": 228, "yPosition": 0,
+      "width": 348, "height": 288,
+      "borderWidth": 0, "borderColor": 5, "borderRadius": 0, "paddingLength": 6,
+      "containerID": 2, "containerName": "preview",
+      "isEventCapture": 1,
+      "content": "..."
+    }
+  ]
 }
 ```
+
+The value screen rebuilds to one full-screen container (`containerID: 3`,
+`containerName: "value"`, `576 × 288`, `isEventCapture: 1`).
 
 `textColor` is deliberately omitted on create: the host schema in simulator
 0.7.1 rejected it as an unknown field, and the device default is level 4
 (brightest) anyway.
 
-### Upgrade payload used (`HudLayout.textUpgradePayload`)
+### Upgrade payload used (`HudLayout` / `GlassesService.updateText`)
 
 ```json
 {
   "containerID": 1,
-  "containerName": "main",
+  "containerName": "nav",
   "content": "..."
 }
 ```
 
-`containerID` and `containerName` must match the active startup page.
+`containerID` and `containerName` must match the active page. The split view
+upgrades containers `1` (`nav`) and `2` (`preview`) separately on selection
+changes.
 
 ## Events
 
@@ -125,13 +144,17 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 Routing rules:
 
 - Text container capturing: single/double press → `sysEvent`; scroll reaching
-  top/bottom boundary → `textEvent`.
-- List container capturing: single press selection → `listEvent`; double press
-  → `sysEvent`.
+  top/bottom boundary → `textEvent` (eventType `1` top / `2` bottom).
+- List container capturing: single press selection → `listEvent`
+  (`currentSelectItemIndex` / `currentSelectItemName`); double press →
+  `sysEvent`.
 - Lifecycle, IMU, and long-press events arrive on `sysEvent`.
-- **Zero values may be omitted by the host.** If `sysEvent` exists but has no
-  `eventType`, treat it as `CLICK_EVENT` (0). Only default after confirming
-  `sysEvent` exists.
+- **Zero values may be omitted by the host.** If an event object exists but
+  has no `eventType`, treat it as `CLICK_EVENT` (0). Only default after
+  confirming that event object exists.
+- `WebGlassesService` checks `listEvent`, then `textEvent`, then `sysEvent`,
+  and emits a `GlassesInputEvent` with `kind`, `type`, `containerName`,
+  optional list fields, and a readable `label`.
 - `eventSource` (when provided): `1` right temple, `2` R1 ring, `3` left temple.
 - Long press/release requires SDK ≥ 0.0.14 and app ≥ 2.2.9.
 

@@ -11,7 +11,7 @@ external JSPromise<JSObject> _waitForEvenAppBridge();
 @JS('window.flutter_inappwebview')
 external JSAny? get _flutterInAppWebView;
 
-class WebGlassesService implements GlassesService {
+class WebGlassesService implements GlassesService, HudRenderer {
   final _stateController = StreamController<GlassesConnectionState>.broadcast();
   final _inputController = StreamController<GlassesInputEvent>.broadcast();
 
@@ -55,20 +55,45 @@ class WebGlassesService implements GlassesService {
     if (bridge == null) return;
 
     final listener = ((JSObject event) {
-      final sysEvent = event['sysEvent'];
-      if (sysEvent == null || !sysEvent.isA<JSObject>()) return;
+      final listEvent = event['listEvent'];
+      if (listEvent != null && listEvent.isA<JSObject>()) {
+        _emit(GlassesEventKind.list, listEvent as JSObject);
+        return;
+      }
 
-      final typeValue = (sysEvent as JSObject)['eventType'];
-      final rawType = typeValue == null ? 0 : _eventTypeValue(typeValue);
-      if (rawType < 0) return;
-      if (!_disposed) {
-        _inputController.add(GlassesInputEvent(_eventLabel(rawType), rawType));
+      final textEvent = event['textEvent'];
+      if (textEvent != null && textEvent.isA<JSObject>()) {
+        _emit(GlassesEventKind.text, textEvent as JSObject);
+        return;
+      }
+
+      final sysEvent = event['sysEvent'];
+      if (sysEvent != null && sysEvent.isA<JSObject>()) {
+        _emit(GlassesEventKind.system, sysEvent as JSObject);
       }
     }).toJS;
 
     final unsubscribe = bridge.callMethod('onEvenHubEvent'.toJS, listener);
     if (unsubscribe != null && unsubscribe.isA<JSFunction>()) {
       _unsubscribeEvents = unsubscribe as JSFunction;
+    }
+  }
+
+  void _emit(GlassesEventKind kind, JSObject event) {
+    final typeValue = event['eventType'];
+    final type = typeValue == null ? 0 : _eventTypeValue(typeValue);
+    if (type < 0) return;
+
+    if (!_disposed) {
+      _inputController.add(
+        GlassesInputEvent(
+          kind: kind,
+          type: type,
+          containerName: _stringValue(event['containerName']),
+          index: _intValue(event['currentSelectItemIndex']),
+          itemName: _stringValue(event['currentSelectItemName']),
+        ),
+      );
     }
   }
 
@@ -82,40 +107,62 @@ class WebGlassesService implements GlassesService {
     return -1;
   }
 
-  String _eventLabel(int rawType) => switch (rawType) {
-        0 => 'CLICK',
-        1 => 'SCROLL_UP',
-        2 => 'SCROLL_DOWN',
-        3 => 'DOUBLE_CLICK',
-        4 => 'FOREGROUND_ENTER',
-        5 => 'FOREGROUND_EXIT',
-        6 => 'ABNORMAL_EXIT',
-        7 => 'SYSTEM_EXIT',
-        8 => 'IMU_DATA',
-        9 => 'LONG_PRESS',
-        10 => 'LONG_PRESS_RELEASE',
-        _ => 'EVENT_$rawType',
-      };
+  String? _stringValue(JSAny? value) {
+    if (value == null) return null;
+    if (value.isA<JSString>()) return (value as JSString).toDart;
+    if (value.isA<JSNumber>()) return (value as JSNumber).toDartInt.toString();
+    return null;
+  }
+
+  int? _intValue(JSAny? value) {
+    if (value == null) return null;
+    if (value.isA<JSNumber>()) return (value as JSNumber).toDartInt;
+    if (value.isA<JSString>()) return int.tryParse((value as JSString).toDart);
+    return null;
+  }
 
   @override
   Future<void> createStartupPage({
     required int containerId,
     required String containerName,
     required String content,
-  }) async {
+  }) {
+    return createPage(<HudTextContainer>[
+      HudTextContainer(
+        id: containerId,
+        name: containerName,
+        x: 0,
+        y: 0,
+        width: HudLayout.canvasWidth,
+        height: HudLayout.canvasHeight,
+        content: content,
+        capture: true,
+      ),
+    ]);
+  }
+
+  @override
+  Future<void> createPage(List<HudTextContainer> containers) async {
     final bridge = _bridge;
     if (bridge == null) return;
-
-    final payload = HudLayout.startupPagePayload(
-      containerId: containerId,
-      containerName: containerName,
-      content: content,
-    ).jsify();
 
     await bridge
         .callMethod<JSPromise<JSAny?>>(
           'createStartUpPageContainer'.toJS,
-          payload,
+          HudLayout.pagePayload(containers).jsify(),
+        )
+        .toDart;
+  }
+
+  @override
+  Future<void> rebuildPage(List<HudTextContainer> containers) async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+
+    await bridge
+        .callMethod<JSPromise<JSAny?>>(
+          'rebuildPageContainer'.toJS,
+          HudLayout.pagePayload(containers).jsify(),
         )
         .toDart;
   }
@@ -129,11 +176,11 @@ class WebGlassesService implements GlassesService {
     final bridge = _bridge;
     if (bridge == null) return;
 
-    final payload = HudLayout.textUpgradePayload(
-      containerId: containerId,
-      containerName: containerName,
-      content: content,
-    ).jsify();
+    final payload = <String, dynamic>{
+      'containerID': containerId,
+      'containerName': containerName,
+      'content': content,
+    }.jsify();
 
     await bridge
         .callMethod<JSPromise<JSAny?>>('textContainerUpgrade'.toJS, payload)

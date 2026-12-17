@@ -56,11 +56,15 @@ Notes:
 ## Headless automation
 
 ```bash
+# Needs web/dev/autumn_response.json (gitignored); see autumn.md
 evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
+# or: npm run sim:demo
 ```
 
-`?autostart=1` is a dev hook in `lib/main.dart`: once the bridge reports
-`connected`, the app calls `createStartUpPageContainer` automatically.
+`?autostart=1` is a dev hook in `lib/app_state.dart`: once the bridge reports
+`connected`, the app runs the canned fixture if there are no rows yet and
+opens the split-view HUD. `?demo=1` runs the canned fixture in a plain browser
+tab (no bridge) for phone UI screenshots.
 
 Endpoints (`http://127.0.0.1:9898`):
 
@@ -86,11 +90,28 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. `createStartUpPageContainer` accepted and drawn; log shows
-   `active_event_container: Some(1)`.
-2. `click` → app logs `CLICK (0)` → `textContainerUpgrade` with
-   `Counter: 1` reaches the simulator.
-3. Glasses framebuffer has lit pixels (experiment measured 923 of 165,888).
+1. Fixture result arrives → `CreateStartUpPageContainer` with two text
+   containers (`nav` 224×288 capture 0, `preview` 348×288 capture 1); log shows
+   `active_event_container: Some(2)`.
+2. `down` / `up` → `TextContainerUpgrade` on containers 1 and 2 with wrapped
+   selection (`> Together AI`, `[2/8] Together AI`).
+3. `click` → `RebuildPageContainer` into fields split view (`> name`,
+   `Modal Labs` + source).
+4. `down`/`up` in fields updates both containers; `click` →
+   `RebuildPageContainer` with one 576×288 `value` container.
+5. `double_click` → back to fields; another `double_click` → back to results.
+   `double_click` on results → `shutDownPageContainer`.
+6. Glasses framebuffer PNGs captured for results/fields/value (576×288,
+   green RGBA lit pixels).
+
+### Screenshots
+
+- Glasses: `GET /api/screenshot/glasses` returns 576×288 RGBA with green RGB
+  and alpha carrying intensity. Composite alpha onto black when saving docs
+  screenshots (`assets/glasses-*.png`).
+- Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
+  minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
+  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png`.
 
 ## Real G2 hardware
 
@@ -116,12 +137,15 @@ npm run build:sdk
 
 `flutter build web --release` copies `web/even_hub_sdk.js` into `build/web/`
 and the custom `web/index.html` keeps the SDK script tag before
-`flutter_bootstrap.js`.
+`flutter_bootstrap.js`. `npm run build:web` also removes `build/web/dev` so
+the local canned response never enters release output or the `.ehpk`.
 
 ## Package scripts
 
 - `npm run build:sdk` — rebundle `web/even_hub_sdk.js` from `node_modules`
 - `npm run dev` — `flutter run -d web-server --web-port 5173`
 - `npm run sim` — `evenhub-simulator http://localhost:5173`
+- `npm run sim:demo` — `evenhub-simulator "http://localhost:5173/?autostart=1"`
 - `npm run analyze` — `flutter analyze`
-- `npm run build:web` — `flutter build web --release`
+- `npm run test` — `flutter test`
+- `npm run build:web` — `flutter build web --release && rm -rf build/web/dev`

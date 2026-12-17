@@ -54,3 +54,6 @@ npm-debug.log*
 
 # Internal plans and working notes
 /plan/
+
+# Local canned API responses (dev only)
+/web/dev/

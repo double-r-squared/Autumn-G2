@@ -1,0 +1,166 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'autumn_models.dart';
+
+abstract class AutumnApi {
+  Future<AutumnTask> start(String prompt, {String version = 'ranger'});
+  Future<AutumnTask> wait(String taskId);
+  Future<List<AutumnRow>> rows(String taskId);
+  void dispose();
+}
+
+class HttpAutumnApi implements AutumnApi {
+  static const _base = 'https://api.autumn.ai';
+
+  final String apiKey;
+  final http.Client _client;
+
+  HttpAutumnApi(this.apiKey, {http.Client? client})
+      : _client = client ?? http.Client();
+
+  Map<String, String> get _headers => <String, String>{
+        'X-API-Key': apiKey,
+        'Content-Type': 'application/json',
+      };
+
+  @override
+  Future<AutumnTask> start(String prompt, {String version = 'ranger'}) async {
+    final response = await _client.post(
+      Uri.parse('$_base/task'),
+      headers: _headers,
+      body: jsonEncode(<String, dynamic>{
+        'prompt': prompt,
+        'clarify': false,
+        'version': version,
+      }),
+    );
+    return AutumnTask.fromJson(_decode(response));
+  }
+
+  @override
+  Future<AutumnTask> wait(String taskId) async {
+    while (true) {
+      final response = await _client.get(
+        Uri.parse('$_base/task/$taskId?wait=50'),
+        headers: _headers,
+      );
+
+      if (response.statusCode == 429 || response.statusCode == 503) {
+        final seconds = int.tryParse(response.headers['retry-after'] ?? '') ?? 5;
+        await Future<void>.delayed(Duration(seconds: seconds));
+        continue;
+      }
+
+      final task = AutumnTask.fromJson(_decode(response));
+      if (task.done) return task;
+    }
+  }
+
+  @override
+  Future<List<AutumnRow>> rows(String taskId) async {
+    final response = await _client.get(
+      Uri.parse('$_base/task/$taskId/output?limit=100'),
+      headers: _headers,
+    );
+    final json = _decode(response);
+    final rows = json['rows'];
+    if (rows is! List) return const <AutumnRow>[];
+    return rows
+        .whereType<Map>()
+        .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
+        .toList();
+  }
+
+  Map<String, dynamic> _decode(http.Response response) {
+    final body = response.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(response.body);
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = body is Map
+          ? (body['message'] ?? (body['error'] is Map ? body['error']['message'] : null))
+          : null;
+      throw AutumnException(
+        'Autumn API error (${response.statusCode}): ${message ?? response.body}',
+      );
+    }
+
+    return body is Map ? body.cast<String, dynamic>() : <String, dynamic>{};
+  }
+
+  @override
+  void dispose() => _client.close();
+}
+
+class FixtureAutumnApi implements AutumnApi {
+  final String path;
+  final http.Client _client;
+  Map<String, dynamic>? _fixture;
+
+  FixtureAutumnApi({this.path = 'dev/autumn_response.json', http.Client? client})
+      : _client = client ?? http.Client();
+
+  Future<Map<String, dynamic>> _load() async {
+    if (_fixture != null) return _fixture!;
+
+    final response = await _client.get(Uri.base.resolve(path));
+    if (response.statusCode != 200) {
+      throw AutumnException(
+        'Canned response not found at /$path. '
+        'Create it locally; the file is gitignored.',
+      );
+    }
+
+    final json = jsonDecode(response.body);
+    if (json is! Map) {
+      throw const AutumnException('Canned response must be a JSON object.');
+    }
+    return _fixture = json.cast<String, dynamic>();
+  }
+
+  Map<String, dynamic> _taskJson(Map<String, dynamic> fixture) {
+    final task = fixture['task'];
+    if (task is Map) return task.cast<String, dynamic>();
+    return <String, dynamic>{
+      'task_id': 'fixture-task',
+      'state': 'completed',
+      'done': true,
+    };
+  }
+
+  @override
+  Future<AutumnTask> start(String prompt, {String version = 'ranger'}) async {
+    final fixture = await _load();
+    final task = Map<String, dynamic>.from(_taskJson(fixture));
+    task['done'] = false;
+    task['state'] = 'working';
+    return AutumnTask.fromJson(task);
+  }
+
+  @override
+  Future<AutumnTask> wait(String taskId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final fixture = await _load();
+    return AutumnTask.fromJson(_taskJson(fixture));
+  }
+
+  @override
+  Future<List<AutumnRow>> rows(String taskId) async {
+    final fixture = await _load();
+    final output = fixture['output'];
+    final rows = output is Map ? output['rows'] : null;
+    if (rows is! List) return const <AutumnRow>[];
+    return rows
+        .whereType<Map>()
+        .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
+        .toList();
+  }
+
+  void reload() => _fixture = null;
+
+  @override
+  void dispose() => _client.close();
+}

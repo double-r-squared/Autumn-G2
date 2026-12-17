@@ -3,35 +3,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autumn_g2/models/hud_layout.dart';
 
 void main() {
-  test('startup payload fills the 576x288 canvas and captures events', () {
-    final payload = HudLayout.startupPagePayload(
-      containerId: HudLayout.defaultContainerId,
-      containerName: HudLayout.defaultContainerName,
-      content: 'hello',
-    );
+  test('page payload serializes text containers', () {
+    final payload = HudLayout.pagePayload(const <HudTextContainer>[
+      HudTextContainer(
+        id: 1,
+        name: 'nav',
+        x: 0,
+        y: 0,
+        width: 224,
+        height: 288,
+        content: 'rows',
+        borderWidth: 1,
+        borderColor: 8,
+        borderRadius: 12,
+        padding: 6,
+      ),
+      HudTextContainer(
+        id: 2,
+        name: 'preview',
+        x: 228,
+        y: 0,
+        width: 348,
+        height: 288,
+        content: 'body',
+        capture: true,
+      ),
+    ]);
 
-    expect(payload['containerTotalNum'], 1);
+    expect(payload['containerTotalNum'], 2);
 
-    final textObjects = payload['textObject'] as List<Map<String, dynamic>>;
-    expect(textObjects, hasLength(1));
-
-    final container = textObjects.single;
-    expect(container['width'], HudLayout.canvasWidth);
-    expect(container['height'], HudLayout.canvasHeight);
-    expect(container['isEventCapture'], 1);
-    expect(container['containerName'], HudLayout.defaultContainerName);
-    expect(container.containsKey('textColor'), isFalse);
-  });
-
-  test('text upgrade payload targets an existing container', () {
-    final payload = HudLayout.textUpgradePayload(
-      containerId: HudLayout.defaultContainerId,
-      containerName: HudLayout.defaultContainerName,
-      content: 'counter: 1',
-    );
-
-    expect(payload['containerID'], HudLayout.defaultContainerId);
-    expect(payload['containerName'], HudLayout.defaultContainerName);
-    expect(payload['content'], 'counter: 1');
+    final texts = (payload['textObject'] as List).cast<Map<String, dynamic>>();
+    expect(texts, hasLength(2));
+    expect(texts[0]['isEventCapture'], 0);
+    expect(texts[0]['borderColor'], 8);
+    expect(texts[1]['isEventCapture'], 1);
+    expect(texts[1]['containerName'], 'preview');
+    expect(texts[0].containsKey('textColor'), isFalse);
   });
 }

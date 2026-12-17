@@ -1,9 +1,10 @@
 # Autumn-G2 System Documentation
 
-Autumn-G2 is a starter harness for the Even G2 smart glasses, currently in the
-**Consumer Even Hub WebView** phase. A Flutter Web app runs inside the Even
-Realities app (or the Even Hub simulator) WebView and drives the glasses display
-and input through the official Even Hub JS bridge.
+Autumn-G2 is an Even G2 HUD research client in the **Consumer Even Hub WebView**
+phase. A Flutter Web app runs inside the Even Realities app (or the Even Hub
+simulator) WebView, calls the Autumn AI API (or a local canned response), and
+renders a nutshell-style split-view list on the glasses through the official
+Even Hub JS bridge.
 
 The Enterprise mobile SDK path is intentionally stubbed and untouched.
 
@@ -11,7 +12,13 @@ The Enterprise mobile SDK path is intentionally stubbed and untouched.
 
 ```
 Phone UI (Flutter Web)
-  lib/main.dart
+  lib/main.dart, lib/views/*
+        │
+        ▼
+AppState (lib/app_state.dart)
+  ├── AutumnApi ──► HttpAutumnApi / FixtureAutumnApi
+  │                  lib/services/autumn/*
+  └── HudController (lib/hud/)
         │
         ▼
 GlassesService (abstract contract)
@@ -31,32 +38,36 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
 
 - `glasses_factory.dart` picks the implementation with conditional imports:
   `dart.library.js_interop` → web, `dart.library.io` → mobile (stub).
-- UI widgets never import `dart:js_interop`; all HUD and sensor calls go through
-  `GlassesService`.
+- UI widgets and controllers never import `dart:js_interop`; all HUD and sensor
+  calls go through `GlassesService` (and the web-only `HudRenderer` extension
+  for multi-container page creation/rebuild).
 - `web/index.html` loads `even_hub_sdk.js` before `flutter_bootstrap.js` so
   `window.EvenHubSDK` exists when Dart boots. The bundle is generated from
   `@evenrealities/even_hub_sdk` (currently `0.0.16`) with `npm run build:sdk`.
 - `lib/models/hud_layout.dart` owns the 576 × 288 canvas constants and the JSON
-  payload shapes for the two container calls.
+  payload shape for page creation/rebuild.
 
 ## Current behavior
 
-`HelloG2Screen` in `lib/main.dart` is the phone-side test harness with no
-custom styling (default Material widgets only):
-
-1. **Connection banner** — shows `GlassesService.connectionState`
-   (`connecting`, `connected`, `browserPreview`, `disconnected`).
-2. **Open HUD Page** — `createStartUpPage` with one full-screen text container
-   (`containerID: 1`, `containerName: 'main'`, `isEventCapture: 1`).
-3. **Increment Counter** — `updateText` via `textContainerUpgrade` (no rebuild).
-4. **Close HUD Page** — `shutdownPage` via `shutDownPageContainer`.
-5. **Input log** — listens to `GlassesService.inputEvents`; a `CLICK`
-   increments the counter and pushes a text update if the HUD page is open.
-6. **`?autostart=1`** query parameter — opens the HUD page automatically once
-   the bridge reports `connected` (used for headless simulator testing).
+1. **Assistant tab** — prompt text field, status line, **Go**, result rows as
+   tappable cards, and a **Glasses** card (bridge state, last input event,
+   **Open HUD / Close HUD**).
+2. **Result detail** — field cards with selectable values and sources, plus
+   **Show on glasses** to open the HUD at that row.
+3. **Settings tab** — Autumn API key, canned-response switch (default on),
+   model tier (`ranger` / `scout` / `magpie`), glasses card, and fixture reload.
+4. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
+   `GET /task/{id}/output?limit=100`; rows are parsed into dynamic fields with
+   `_sources` URLs. See [autumn.md](autumn.md).
+5. **Glasses HUD** — split view (nav + live preview) for results and fields;
+   full-screen value view. Scroll changes the selection in place with
+   `textContainerUpgrade`; click drills in; double-click goes back or closes.
+   See [hud-ui.md](hud-ui.md).
+6. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
+   opens the HUD; `?demo=1` runs it in a plain browser tab for screenshots.
 
 In a plain browser tab there is no host, so the service settles on
-`browserPreview` and HUD calls are no-ops so the UI stays clickable.
+`browserPreview` and HUD calls are no-ops so the phone UI stays clickable.
 
 ## Contracts
 
@@ -66,32 +77,49 @@ In a plain browser tab there is no host, so the service settles on
 - `initialize()`
 - `createStartupPage(containerId, containerName, content)`
 - `updateText(containerId, containerName, content)`
-- `shutdownPage()`
-- `dispose()`
+- `shutdownPage()`, `dispose()`
 
-`GlassesInputEvent` carries a readable `label`, the `rawCode` from the host
-event enum, and a timestamp.
+`HudRenderer` (implemented by `WebGlassesService`) adds:
+
+- `createPage(List<HudTextContainer>)` → `createStartUpPageContainer`
+- `rebuildPage(List<HudTextContainer>)` → `rebuildPageContainer`
+
+`GlassesInputEvent` carries `kind` (`system`, `text`, `list`), numeric `type`
+(host event enum), `containerName`, optional list `index`/`itemName`, and a
+human-readable `label`.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `lib/main.dart` | Phone UI / test harness |
-| `lib/models/hud_layout.dart` | Canvas constants and payload builders |
-| `lib/services/glasses/glasses_service.dart` | Shared contract and event model |
+| `lib/main.dart` | App shell: header + Assistant/Settings segmented nav |
+| `lib/app_state.dart` | Bridge, settings, task flow, autostart/demo hooks |
+| `lib/hud/hud_text.dart` | Windowed nav, preview/value formatting, truncation |
+| `lib/hud/hud_controller.dart` | Results → fields → value navigation and HUD rendering |
+| `lib/models/hud_layout.dart` | Canvas constants and container payload models |
+| `lib/views/assistant_view.dart` | Prompt, status, results list, glasses card |
+| `lib/views/result_detail_view.dart` | Field/source detail and **Show on glasses** |
+| `lib/views/settings_view.dart` | API key, fixture toggle, tier, fixture reload |
+| `lib/services/autumn/autumn_models.dart` | Task/row/cell parsing |
+| `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` |
+| `lib/services/glasses/glasses_service.dart` | Shared contract, events, `HudRenderer` |
 | `lib/services/glasses/glasses_factory.dart` | Conditional import router |
 | `lib/services/glasses/glasses_service_stub.dart` | Analyzer fallback |
 | `lib/services/glasses/glasses_service_web.dart` | Active Even Hub JS bridge implementation |
 | `lib/services/glasses/glasses_service_mobile.dart` | Enterprise stub — do not implement yet |
 | `web/index.html` | Flutter web entrypoint; loads SDK bundle first |
 | `web/even_hub_sdk.js` | Generated SDK IIFE bundle (`global EvenHubSDK`) |
+| `web/dev/` | Local canned response (gitignored, stripped from release build) |
 | `app.json` | Even Hub manifest |
-| `test/hud_layout_test.dart` | Payload shape tests |
+| `test/` | Layout, text formatting, model parsing, and HUD controller tests |
+| `assets/` | Phone and glasses screenshots used in the README |
 | `AGENTS.md` | Guardrails for coding agents |
 | `docs/` | System documentation (this folder) |
 | `plan/` | Local-only plans/state (gitignored) |
 
 See also:
 
+- [autumn.md](autumn.md) — API flow, output row format, canned fixture
+- [hud-ui.md](hud-ui.md) — split-view layout, controls, text limits, phone UI
 - [even-hub-sdk.md](even-hub-sdk.md) — bridge API, container schema, events, gotchas
 - [dev-loop.md](dev-loop.md) — toolchain, simulator automation, hardware QR, build/pack
