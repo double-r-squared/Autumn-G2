@@ -35,9 +35,9 @@ Light, Dark, and System.
 | --- | --- |
 | ![People results with headshots](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
 
-| Settings & layout | Autumn theme |
+| Settings, credits & layout | Autumn theme |
 | --- | --- |
-| ![Autumn G2 Settings with API key, usage, and Glasses layout](assets/screenshot-settings.png) | ![Autumn G2 cases in the Autumn theme](assets/screenshot-autumn.png) |
+| ![Autumn G2 Settings with API key, credits bar, and Glasses layout](assets/screenshot-settings.png) | ![Autumn G2 cases in the Autumn theme](assets/screenshot-autumn.png) |
 
 ## On the glasses
 
@@ -82,9 +82,11 @@ with local, lightly preprocessed grayscale headshots.
   and navigation back to the case list.
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
-- API key + usage in Settings: save a key locally (masked key with copy/remove
-  and clear state), read credits from `GET /credits`, refresh, and surface
-  errors; canned response remains the default.
+- API key + credits usage bar in Settings: save a key locally (masked key with
+  copy/remove and clear state), read `GET /credits`, show remaining/total
+  credits left as a bar with plan/reset detail and refresh, and surface errors;
+  key-gated forms stay hidden in live mode until a key is saved (dev canned
+  mode keeps them visible).
 - Profile layout for `person` schemas: headshot + name/headline header, inline
   metadata, prose and sections, links; glasses image container via
   `updateImageRawData`; alias-based template in `AutumnProfileSchema`.

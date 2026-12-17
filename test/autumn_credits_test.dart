@@ -87,4 +87,48 @@ void main() {
     );
     api.dispose();
   });
+
+  test('resolves remaining/total and usage bar fractions', () {
+    final withAll = AutumnCredits.fromJson(<String, dynamic>{
+      'unlimited': false,
+      'credits_remaining': 4000,
+      'credits_used': 1000,
+      'credits_total': 5000,
+      'user_id': 'user_1',
+    });
+    expect(withAll.resolvedRemaining, 4000);
+    expect(withAll.resolvedTotal, 5000);
+    expect(withAll.remainingFraction, closeTo(0.8, 0.0001));
+
+    final derived = AutumnCredits.fromJson(<String, dynamic>{
+      'unlimited': false,
+      'credits_used': 1000,
+      'credits_total': 5000,
+      'user_id': 'user_1',
+    });
+    expect(derived.resolvedRemaining, 4000);
+    expect(derived.remainingFraction, closeTo(0.8, 0.0001));
+
+    final monthly = AutumnCredits.fromJson(<String, dynamic>{
+      'unlimited': false,
+      'monthly_credits': 1000,
+      'user_id': 'user_1',
+    });
+    expect(monthly.resolvedTotal, 1000);
+    expect(monthly.remainingFraction, isNull);
+
+    final unlimited = AutumnCredits.fromJson(<String, dynamic>{
+      'unlimited': true,
+      'user_id': 'user_1',
+    });
+    expect(unlimited.resolvedRemaining, isNull);
+    expect(unlimited.remainingFraction, 1.0);
+
+    final empty = AutumnCredits.fromJson(<String, dynamic>{
+      'unlimited': false,
+      'user_id': 'user_1',
+    });
+    expect(empty.resolvedTotal, isNull);
+    expect(empty.remainingFraction, isNull);
+  });
 }

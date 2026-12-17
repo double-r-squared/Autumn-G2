@@ -508,6 +508,40 @@ class _Segment extends StatelessWidget {
   }
 }
 
+class AutumnUsageBar extends StatelessWidget {
+  final double? fraction;
+  final Color? color;
+
+  const AutumnUsageBar({super.key, this.fraction, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final raw = fraction ?? 0.0;
+    final value = raw < 0 ? 0.0 : (raw > 1 ? 1.0 : raw);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        height: 6,
+        color: p.surfaceLighter,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: constraints.maxWidth * value,
+              height: 6,
+              decoration: BoxDecoration(
+                color: color ?? p.accent,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AutumnSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -523,8 +557,7 @@ class AutumnSwitch extends StatelessWidget {
   }
 }
 
-class AutumnSlider extends StatelessWidget {
-  final double value;
+class AutumnSlider extends StatelessWidget {  final double value;
   final double min;
   final double max;
   final double step;

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/app_state.dart';
 import 'package:autumn_g2/services/autumn/autumn_api.dart';
+import 'package:autumn_g2/services/autumn/autumn_credits.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
 import 'package:autumn_g2/services/storage/settings_store_stub.dart';
@@ -67,6 +68,24 @@ class _FakeAutumnApi implements AutumnApi {
   @override
   Future<AutumnOutput> rows(String taskId) async {
     return AutumnOutput(result, kind: kind);
+  }
+
+  @override
+  void dispose() {}
+}
+
+class _FakeCreditsApi implements AutumnCreditsApi {
+  final AutumnCredits credits;
+  int fetches = 0;
+  String? lastKey;
+
+  _FakeCreditsApi(this.credits);
+
+  @override
+  Future<AutumnCredits> fetch(String apiKey) async {
+    fetches++;
+    lastKey = apiKey;
+    return credits;
   }
 
   @override
@@ -144,5 +163,34 @@ void main() {
     expect(restoredSecond.rows, hasLength(1));
     expect(restoredSecond.prompts, hasLength(1));
     reloaded.dispose();
+  });
+
+  test('saving an API key fetches credits for the usage bar', () async {
+    final credits = _FakeCreditsApi(
+      const AutumnCredits(
+        plan: 'pro',
+        unlimited: false,
+        creditsRemaining: 4000,
+        creditsUsed: 1000,
+        creditsTotal: 5000,
+        userId: 'u1',
+      ),
+    );
+    final state = AppState(
+      settingsStore: MemorySettingsStore(),
+      glassesService: _FakeGlasses(),
+      creditsApi: credits,
+    );
+
+    state.saveApiKey('autumn_live_key');
+    await Future<void>.delayed(Duration.zero);
+    expect(credits.fetches, 1);
+    expect(credits.lastKey, 'autumn_live_key');
+    expect(state.credits?.resolvedRemaining, 4000);
+    expect(state.credits?.remainingFraction, closeTo(0.8, 0.0001));
+
+    state.removeApiKey();
+    expect(state.credits, isNull);
+    state.dispose();
   });
 }

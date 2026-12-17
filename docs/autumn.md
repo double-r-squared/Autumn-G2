@@ -49,11 +49,17 @@ key is empty, the phone shows an error card instead of calling the API.
 - Usage tracking calls `GET /credits` with `X-API-Key: <key>`. Response fields
   parsed by `AutumnCredits`: `plan`, `unlimited`, `credits_remaining`,
   `credits_used`, `credits_total`, `monthly_credits`, `billing_reset_at`,
-  `user_id`, `email`. The Settings card shows used/total (or remaining)
-  credits, plan, and surfaces `401`/network errors as unavailable with a
-  refresh action.
+  `user_id`, `email`. The Settings card renders a **usage bar** showing credits
+  left (remaining / total; derived from used/total when remaining is absent;
+  full bar for unlimited) with `N of M credits left`, plan, optional reset date,
+  and a refresh action; `401`/network errors show `Unavailable` with detail.
+- Key-gated forms are hidden when live mode is selected without a saved key:
+  the case chat composer, usage bar, and model tier are hidden until a key is
+  saved. In dev mode (canned responses on) the composer/model tier/canned
+  controls remain visible and the usage bar shows a dev placeholder prompting
+  for a key; saving a key in dev mode still fetches and displays real credits.
 - The canned response default does not require a key; a saved key is only
-  needed for live task calls (`Use canned response` off) and usage display.
+  needed for live task calls (`Use canned response` off) and real credits.
 
 ## Local cases
 

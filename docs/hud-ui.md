@@ -152,10 +152,13 @@ approximates nutshell's FK Grotesk.
     one-line description, location right; people rows show 32px headshot, name,
     one-line headline, chevron) so roughly 10–14 fit on screen. No Results
     header.
-  - The **chat composer** is pinned at the bottom: rounded Forui text field
+  - **Chat composer** is pinned at the bottom: rounded Forui text field
     with `Message Autumn...` and an inline circular yellow send button
     (`AutumnIcons.go`); busy status appears just above it and errors as a card
     in the body. The case title updates from the first prompt unless renamed.
+    In live mode without a saved API key the composer form is hidden and a
+    notice says to add a key in Settings; dev mode (canned responses) keeps it
+    visible.
 - **Result detail**: back header, one card with every field and source, a
   sources card, and full-width yellow **Show on glasses** (opens the HUD at
   that row and returns). For person profiles: a headshot + name + headline
@@ -168,16 +171,23 @@ approximates nutshell's FK Grotesk.
   - **Autumn API**: when no key is saved, a joined input + **Save** button
     stores the key locally (`localStorage` on web, memory fallback elsewhere)
     and fetches usage from `GET /credits`. When saved, the card shows the masked
-    key with copy/remove actions, credit usage with a refresh button, and the
-    account plan, followed by the canned-response switch (**Canned sample**:
-    Companies / Profile when enabled), model tier segmented control
-    (`Ranger` / `Scout` / `Magpie`), Glasses card, and layout/reload cards.
+    key with copy/remove actions, a **credits usage bar** (remaining/total
+    fraction, `N of M credits left`, unlimited handling, reset date when
+    present, refresh action, loading/error states), and the account plan,
+    followed by the canned-response switch (**Canned sample**: Companies /
+    Profile when enabled). In dev mode without a key the card shows a
+    placeholder credits bar (`Dev mode` + "Add an API key..." caption); in live
+    mode without a key the credits bar and model tier are hidden until a key
+    is saved.
   - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
     with sliders for **Menu width** (60–240 px, step 4, default 224 px) and
     **Preview chars** (60–400, step 10, default 250). Menu label truncation is
     derived from the menu width; changes persist and are pushed to an open HUD
     after a 300 ms debounce via `rebuildPageContainer` so the nav/preview
     container geometry updates.
+  - Controls shown only in dev mode: **Canned sample** selector and **Reload
+    canned response** card; the model tier selector shows in dev mode or once a
+    key is saved.
   - Storage: saved cases (titles, custom-title/prompted flags, prompts, rows,
     output kind, errors), theme preference, API key, and layout knobs persist
     across reloads on web through `lib/services/storage/` (memory fallback

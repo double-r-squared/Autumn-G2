@@ -179,4 +179,33 @@ class AutumnCredits {
       creditsTotal != null ||
       creditsRemaining != null ||
       monthlyCredits != null;
+
+  int? get resolvedTotal {
+    if (creditsTotal != null) return creditsTotal;
+    final remaining = creditsRemaining;
+    final used = creditsUsed;
+    if (remaining != null && used != null) return remaining + used;
+    return monthlyCredits;
+  }
+
+  int? get resolvedRemaining {
+    if (creditsRemaining != null) return creditsRemaining;
+    final total = resolvedTotal;
+    final used = creditsUsed;
+    if (total != null && used != null) {
+      final value = total - used;
+      return value < 0 ? 0 : value;
+    }
+    return null;
+  }
+
+  double? get remainingFraction {
+    if (unlimited) return 1.0;
+    final total = resolvedTotal;
+    final remaining = resolvedRemaining;
+    if (total == null || total <= 0 || remaining == null) return null;
+    if (remaining <= 0) return 0.0;
+    if (remaining >= total) return 1.0;
+    return remaining / total;
+  }
 }

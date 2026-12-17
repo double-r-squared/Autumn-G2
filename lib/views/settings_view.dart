@@ -33,6 +33,7 @@ class _SettingsViewState extends State<SettingsView> {
     final hasKey = state.hasSavedApiKey;
     final keyEmpty = _apiKey.text.trim().isEmpty;
     final connected = state.useFixture || hasKey;
+    final showKeyForms = state.useFixture || hasKey;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -96,6 +97,7 @@ class _SettingsViewState extends State<SettingsView> {
                       color: p.textDim,
                     ),
                   ),
+                  if (state.useFixture) const _DevCreditsPlaceholder(),
                 ],
                 const AutumnDivider(),
                 InkWell(
@@ -170,56 +172,14 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ],
                   ),
-                const AutumnDivider(),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      'Model tier',
-                      style: autumnText(
-                        p,
-                        size: 13,
-                        letterSpacing: -0.13,
-                        color: p.textDim,
-                      ),
-                    ),
-                    AutumnSegmentedControl<String>(
-                      options: const [
-                        AutumnSegmentedOption('ranger', 'Ranger'),
-                        AutumnSegmentedOption('scout', 'Scout'),
-                        AutumnSegmentedOption('magpie', 'Magpie'),
-                      ],
-                      value: state.version,
-                      onChanged: state.setVersion,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          GlassesCard(state: state),
-          _LayoutCard(state: state),
-          AutumnCard(
-            onTap: state.reloadFixture,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
+                if (showKeyForms) ...[
+                  const AutumnDivider(),
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
                     children: [
                       Text(
-                        'Reload canned response',
-                        style: autumnText(
-                          p,
-                          size: 15,
-                          letterSpacing: -0.15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Canned files in web/dev/ are gitignored and stripped '
-                        'from release builds.',
+                        'Model tier',
                         style: autumnText(
                           p,
                           size: 13,
@@ -227,14 +187,59 @@ class _SettingsViewState extends State<SettingsView> {
                           color: p.textDim,
                         ),
                       ),
+                      AutumnSegmentedControl<String>(
+                        options: const [
+                          AutumnSegmentedOption('ranger', 'Ranger'),
+                          AutumnSegmentedOption('scout', 'Scout'),
+                          AutumnSegmentedOption('magpie', 'Magpie'),
+                        ],
+                        value: state.version,
+                        onChanged: state.setVersion,
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                AutumnIcon(AutumnIcons.restore, size: 18, color: p.textDim),
+                ],
               ],
             ),
           ),
+          GlassesCard(state: state),
+          _LayoutCard(state: state),
+          if (state.useFixture)
+            AutumnCard(
+              onTap: state.reloadFixture,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Reload canned response',
+                          style: autumnText(
+                            p,
+                            size: 15,
+                            letterSpacing: -0.15,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Canned files in web/dev/ are gitignored and stripped '
+                          'from release builds.',
+                          style: autumnText(
+                            p,
+                            size: 13,
+                            letterSpacing: -0.13,
+                            color: p.textDim,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  AutumnIcon(AutumnIcons.restore, size: 18, color: p.textDim),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -289,55 +294,18 @@ class _SavedApiKeyView extends StatelessWidget {
           ),
         ),
         _DetailRow(
-          label: 'Usage',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _usageText(
-                        credits: credits,
-                        loading: state.creditsLoading,
-                        error: state.creditsError,
-                      ),
-                      style: autumnText(
-                        p,
-                        size: 13,
-                        letterSpacing: -0.13,
-                        color: state.creditsError != null
-                            ? p.negative
-                            : p.text,
-                      ),
-                    ),
-                  ),
-                  AutumnIconButton(
-                    iconPath: AutumnIcons.restore,
-                    label: 'Refresh usage',
-                    size: 28,
-                    iconSize: 15,
-                    color: p.textDim,
-                    onTap: state.creditsLoading ? null : state.refreshCredits,
-                  ),
-                ],
-              ),
-              if (state.creditsError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    state.creditsError!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: autumnText(
-                      p,
-                      size: 11,
-                      letterSpacing: -0.11,
-                      color: p.textDim,
-                    ),
-                  ),
-                ),
-            ],
+          label: 'Credits',
+          child: _CreditsMeter(
+            text: _usageText(
+              credits: credits,
+              loading: state.creditsLoading,
+              error: state.creditsError,
+            ),
+            fraction: credits?.remainingFraction,
+            color: state.creditsError != null ? p.negative : p.text,
+            detail: state.creditsError ?? _resetLabel(credits?.billingResetAt),
+            loading: state.creditsLoading,
+            onRefresh: state.creditsLoading ? null : state.refreshCredits,
           ),
         ),
         _DetailRow(
@@ -345,6 +313,119 @@ class _SavedApiKeyView extends StatelessWidget {
           child: Text(
             credits?.plan ?? '—',
             style: autumnText(p, size: 13, letterSpacing: -0.13),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CreditsMeter extends StatelessWidget {
+  final String text;
+  final double? fraction;
+  final Color color;
+  final String? detail;
+  final bool loading;
+  final VoidCallback? onRefresh;
+
+  const _CreditsMeter({
+    required this.text,
+    required this.fraction,
+    required this.color,
+    required this.detail,
+    required this.loading,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: autumnText(
+                  p,
+                  size: 13,
+                  letterSpacing: -0.13,
+                  color: color,
+                ),
+              ),
+            ),
+            AutumnIconButton(
+              iconPath: AutumnIcons.restore,
+              label: 'Refresh credits',
+              size: 28,
+              iconSize: 15,
+              color: p.textDim,
+              onTap: onRefresh,
+            ),
+          ],
+        ),
+        AutumnUsageBar(fraction: loading ? 0 : fraction),
+        if (detail != null && !loading)
+          Text(
+            detail!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: autumnText(
+              p,
+              size: 11,
+              letterSpacing: -0.11,
+              color: p.textDim,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DevCreditsPlaceholder extends StatelessWidget {
+  const _DevCreditsPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Credits',
+              style: autumnText(
+                p,
+                size: 13,
+                letterSpacing: -0.13,
+                color: p.textDim,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              'Dev mode',
+              style: autumnText(
+                p,
+                size: 13,
+                letterSpacing: -0.13,
+                color: p.textDim,
+              ),
+            ),
+          ],
+        ),
+        const AutumnUsageBar(fraction: 0),
+        Text(
+          'Add an API key to fetch remaining credits; canned responses do not use credits.',
+          style: autumnText(
+            p,
+            size: 11,
+            letterSpacing: -0.11,
+            color: p.textDim,
           ),
         ),
       ],
@@ -571,18 +652,24 @@ String _usageText({
   if (loading) return 'Loading...';
   if (error != null) return 'Unavailable';
   if (credits == null) return '—';
-  if (credits.unlimited) return 'Unlimited';
-  if (credits.creditsUsed != null && credits.creditsTotal != null) {
-    return '${_formatInt(credits.creditsUsed!)} / '
-        '${_formatInt(credits.creditsTotal!)} credits used';
+  if (credits.unlimited) return 'Unlimited credits';
+  final remaining = credits.resolvedRemaining;
+  final total = credits.resolvedTotal;
+  if (remaining != null && total != null) {
+    return '${_formatInt(remaining)} of ${_formatInt(total)} credits left';
   }
-  if (credits.creditsRemaining != null) {
-    return '${_formatInt(credits.creditsRemaining!)} credits remaining';
+  if (remaining != null) return '${_formatInt(remaining)} credits left';
+  if (total != null) return '${_formatInt(total)} credits';
+  if (credits.creditsUsed != null) {
+    return '${_formatInt(credits.creditsUsed!)} credits used';
   }
-  if (credits.monthlyCredits != null) {
-    return '${_formatInt(credits.monthlyCredits!)} monthly credits';
-  }
-  return credits.hasUsage ? '—' : 'No usage data';
+  return credits.hasUsage ? '—' : 'No credit data';
+}
+
+String? _resetLabel(DateTime? value) {
+  if (value == null) return null;
+  String two(int number) => number.toString().padLeft(2, '0');
+  return 'Resets ${value.year}-${two(value.month)}-${two(value.day)}';
 }
 
 String _formatInt(int value) => value.toString().replaceAllMapped(

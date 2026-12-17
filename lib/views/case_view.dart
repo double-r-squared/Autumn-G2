@@ -161,8 +161,34 @@ class _CaseViewState extends State<CaseView> {
           ),
         ),
         Expanded(child: _buildBody(context, state, item, p)),
-        _buildComposer(context, state, p),
+        if (state.useFixture || state.hasSavedApiKey)
+          _buildComposer(context, state, p)
+        else
+          _buildKeyRequiredNotice(p),
       ],
+    );
+  }
+
+  Widget _buildKeyRequiredNotice(AutumnPalette p) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: p.bg,
+        border: Border(
+          top: BorderSide(color: p.border, width: 1),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      child: Text(
+        'Add an Autumn API key in Settings to run live tasks.',
+        textAlign: TextAlign.center,
+        style: autumnText(
+          p,
+          size: 13,
+          letterSpacing: -0.13,
+          color: p.textDim,
+        ),
+      ),
     );
   }
 
