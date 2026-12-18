@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'theme/autumn_theme.dart';
-import 'views/case_view.dart';
-import 'views/cases_view.dart';
+import 'views/task_view.dart';
+import 'views/tasks_view.dart';
 import 'views/settings_view.dart';
 import 'widgets/autumn_widgets.dart';
 
@@ -102,10 +102,10 @@ class AppShell extends StatelessWidget {
                 ),
                 Expanded(
                   child: switch (state.tab) {
-                    AppTab.assistant => state.activeCase == null
-                        ? CasesView(state: state)
-                        : CaseView(
-                            key: ValueKey(state.activeCaseId),
+                    AppTab.assistant => state.activeTask == null
+                        ? TasksView(state: state)
+                        : TaskView(
+                            key: ValueKey(state.activeTaskId),
                             state: state,
                           ),
                     AppTab.settings => SettingsView(state: state),

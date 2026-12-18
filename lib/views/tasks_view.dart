@@ -1,18 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../models/autumn_case.dart';
+import '../models/saved_task.dart';
 import '../theme/autumn_theme.dart';
 import '../widgets/autumn_widgets.dart';
 
-class CasesView extends StatelessWidget {
+class TasksView extends StatelessWidget {
   final AppState state;
 
-  const CasesView({super.key, required this.state});
+  const TasksView({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
-    final cases = state.cases;
+    final tasks = state.tasks;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -21,18 +21,18 @@ class CasesView extends StatelessWidget {
         spacing: 12,
         children: [
           AutumnYellowButton(
-            label: 'New case',
+            label: 'New task',
             iconPath: AutumnIcons.newNote,
             expanded: true,
-            onTap: state.createCase,
+            onTap: state.createTask,
           ),
-          if (cases.isEmpty)
+          if (tasks.isEmpty)
             const AutumnCard(
               child: AutumnEmptyState(
                 iconPath: AutumnIcons.newNote,
-                title: 'No cases yet',
+                title: 'No tasks yet',
                 description:
-                    'Start a new case to keep a research thread and its results.',
+                    'Start a new task to keep a research thread and its results.',
               ),
             )
           else
@@ -40,12 +40,12 @@ class CasesView extends StatelessWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  for (var i = 0; i < cases.length; i++) ...[
-                    _CaseRow(
-                      item: cases[i],
-                      onTap: () => state.openCase(cases[i].id),
+                  for (var i = 0; i < tasks.length; i++) ...[
+                    _TaskRow(
+                      item: tasks[i],
+                      onTap: () => state.openTask(tasks[i].id),
                     ),
-                    if (i < cases.length - 1) const AutumnDivider(),
+                    if (i < tasks.length - 1) const AutumnDivider(),
                   ],
                 ],
               ),
@@ -56,11 +56,11 @@ class CasesView extends StatelessWidget {
   }
 }
 
-class _CaseRow extends StatelessWidget {
-  final AutumnCase item;
+class _TaskRow extends StatelessWidget {
+  final SavedTask item;
   final VoidCallback onTap;
 
-  const _CaseRow({required this.item, required this.onTap});
+  const _TaskRow({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

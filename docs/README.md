@@ -2,8 +2,8 @@
 
 Autumn-G2 is an Even G2 HUD research client in the **Consumer Even Hub WebView**
 phase. A Flutter Web app runs inside the Even Realities app (or the Even Hub
-simulator) WebView, saves local research **cases**, calls the Autumn AI API (or
-a local canned response), and renders a nutshell-style cases → results → entry
+simulator) WebView, saves local research **tasks**, calls the Autumn AI API (or
+a local canned response), and renders a nutshell-style tasks → results → entry
 flow on the glasses through the official Even Hub JS bridge.
 
 The Enterprise mobile SDK path is intentionally stubbed and untouched.
@@ -51,17 +51,17 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
   theme. `lib/widgets/autumn_widgets.dart` wraps Forui widgets and
   even-toolkit pixel icons in nutshell-style primitives (cards, yellow buttons,
   inputs, icon buttons, segmented control, empty state, status dot).
-- `AppState` persists cases to `lib/services/storage/` (localStorage on web,
+- `AppState` persists tasks to `lib/services/storage/` (localStorage on web,
   memory fallback elsewhere): title/custom-title flag, prompts, rows, output
   kind, errors, timestamps.
 
 ## Current behavior
 
-1. **Cases tab** (top-level phone view) — **New case** button + compact case
-   list. New cases get `case-n (YYYY-MM-DD)` defaults and open immediately;
-   the first prompt names the case unless it was renamed first (custom titles
+1. **Tasks tab** (top-level phone view) — **New task** button + compact task
+   list. New tasks get `task-n (YYYY-MM-DD)` defaults and open immediately;
+   the first prompt names the task unless it was renamed first (custom titles
    are never overridden).
-2. **Case view** — back/rename header, inline accordion entries in one card
+2. **Task view** — back/rename header, inline accordion entries in one card
    (first expanded by default; company rows with contained logo thumbnail,
    location right + description; people rows with headshot/name/headline;
    expanded rows show every field +
@@ -92,20 +92,20 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    `_sources` URLs and `output.kind` (`research` / `person` / `company`). See
    [autumn.md](autumn.md).
 7. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
-   headshot + name/headline header, inline `LOCATION:`, about prose,
+   headshot + name/headline header, full-width `LOCATION:` line below the headshot, about prose,
    experience/education/notes sections, links and inline extras on phone and
    glasses; canned profile fixture selectable in Settings or `?profile=1`.
-8. **Glasses HUD** — cases split view → case results split view (nav + live
+8. **Glasses HUD** — tasks split view → task results split view (nav + live
    preview + top-right `counter`) → full-screen entry page with its own
    top-right `counter`, paginated when needed with continuous cross-entry
    scrolling. Selection/page changes use `textContainerUpgrade`; click drills
-   in; double-click backs up one level or closes from cases. Person profiles
+   in; double-click backs up one level or closes from tasks. Person profiles
    add a pinned headshot image container (`updateImageRawData`). Entry text
    wraps at 62 columns to use the full canvas width. See [hud-ui.md](hud-ui.md).
 9. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
-   opens the HUD cases list; `?profile=1` selects the profile sample;
-   `?demo=1` opens the fixture in a case view in a plain browser tab;
-   `?reset=1` clears saved cases before hooks.
+   opens the HUD tasks list; `?profile=1` selects the profile sample;
+   `?demo=1` opens the fixture in a task view in a plain browser tab;
+   `?reset=1` clears saved tasks before hooks.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.
@@ -137,26 +137,26 @@ stub) adds:
 human-readable `label`.
 
 `HudTextContainer` / `HudImageContainer` page payloads drive the HUD:
-`HudController` exposes `openCases`, `showCaseResults`, and the original
-direct-results helpers used by tests. Screens are `HudScreen.cases`,
+`HudController` exposes `openTasks`, `showTaskResults`, and the original
+direct-results helpers used by tests. Screens are `HudScreen.tasks`,
 `HudScreen.results`, and `HudScreen.entry`.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `lib/main.dart` | App shell: theme mode, compact header, cases/case switch |
-| `lib/app_state.dart` | Cases, bridge, theme, settings, task flow, dev hooks |
-| `lib/models/autumn_case.dart` | Saved case model (rows, prompts, title flags) |
+| `lib/main.dart` | App shell: theme mode, compact header, tasks/task switch |
+| `lib/app_state.dart` | Tasks, bridge, theme, settings, task flow, dev hooks |
+| `lib/models/saved_task.dart` | Saved task model (rows, prompts, title flags) |
 | `lib/theme/autumn_theme.dart` | Nutshell + Autumn palette tokens, typography, Material/Forui themes |
 | `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
 | `lib/widgets/glasses_card.dart` | Shared Glasses bridge + HUD open/close card |
 | `lib/widgets/profile_headshot.dart` | Shared phone headshot/company-logo thumbnail with initials fallback |
-| `lib/hud/hud_text.dart` | Windowed nav, case/results/profile previews, entry/profile pages |
-| `lib/hud/hud_controller.dart` | Cases ↔ results ↔ entry navigation, profile images, HUD rendering |
+| `lib/hud/hud_text.dart` | Windowed nav, task/results/profile previews, entry/profile pages |
+| `lib/hud/hud_controller.dart` | Tasks ↔ results ↔ entry navigation, profile images, HUD rendering |
 | `lib/models/hud_layout.dart` | Canvas constants, text/image containers, page payloads |
-| `lib/views/cases_view.dart` | Top-level case list and **New case** button |
-| `lib/views/case_view.dart` | Case header, collapsible entries + inline detail, growing composer |
+| `lib/views/tasks_view.dart` | Top-level task list and **New task** button |
+| `lib/views/task_view.dart` | Task header, collapsible entries + inline detail, growing composer |
 | `lib/views/settings_view.dart` | API key/usage, canned sample/toggle, layout, reload |
 | `lib/services/autumn/autumn_models.dart` | Task/row/cell/upload/credits parsing |
 | `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` (tasks + uploads) |
@@ -166,6 +166,7 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 | `lib/services/autumn/profile_schema.dart` | Alias-based person profile schema template |
 | `lib/services/autumn/company_schema.dart` | Company logo/location/description aliases + initials |
 | `lib/services/images/image_loader.dart` | Headshot fetch/cache for HUD image containers |
+| `lib/services/images/glasses_image_filter.dart` | Face/logo monotone preprocessing for 4-bit glasses display |
 | `lib/services/storage/` | Persisted settings store (`localStorage` web / memory fallback) |
 | `lib/services/glasses/glasses_service.dart` | Shared contract, events, `HudRenderer`, `HudImageRenderer` |
 | `lib/services/glasses/glasses_factory.dart` | Conditional import router |
@@ -177,7 +178,7 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 | `web/dev/` | Local canned responses + profile headshots + company logos (gitignored, stripped from release) |
 | `assets/icons/` | Selected even-toolkit pixel-art SVGs (+ MIT license) |
 | `app.json` | Even Hub manifest |
-| `test/` | Cases, layout, text/entry formatting, profile schema, credits, HUD controller tests |
+| `test/` | Tasks, layout, text/entry formatting, profile schema, credits, HUD controller tests |
 | `assets/` | Phone and glasses screenshots used in the README |
 | `AGENTS.md` | Guardrails for coding agents |
 | `docs/` | System documentation (this folder) |
@@ -187,7 +188,7 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 See also:
 
 - [autumn.md](autumn.md) — API flow, output row format, canned fixture
-- [hud-ui.md](hud-ui.md) — cases/results/entry HUD layout, controls, text limits, phone UI
+- [hud-ui.md](hud-ui.md) — tasks/results/entry HUD layout, controls, text limits, phone UI
 - [even-hub-sdk.md](even-hub-sdk.md) — bridge API, container schema, events, gotchas
 - [dev-loop.md](dev-loop.md) — toolchain, simulator automation, hardware QR, build/pack
 - [backlog.md](backlog.md) — future work items

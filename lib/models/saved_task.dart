@@ -1,6 +1,6 @@
 import '../services/autumn/autumn_models.dart';
 
-class AutumnCase {
+class SavedTask {
   final String id;
   String title;
   bool titleCustomized;
@@ -12,7 +12,7 @@ class AutumnCase {
   final DateTime createdAt;
   DateTime updatedAt;
 
-  AutumnCase({
+  SavedTask({
     required this.id,
     required this.title,
     this.titleCustomized = false,
@@ -27,7 +27,7 @@ class AutumnCase {
         rows = rows ?? <AutumnRow>[],
         updatedAt = updatedAt ?? createdAt;
 
-  factory AutumnCase.fromJson(Map<String, dynamic> json) {
+  factory SavedTask.fromJson(Map<String, dynamic> json) {
     final rawRows = json['rows'];
     final rows = rawRows is List
         ? rawRows
@@ -43,9 +43,9 @@ class AutumnCase {
         DateTime.now();
     final updated = DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
         created;
-    return AutumnCase(
+    return SavedTask(
       id: (json['id'] ?? '').toString(),
-      title: (json['title'] ?? 'Untitled case').toString(),
+      title: (json['title'] ?? 'Untitled task').toString(),
       titleCustomized: json['title_customized'] == true,
       hasPrompted: json['has_prompted'] == true || prompts.isNotEmpty,
       prompts: prompts,

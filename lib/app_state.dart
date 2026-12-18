@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import 'hud/hud_controller.dart';
-import 'models/autumn_case.dart';
+import 'models/saved_task.dart';
 import 'models/hud_layout.dart';
 import 'services/autumn/autumn_api.dart';
 import 'services/autumn/autumn_attachments.dart';
@@ -31,8 +31,8 @@ class AppState extends ChangeNotifier {
         _glasses = glassesService ?? createGlassesService() {
     _api = api;
     _loadSettings();
-    _loadCases();
-    if (_resetHook) _resetCases();
+    _loadTasks();
+    if (_resetHook) _resetTasks();
     if (_profileHook) fixtureSample = FixtureSample.profile;
     _hud = HudController(_glasses, layout: hudLayout);
     _connectionSub = _glasses.connectionState.listen(_onConnection);
@@ -58,7 +58,7 @@ class AppState extends ChangeNotifier {
   int _creditsRequestId = 0;
   int _navWidth = HudLayoutConfig.defaultNavWidth;
   int _previewChars = HudLayoutConfig.defaultPreviewChars;
-  int _caseSequence = 0;
+  int _taskSequence = 0;
   bool _disposed = false;
 
   AppTab tab = AppTab.assistant;
@@ -77,16 +77,16 @@ class AppState extends ChangeNotifier {
   bool creditsLoading = false;
   String? creditsError;
 
-  final List<AutumnCase> _cases = <AutumnCase>[];
-  String? _activeCaseId;
+  final List<SavedTask> _tasks = <SavedTask>[];
+  String? _activeTaskId;
   bool _autostarted = false;
 
-  List<AutumnCase> get cases => _cases;
-  String? get activeCaseId => _activeCaseId;
-  AutumnCase? get activeCase => _caseById(_activeCaseId);
-  List<AutumnRow> get rows => activeCase?.rows ?? const <AutumnRow>[];
-  String? get outputKind => activeCase?.outputKind;
-  String? get error => activeCase?.error;
+  List<SavedTask> get tasks => _tasks;
+  String? get activeTaskId => _activeTaskId;
+  SavedTask? get activeTask => _taskById(_activeTaskId);
+  List<AutumnRow> get rows => activeTask?.rows ?? const <AutumnRow>[];
+  String? get outputKind => activeTask?.outputKind;
+  String? get error => activeTask?.error;
 
   bool get _autostart => Uri.base.queryParameters['autostart'] == '1';
   bool get _demo => Uri.base.queryParameters['demo'] == '1';
@@ -112,7 +112,7 @@ class AppState extends ChangeNotifier {
       if (_busyLabel != null) return _busyLabel!;
       return task == null ? 'Starting task...' : 'Working: ${task!.state}';
     }
-    final current = activeCase;
+    final current = activeTask;
     if (current != null) {
       if (current.error != null) return 'Error';
       final kind = current.outputKind == null
@@ -124,9 +124,9 @@ class AppState extends ChangeNotifier {
     return 'Bridge: ${bridge.name}';
   }
 
-  AutumnCase? _caseById(String? id) {
+  SavedTask? _taskById(String? id) {
     if (id == null) return null;
-    for (final item in _cases) {
+    for (final item in _tasks) {
       if (item.id == id) return item;
     }
     return null;
@@ -160,42 +160,42 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void _loadCases() {
-    _caseSequence = _readStoredInt(
-      caseSequenceStorageKey,
+  void _loadTasks() {
+    _taskSequence = _readStoredInt(
+      taskSequenceStorageKey,
       fallback: 0,
       min: 0,
       max: 1 << 30,
     );
-    final raw = _store.getString(casesStorageKey);
+    final raw = _store.getString(tasksStorageKey);
     if (raw == null || raw.isEmpty) return;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return;
       for (final entry in decoded) {
         if (entry is! Map) continue;
-        final loaded = AutumnCase.fromJson(entry.cast<String, dynamic>());
+        final loaded = SavedTask.fromJson(entry.cast<String, dynamic>());
         if (loaded.id.isEmpty) continue;
-        _cases.add(loaded);
+        _tasks.add(loaded);
       }
-      if (_caseSequence < _cases.length) _caseSequence = _cases.length;
+      if (_taskSequence < _tasks.length) _taskSequence = _tasks.length;
     } catch (_) {}
   }
 
-  void _resetCases() {
-    _cases.clear();
-    _caseSequence = 0;
-    _activeCaseId = null;
-    _saveCases();
+  void _resetTasks() {
+    _tasks.clear();
+    _taskSequence = 0;
+    _activeTaskId = null;
+    _saveTasks();
   }
 
-  void _saveCases() {
+  void _saveTasks() {
     try {
       _store.setString(
-        casesStorageKey,
-        jsonEncode(_cases.map((item) => item.toJson()).toList()),
+        tasksStorageKey,
+        jsonEncode(_tasks.map((item) => item.toJson()).toList()),
       );
-      _store.setString(caseSequenceStorageKey, '$_caseSequence');
+      _store.setString(taskSequenceStorageKey, '$_taskSequence');
     } catch (_) {}
   }
 
@@ -244,44 +244,44 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  AutumnCase createCase({bool notify = true}) {
-    _caseSequence++;
+  SavedTask createTask({bool notify = true}) {
+    _taskSequence++;
     final now = DateTime.now();
-    final item = AutumnCase(
-      id: 'case-${now.microsecondsSinceEpoch}-$_caseSequence',
-      title: 'case-$_caseSequence (${_formatDate(now)})',
+    final item = SavedTask(
+      id: 'task-${now.microsecondsSinceEpoch}-$_taskSequence',
+      title: 'task-$_taskSequence (${_formatDate(now)})',
       createdAt: now,
     );
-    _cases.insert(0, item);
-    _activeCaseId = item.id;
+    _tasks.insert(0, item);
+    _activeTaskId = item.id;
     tab = AppTab.assistant;
-    _saveCases();
+    _saveTasks();
     if (notify) notifyListeners();
     return item;
   }
 
-  void openCase(String id) {
-    if (_caseById(id) == null) return;
-    _activeCaseId = id;
+  void openTask(String id) {
+    if (_taskById(id) == null) return;
+    _activeTaskId = id;
     tab = AppTab.assistant;
     notifyListeners();
   }
 
-  void closeCase() {
-    if (_activeCaseId == null) return;
-    _activeCaseId = null;
+  void closeTask() {
+    if (_activeTaskId == null) return;
+    _activeTaskId = null;
     notifyListeners();
   }
 
-  void renameCase(String title, {String? caseId}) {
-    final target = caseId == null ? activeCase : _caseById(caseId);
+  void renameTask(String title, {String? taskId}) {
+    final target = taskId == null ? activeTask : _taskById(taskId);
     if (target == null) return;
     final cleaned = title.trim();
     if (cleaned.isEmpty) return;
     target.title = cleaned;
     target.titleCustomized = true;
     target.updatedAt = DateTime.now();
-    _saveCases();
+    _saveTasks();
     notifyListeners();
   }
 
@@ -392,16 +392,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _startDemo() async {
-    createCase(notify: false);
+    createTask(notify: false);
     await run(demoPromptForSample);
   }
 
   Future<void> _runAutostart() async {
-    if (useFixture && (_cases.isEmpty || _cases.every((c) => c.rows.isEmpty))) {
-      createCase(notify: false);
+    if (useFixture && (_tasks.isEmpty || _tasks.every((c) => c.rows.isEmpty))) {
+      createTask(notify: false);
       await run(demoPromptForSample);
     }
-    await _hud.openCases(_cases, activeCaseId: _activeCaseId);
+    await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
     notifyListeners();
   }
 
@@ -413,10 +413,10 @@ class AppState extends ChangeNotifier {
     if (input.isEmpty || busy) return;
     final files = List<AutumnPendingFile>.from(attachments);
 
-    final target = activeCase ?? createCase(notify: false);
+    final target = activeTask ?? createTask(notify: false);
     final wasFirstPrompt = !target.hasPrompted;
     if (wasFirstPrompt && !target.titleCustomized) {
-      target.title = _caseTitleFromPrompt(input);
+      target.title = _taskTitleFromPrompt(input);
     }
     target.hasPrompted = true;
     target.prompts.add(input);
@@ -425,7 +425,7 @@ class AppState extends ChangeNotifier {
     busy = true;
     task = null;
     _busyLabel = null;
-    _saveCases();
+    _saveTasks();
     notifyListeners();
 
     try {
@@ -481,13 +481,13 @@ class AppState extends ChangeNotifier {
       target.outputKind = output.kind;
       target.error = null;
       target.updatedAt = DateTime.now();
-      _saveCases();
+      _saveTasks();
       if (_hud.isOpen) {
-        await _hud.openCases(_cases, activeCaseId: _activeCaseId);
+        await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
       }
     } on Object catch (e) {
       target.error = e.toString();
-      _saveCases();
+      _saveTasks();
     } finally {
       _busyLabel = null;
       busy = false;
@@ -496,7 +496,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> openHud() async {
-    await _hud.openCases(_cases, activeCaseId: _activeCaseId);
+    await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
     notifyListeners();
   }
 
@@ -506,11 +506,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> showOnGlasses(int index) async {
-    final current = activeCase;
+    final current = activeTask;
     if (current == null) return;
-    await _hud.showCaseResults(
-      _cases,
-      caseId: current.id,
+    await _hud.showTaskResults(
+      _tasks,
+      taskId: current.id,
       rowIndex: index,
     );
     notifyListeners();
@@ -557,7 +557,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _caseTitleFromPrompt(String input) {
+  static String _taskTitleFromPrompt(String input) {
     final line = input.replaceAll(RegExp(r'\s+'), ' ').trim();
     final runes = line.runes.toList();
     if (runes.length <= 80) return line;

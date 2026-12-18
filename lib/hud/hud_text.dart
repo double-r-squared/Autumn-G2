@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../models/autumn_case.dart';
+import '../models/saved_task.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
 import '../services/autumn/company_schema.dart';
@@ -99,8 +99,8 @@ String resultsPreview(
   return truncate('$header$body', maxChars);
 }
 
-String casePreview(
-  AutumnCase item,
+String taskPreview(
+  SavedTask item,
   int index,
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,

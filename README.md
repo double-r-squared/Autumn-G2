@@ -7,29 +7,29 @@ AI API, with local canned responses for token-free development. The Enterprise
 mobile SDK path is intentionally stubbed for later.
 
 The phone UI keeps nutshell-G2's compact icon header and Forui styling, now
-organized around saved **cases**: a case list with a **New case** button, and a
-case view with collapsible entry rows plus a growing AI-chat composer at the
-bottom (attachments, model picker, send). Cases, results, prompts, theme, API
+organized around saved **tasks**: a task list with a **New task** button, and a
+task view with collapsible entry rows plus a growing AI-chat composer at the
+bottom (attachments, model picker, send). Tasks, results, prompts, theme, API
 key, and layout knobs persist locally. A third warm **Autumn** theme adds
 autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
 
-| Cases (Light) | Open case with collapsible entries + chat composer |
+| Tasks (Light) | Open task with collapsible entries + chat composer |
 | --- | --- |
-| ![Autumn G2 cases list](assets/screenshot.png) | ![Autumn G2 case view](assets/screenshot-case.png) |
+| ![Autumn G2 tasks list](assets/screenshot.png) | ![Autumn G2 task view](assets/screenshot-case.png) |
 
-## Cases and chat
+## Tasks and chat
 
-- The top phone screen lists cases as compact rows and has **New case** at the
-  top. A new case opens immediately with a default name like
-  `case-1 (2026-12-17)`.
-- The first prompt names the case; renaming any time sets a custom name that
-  later prompts never override. The case header has back and rename controls.
+- The top phone screen lists tasks as compact rows and has **New task** at the
+  top. A new task opens immediately with a default name like
+  `task-1 (2026-12-17)`.
+- The first prompt names the task; renaming any time sets a custom name that
+  later prompts never override. The task header has back and rename controls.
 - Entries are an inline accordion in one card: company rows show a contained
   logo thumbnail (with initials fallback), location to the right of the name,
   and a one-line description; people rows use small headshots and headlines.
   Tap a row to expand its fields/sources or full
   profile inline with **Show on glasses**; no separate detail page. A
-  single-entry case opens with its profile expanded by default, and with more
+  single-entry task opens with its profile expanded by default, and with more
   than 4 entries a small slightly translucent **Collapse all** / **Expand all**
   pill floats above the composer on the left. Expanded entries put a compact
   glasses icon button left of the collapse chevron (**Show on glasses**) instead
@@ -45,24 +45,24 @@ autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
   highlighted, sized to its largest label with equal padding; the selection
   persists. The old prompt card and **Results** heading are gone.
 
-| People case | People profile |
+| People task | People profile |
 | --- | --- |
 | ![People results with headshots](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
 
 | Settings, credits & layout | Autumn theme |
 | --- | --- |
-| ![Autumn G2 Settings with API key, credits bar, and Glasses layout](assets/screenshot-settings.png) | ![Autumn G2 cases in the Autumn theme](assets/screenshot-autumn.png) |
+| ![Autumn G2 Settings with API key, credits bar, and Glasses layout](assets/screenshot-settings.png) | ![Autumn G2 tasks in the Autumn theme](assets/screenshot-autumn.png) |
 
 ## On the glasses
 
-The HUD has three levels: the **cases** list (nav + case preview), a case's
+The HUD has three levels: the **tasks** list (nav + task preview), a task's
 **results** split view (nav + selected entry preview), and the full-screen
-**entry**. Scroll to move through cases/rows/pages, tap to open, double-tap to
-go back one level; double-tap on the cases screen closes the HUD. Opening the
-HUD normally lands on the case list; **Show on glasses** from a result opens
-that case's results at the chosen row.
+**entry**. Scroll to move through tasks/rows/pages, tap to open, double-tap to
+go back one level; double-tap on the tasks screen closes the HUD. Opening the
+HUD normally lands on the task list; **Show on glasses** from a result opens
+that task's results at the chosen row.
 
-![Glasses cases list](assets/glasses-cases.png)
+![Glasses tasks list](assets/glasses-cases.png)
 
 **Results** — row titles on the left, selected row summary on the right.
 
@@ -91,9 +91,9 @@ with local, lightly preprocessed grayscale headshots.
 
 ## What works
 
-- Cases layer: saved local cases with title/prompts/rows/output kind, default
-  `case-n (date)` naming, rename, first-prompt titling (unless renamed first),
-  inline expanded entry details, and navigation back to the case list.
+- Tasks layer: saved local tasks with title/prompts/rows/output kind, default
+  `task-n (date)` naming, rename, first-prompt titling (unless renamed first),
+  inline expanded entry details, and navigation back to the task list.
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
   Attachments use `POST /tasks/draft` → `POST /upload` → `POST /task`
@@ -115,6 +115,12 @@ with local, lightly preprocessed grayscale headshots.
   `output.kind` is `company`) map through `AutumnCompanySchema`; phone company
   rows/headers show contained logo thumbnails and glasses company entries use
   the `company` header + `logo` image containers.
+- Glasses image preprocessing (`MonotoneGlassesImageFilter`): 64×64 monotone
+  PNGs cached per URL+kind. Faces get red-biased grayscale, gentle Gaussian
+  smoothing, mild contrast stretch + γ=1.15 gamma lift, and subtle 4×4 ordered
+  dithering to 16 levels. Logos get stronger red/blue grayscale separation,
+  <20 black-level crush, unsharp masking, and clean quantization without
+  dithering. Phone views keep the original images.
 - Canned samples: companies (`web/dev/autumn_response.json`) and profile
   (`web/dev/autumn_profile_response.json`) switchable in Settings; both
   gitignored and stripped from release output.
@@ -122,14 +128,14 @@ with local, lightly preprocessed grayscale headshots.
   (60–240 px, default 128 px) and **Preview chars** (60–400, default 330)
   sliders, persisted locally and pushed to the open HUD after a debounce.
 - Themes: Light / Dark / Autumn / System, default Light, persisted.
-- Three-level HUD: cases → results → entry, with split-view in-place
+- Three-level HUD: tasks → results → entry, with split-view in-place
   `textContainerUpgrade` on selection/page changes and `rebuildPageContainer`
   on screen changes; profile headshots stay pinned on entry pages, and a
   top-right `counter` container shows the stable `i/total` entry anchor.
   Entry lines use the full canvas width for maximum readability; entry headers
   carry no redundant page count.
-- Phone UI: Forui-based nutshell styling, compact header theme toggle, cases
-  list, case view with collapsible entries and growing chat composer
+- Phone UI: Forui-based nutshell styling, compact header theme toggle, tasks
+  list, task view with collapsible entries and growing chat composer
   (attachments + model picker), Settings, headless hooks.
 - Even-toolkit pixel-art icons bundled from `assets/icons/` (MIT).
 - Release build strips `build/web/dev` so canned responses never ship.
@@ -145,17 +151,17 @@ web/index.html                    # Loads even_hub_sdk.js before flutter_bootstr
 web/even_hub_sdk.js               # Bundled @evenrealities/even_hub_sdk (generated)
 web/dev/                          # Local canned responses + headshots (gitignored)
 lib/main.dart                     # App shell: themes + compact header
-lib/app_state.dart                # Cases, bridge, settings, task flow, dev hooks
-lib/models/autumn_case.dart       # Saved case model (rows, prompts, title flags)
+lib/app_state.dart                # Tasks, bridge, settings, task flow, dev hooks
+lib/models/saved_task.dart       # Saved task model (rows, prompts, title flags)
 lib/models/hud_layout.dart        # 576 × 288 canvas + text/image container models
 lib/theme/autumn_theme.dart       # Nutshell + Autumn palettes, type, Forui themes
 lib/widgets/                      # Shared nutshell-style UI wrappers + inputs
 lib/widgets/profile_headshot.dart # Shared headshot/company-logo thumbnail
-lib/hud/                          # Cases/results/profile text + HUD controller
+lib/hud/                          # Tasks/results/profile text + HUD controller
 lib/services/autumn/              # Autumn models, clients, fixture, profile/company schemas
 lib/services/images/              # Headshot fetch/cache for HUD image containers
-lib/views/cases_view.dart         # Cases list + New case button
-lib/views/case_view.dart          # Collapsible entries + growing composer
+lib/views/tasks_view.dart         # Tasks list + New task button
+lib/views/task_view.dart          # Collapsible entries + growing composer
 lib/views/settings_view.dart      # API key/usage, samples, layout, reload
 lib/services/storage/             # LocalStorage/settings persistence
 lib/services/glasses/
@@ -164,7 +170,7 @@ lib/services/glasses/
   glasses_service_stub.dart       # Analyzer fallback
   glasses_service_web.dart        # ACTIVE: dart:js_interop → Even Hub WebView
   glasses_service_mobile.dart     # STUBBED: throws UnimplementedError
-test/                             # Model, case, HUD, schema, API tests
+test/                             # Model, task, HUD, schema, API tests
 docs/                             # System documentation
 ```
 
@@ -193,7 +199,7 @@ docs/                             # System documentation
    npm run sim    # evenhub-simulator http://localhost:5173
    ```
 
-3. In the phone UI, press **New case**, send a prompt from the bottom composer
+3. In the phone UI, press **New task**, send a prompt from the bottom composer
    (or load the Profile sample from Settings; its canned demo prompt asks for
    the profiles of important scientists), pick a model tier from the composer
    dropdown, attach files with **+** when using the live API, then **Open
@@ -202,7 +208,7 @@ docs/                             # System documentation
    `--dart-define=AUTUMN_API_KEY=...`).
 
 Headless demo (`?autostart=1` runs the canned fixture on connect and opens the
-HUD cases list):
+HUD tasks list):
 
 ```bash
 evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
@@ -232,8 +238,8 @@ evenhub pack app.json build/web --sdk-ver 0.0.16 -o autumn-g2.ehpk
 ## Docs
 
 - [`docs/README.md`](docs/README.md) — architecture and repository map
-- [`docs/autumn.md`](docs/autumn.md) — Autumn API flow, rows, cases, canned fixtures
-- [`docs/hud-ui.md`](docs/hud-ui.md) — HUD cases/results/entry layouts, phone UI, themes
+- [`docs/autumn.md`](docs/autumn.md) — Autumn API flow, rows, tasks, canned fixtures
+- [`docs/hud-ui.md`](docs/hud-ui.md) — HUD tasks/results/entry layouts, phone UI, themes
 - [`docs/even-hub-sdk.md`](docs/even-hub-sdk.md) — bridge schema and gotchas
 - [`docs/dev-loop.md`](docs/dev-loop.md) — simulator automation, hardware, build/pack
 - [`docs/backlog.md`](docs/backlog.md) — backlog work items

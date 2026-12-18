@@ -55,7 +55,7 @@ key is empty, the phone shows an error card instead of calling the API.
   full bar for unlimited) with `N of M credits left`, plan, optional reset date,
   and a refresh action; `401`/network errors show `Unavailable` with detail.
 - Key-gated forms are hidden when live mode is selected without a saved key:
-  the case chat composer and usage bar are hidden until a key is saved. In dev
+  the task chat composer and usage bar are hidden until a key is saved. In dev
   mode (canned responses on) the composer and canned controls remain visible
   and the usage bar shows a dev placeholder prompting for a key; saving a key
   in dev mode still fetches and displays real credits.
@@ -64,7 +64,7 @@ key is empty, the phone shows an error card instead of calling the API.
 
 ## Composer, model tiers, and attachments
 
-- The case composer was moved out of Settings into the case view and floats
+- The task composer was moved out of Settings into the task view and floats
   over the scrolling entries without an opaque footer bar. In standby it is a
   single rounded line: **+** inline with `Message Autumn...`. Focusing/typing
   or attaching files expands it upward; the footer reveals the **model picker**
@@ -111,27 +111,28 @@ containers `5`/`company` and `4`/`logo` plus the body and counter; profiles use
 `5`/`profile` and `4`/`headshot`. Both entity types therefore share the same
 image + header + body structure.
 
-## Local cases
+## Local tasks
 
-The phone app groups task runs into cases persisted on the device through
-`SettingsStore` (`autumn:cases` and `autumn:case-seq` in `localStorage` on web,
-memory fallback elsewhere):
+The phone app groups task runs into saved tasks persisted on the device through
+`SettingsStore` (`autumn:cases` and `autumn:case-seq` in `localStorage` on web—
+legacy key names retained so existing saved tasks still load; memory fallback
+elsewhere):
 
-- Each `AutumnCase` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
+- Each `SavedTask` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
   user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
   list values), `outputKind`, `error`, and timestamps.
-- New cases get a default `case-n (YYYY-MM-DD)` title. The first submitted
-  prompt becomes the title unless the user renamed the case first
+- New tasks get a default `task-n (YYYY-MM-DD)` title. The first submitted
+  prompt becomes the title unless the user renamed the task first
   (`titleCustomized`); later prompts never override a custom or first-prompt
-  title. Renaming always works from the case header.
-- The case view shows entries as an inline accordion in one card: the first
+  title. Renaming always works from the task header.
+- The task view shows entries as an inline accordion in one card: the first
   entry is expanded by default and each header toggles its details (fields +
   sources or the full person profile) inline with **Show on glasses**; no
   separate result page is needed. Expanded headers put an icon-only glasses
   button left of the collapse chevron to show that entry on the glasses. With a
   single entry the expanded profile is the whole view. With more than 4 entries
   a small slightly translucent **Collapse all** / **Expand all** pill floats
-  above the composer on the left. Running a prompt updates that case's
+  above the composer on the left. Running a prompt updates that task's
   rows/kind and saves immediately.
 
 ## Output rows
@@ -250,8 +251,8 @@ Fixture behavior:
   picked up without restarting. The same card's **Canned sample** switch toggles
   between `dev/autumn_response.json` (companies) and
   `dev/autumn_profile_response.json` (profile); `?profile=1` selects the
-  profile sample directly. Canned runs still create/update a normal local case
-  when sent from the case composer.
+  profile sample directly. Canned runs still create/update a normal local task
+  when sent from the task composer.
 
 The default demo prompt (used by `?demo=1` and `?autostart=1` when no results
 exist) is:

@@ -7,8 +7,9 @@ const String navWidthStorageKey = 'autumn:layout:nav-width';
 const String previewCharsStorageKey = 'autumn:layout:preview-chars';
 const String fixtureSampleStorageKey = 'autumn:fixture-sample';
 const String modelVersionStorageKey = 'autumn:model-version';
-const String casesStorageKey = 'autumn:cases';
-const String caseSequenceStorageKey = 'autumn:case-seq';
+// Legacy key value retained so previously saved tasks still load.
+const String tasksStorageKey = 'autumn:cases';
+const String taskSequenceStorageKey = 'autumn:case-seq';
 
 abstract class SettingsStore {
   String? getString(String key);

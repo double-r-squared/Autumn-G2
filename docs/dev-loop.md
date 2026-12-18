@@ -62,12 +62,12 @@ evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
 ```
 
 `?autostart=1` is a dev hook in `lib/app_state.dart`: once the bridge reports
-`connected`, the app runs the canned fixture (if no saved cases have rows) and
-opens the HUD **cases** list. Add `&profile=1` to use the canned person-profile
+`connected`, the app runs the canned fixture (if no saved tasks have rows) and
+opens the HUD **tasks** list. Add `&profile=1` to use the canned person-profile
 sample (`web/dev/autumn_profile_response.json`); `?demo=1` runs the selected
-canned fixture in a case view in a plain browser tab (no bridge) for phone UI
+canned fixture in a task view in a plain browser tab (no bridge) for phone UI
 screenshots, and `?demo=1&profile=1` does so for the people UI. `?reset=1`
-clears persisted cases first for deterministic runs.
+clears persisted tasks first for deterministic runs.
 
 Endpoints (`http://127.0.0.1:9898`):
 
@@ -93,13 +93,13 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. `?autostart=1&reset=1` → fixture task completes and opens the **cases** split
+1. `?autostart=1&reset=1` → fixture task completes and opens the **tasks** split
    view: `CreateStartUpPageContainer` with `nav` (128×288 capture 0) and
    `preview` (444×288 capture 1); nav shows `> Find AI ...`,
    preview shows `[1/1] Find AI ...`, `8 entries`, and no duplicate last
    prompt when it equals the title.
-2. `down` / `up` on cases scrolls cases with `TextContainerUpgrade` on
-   containers 1 and 2. `click` opens that case's results with
+2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
+   containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (nav rows + selected preview + top-right `counter`
    64×40 showing `1/8`).
 3. In results, `down` / `up` updates containers 1, 2, and 6; `click` opens the
@@ -112,11 +112,11 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    past the last page flows to the next entry's first page, and up past the
    first page flows to the previous entry's last page (wrapping across entries).
 5. `double_click` in entry → back to results with current row selected;
-   `double_click` in results → back to cases; `double_click` on cases →
+   `double_click` in results → back to tasks; `double_click` on tasks →
    `ShutDownPageContainer`.
-6. Glasses framebuffer PNGs captured for cases, results, and entry (576×288,
+6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
-7. Profile sample (`?autostart=1&profile=1&reset=1`): opens cases with the
+7. Profile sample (`?autostart=1&profile=1&reset=1`): opens tasks with the
    profile preview; `click` opens profile results; `click` opens entry with
    `RebuildPageContainer` containing `profile` header text (name + headline, no
    page count), `entry` body, top-right `counter` (`1/3`), and image object
@@ -133,11 +133,11 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
   `assets/glasses-entry.png`, `assets/glasses-profile.png`).
 - Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
   minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
-  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (cases),
+  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (tasks),
   `assets/screenshot-case.png`, `assets/screenshot-settings.png`,
   `assets/screenshot-autumn.png`, `assets/screenshot-people-list.png`, and
   `assets/screenshot-people.png` (`?demo=1&profile=1` for the people views;
-  `?reset=1` clears persisted cases in dev hook sessions).
+  `?reset=1` clears persisted tasks in dev hook sessions).
 - Refresh the README image embeds in `assets/` as the phone/HUD UI evolves so
   the docs never show an outdated iteration.
 

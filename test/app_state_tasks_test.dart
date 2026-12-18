@@ -131,7 +131,7 @@ void main() {
     });
   }
 
-  test('cases persist, first prompt names case, and early rename sticks', () async {
+  test('tasks persist, first prompt names task, and early rename sticks', () async {
     final store = MemorySettingsStore();
     final glasses = _FakeGlasses();
     final api = _FakeAutumnApi(<AutumnRow>[sampleRow('Modal Labs')], kind: 'research');
@@ -141,9 +141,9 @@ void main() {
       api: api,
     );
 
-    final first = state.createCase(notify: false);
-    expect(first.title, startsWith('case-1 ('));
-    expect(state.activeCaseId, first.id);
+    final first = state.createTask(notify: false);
+    expect(first.title, startsWith('task-1 ('));
+    expect(state.activeTaskId, first.id);
 
     await state.run('Find AI infrastructure startups');
     expect(first.title, 'Find AI infrastructure startups');
@@ -157,19 +157,19 @@ void main() {
     expect(first.title, 'Find AI infrastructure startups');
     expect(first.prompts, hasLength(2));
 
-    final second = state.createCase(notify: false);
-    expect(second.title, startsWith('case-2 ('));
-    state.renameCase('Renamed early');
+    final second = state.createTask(notify: false);
+    expect(second.title, startsWith('task-2 ('));
+    state.renameTask('Renamed early');
     expect(second.title, 'Renamed early');
     await state.run('Should not override');
     expect(second.title, 'Renamed early');
     expect(second.prompts, <String>['Should not override']);
     expect(second.rows, hasLength(1));
 
-    state.closeCase();
-    expect(state.activeCase, isNull);
-    state.openCase(first.id);
-    expect(state.activeCase?.id, first.id);
+    state.closeTask();
+    expect(state.activeTask, isNull);
+    state.openTask(first.id);
+    expect(state.activeTask?.id, first.id);
 
     state.dispose();
 
@@ -178,17 +178,17 @@ void main() {
       glassesService: _FakeGlasses(),
       api: _FakeAutumnApi(const <AutumnRow>[]),
     );
-    expect(reloaded.cases, hasLength(2));
+    expect(reloaded.tasks, hasLength(2));
     expect(
-      reloaded.cases.map((item) => item.title),
+      reloaded.tasks.map((item) => item.title),
       containsAll(<String>['Find AI infrastructure startups', 'Renamed early']),
     );
-    final restoredFirst = reloaded.cases.firstWhere(
+    final restoredFirst = reloaded.tasks.firstWhere(
       (item) => item.title == 'Find AI infrastructure startups',
     );
     expect(restoredFirst.rows, hasLength(1));
     expect(restoredFirst.prompts, hasLength(2));
-    final restoredSecond = reloaded.cases.firstWhere(
+    final restoredSecond = reloaded.tasks.firstWhere(
       (item) => item.title == 'Renamed early',
     );
     expect(restoredSecond.rows, hasLength(1));
@@ -225,7 +225,7 @@ void main() {
     state.dispose();
   });
 
-  test('model tier changes persist from the case composer', () {
+  test('model tier changes persist from the task composer', () {
     final store = MemorySettingsStore();
     final state = AppState(
       settingsStore: store,
@@ -254,7 +254,7 @@ void main() {
       api: api,
     );
     state.useFixture = false;
-    final item = state.createCase(notify: false);
+    final item = state.createTask(notify: false);
     final file = AutumnPendingFile(
       name: 'leads.csv',
       bytes: Uint8List.fromList(<int>[1, 2, 3]),
@@ -279,7 +279,7 @@ void main() {
       glassesService: _FakeGlasses(),
       api: api,
     );
-    final item = state.createCase(notify: false);
+    final item = state.createTask(notify: false);
     final file = AutumnPendingFile(
       name: 'leads.csv',
       bytes: Uint8List.fromList(<int>[1, 2, 3]),

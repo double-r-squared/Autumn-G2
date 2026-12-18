@@ -107,7 +107,7 @@ HIRING SIGNAL: Hiring founding infrastructure engineers;
       formatting; the menu list still uses the schema's title.
 - [ ] Unknown/open-ended `research` fields fall back to a readable layout
       instead of raw `label\nvalue` dumps.
-- [ ] Existing cases → results → entry navigation, line/byte pagination, and
+- [ ] Existing tasks → results → entry navigation, line/byte pagination, and
       cross-entry scrolling remain unchanged; controller tests stay green.
 - [ ] Unit tests cover ordering, inline metadata formatting, dissolved prose
       labels, omitted website/source, fallback behavior, and future nested
@@ -166,7 +166,7 @@ layouts decide table columns, inline metadata, prose, images, and spacing.
 
 ### Mobile layout ideas to explore
 
-- **Implemented first pass:** top-level case list + New case, case view with
+- **Implemented first pass:** top-level task list + New task, task view with
   dense row format (card format for 1–2 entries), company location to the right
   of the name, and bottom chat composer. Remaining directions below are still
   open.

@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:autumn_g2/models/autumn_case.dart';
+import 'package:autumn_g2/models/saved_task.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 
 void main() {
-  test('case round-trips rows, lists, prompts and title flags', () {
+  test('task round-trips rows, lists, prompts and title flags', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Claude Shannon'},
       'experience': <String, dynamic>{
@@ -14,9 +14,9 @@ void main() {
       },
       '_sources': <String, dynamic>{'s1': 'https://example.com'},
     });
-    final item = AutumnCase(
-      id: 'case-1',
-      title: 'My case',
+    final item = SavedTask(
+      id: 'task-1',
+      title: 'My task',
       titleCustomized: true,
       hasPrompted: true,
       prompts: <String>['Find people'],
@@ -27,12 +27,12 @@ void main() {
     );
 
     final encoded = jsonEncode(item.toJson());
-    final decoded = AutumnCase.fromJson(
+    final decoded = SavedTask.fromJson(
       (jsonDecode(encoded) as Map).cast<String, dynamic>(),
     );
 
-    expect(decoded.id, 'case-1');
-    expect(decoded.title, 'My case');
+    expect(decoded.id, 'task-1');
+    expect(decoded.title, 'My task');
     expect(decoded.titleCustomized, isTrue);
     expect(decoded.hasPrompted, isTrue);
     expect(decoded.prompts, <String>['Find people']);
@@ -46,14 +46,14 @@ void main() {
     expect(experience.rawValue, <String>['Bell Labs', 'MIT']);
   });
 
-  test('case defaults handle missing metadata', () {
-    final item = AutumnCase(
-      id: 'case-2',
-      title: 'case-2 (2026-12-17)',
+  test('task defaults handle missing metadata', () {
+    final item = SavedTask(
+      id: 'task-2',
+      title: 'task-2 (2026-12-17)',
       createdAt: DateTime.utc(2026, 12, 17),
     );
 
-    final decoded = AutumnCase.fromJson(item.toJson());
+    final decoded = SavedTask.fromJson(item.toJson());
     expect(decoded.prompts, isEmpty);
     expect(decoded.rows, isEmpty);
     expect(decoded.titleCustomized, isFalse);

@@ -2,14 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../models/autumn_case.dart';
+import '../models/saved_task.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
 import '../services/glasses/glasses_service.dart';
+import '../services/images/glasses_image_filter.dart';
 import '../services/images/image_loader.dart';
 import 'hud_text.dart';
 
-enum HudScreen { cases, results, entry }
+enum HudScreen { tasks, results, entry }
 
 enum _EntryMode { generic, headerText, headerImage }
 
@@ -25,7 +26,9 @@ class HudController {
     this._glasses, {
     HudLayoutConfig layout = const HudLayoutConfig(),
     ImageLoader? imageLoader,
-  }) : _imageLoader = imageLoader ?? HttpImageLoader() {
+    GlassesImageFilter? imageFilter,
+  })  : _imageLoader = imageLoader ?? HttpImageLoader(),
+        _imageFilter = imageFilter ?? const MonotoneGlassesImageFilter() {
     _layout = layout;
     _subscription = _glasses.inputEvents.listen(_handle);
   }
@@ -39,16 +42,18 @@ class HudController {
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
+  final GlassesImageFilter _imageFilter;
+  final Map<String, Uint8List> _filteredImages = <String, Uint8List>{};
   HudLayoutConfig _layout = const HudLayoutConfig();
   StreamSubscription<GlassesInputEvent>? _subscription;
 
-  List<AutumnCase> _cases = const <AutumnCase>[];
-  int _caseIndex = 0;
+  List<SavedTask> _tasks = const <SavedTask>[];
+  int _taskIndex = 0;
   List<AutumnRow> _rows = const <AutumnRow>[];
   int _rowIndex = 0;
   List<HudEntryPage> _pages = const <HudEntryPage>[];
   int _pageIndex = 0;
-  HudScreen _screen = HudScreen.cases;
+  HudScreen _screen = HudScreen.tasks;
   String? _outputKind;
   _EntryMode _entryMode = _EntryMode.generic;
   String? _entryImageUrl;
@@ -57,8 +62,8 @@ class HudController {
 
   HudScreen get screen => _screen;
   bool get isOpen => _open;
-  List<AutumnCase> get cases => _cases;
-  int get caseIndex => _caseIndex;
+  List<SavedTask> get tasks => _tasks;
+  int get taskIndex => _taskIndex;
   List<AutumnRow> get rows => _rows;
   int get rowIndex => _rowIndex;
   int get pageIndex => _pageIndex;
@@ -83,37 +88,37 @@ class HudController {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     if (_busy || !_open) return;
-    if (_screen == HudScreen.cases) {
-      await _push(_caseContainers(), rebuild: true);
+    if (_screen == HudScreen.tasks) {
+      await _push(_taskContainers(), rebuild: true);
     } else if (_screen == HudScreen.results) {
       await _push(_resultContainers(), rebuild: true);
     }
   }
 
-  Future<void> openCases(
-    List<AutumnCase> cases, {
-    String? activeCaseId,
+  Future<void> openTasks(
+    List<SavedTask> tasks, {
+    String? activeTaskId,
   }) async {
-    _cases = List<AutumnCase>.from(cases);
-    _caseIndex = _caseIndexFor(activeCaseId);
+    _tasks = List<SavedTask>.from(tasks);
+    _taskIndex = _taskIndexFor(activeTaskId);
     _rows = const <AutumnRow>[];
     _outputKind = null;
     _rowIndex = 0;
     _resetEntry();
-    _screen = HudScreen.cases;
+    _screen = HudScreen.tasks;
 
-    await _push(_caseContainers(), rebuild: _open);
+    await _push(_taskContainers(), rebuild: _open);
     _open = true;
   }
 
-  Future<void> showCaseResults(
-    List<AutumnCase> cases, {
-    required String caseId,
+  Future<void> showTaskResults(
+    List<SavedTask> tasks, {
+    required String taskId,
     int rowIndex = 0,
   }) async {
-    _cases = List<AutumnCase>.from(cases);
-    _caseIndex = _caseIndexFor(caseId);
-    final item = _cases[_caseIndex];
+    _tasks = List<SavedTask>.from(tasks);
+    _taskIndex = _taskIndexFor(taskId);
+    final item = _tasks[_taskIndex];
     _rows = item.rows;
     _outputKind = item.outputKind;
     _rowIndex = _rows.isEmpty ? 0 : rowIndex.clamp(0, _rows.length - 1);
@@ -130,8 +135,8 @@ class HudController {
     int index = 0,
     String? kind,
   }) async {
-    _cases = const <AutumnCase>[];
-    _caseIndex = 0;
+    _tasks = const <SavedTask>[];
+    _taskIndex = 0;
     if (rows != null) _rows = rows;
     _outputKind = kind;
     _rowIndex = _rows.isEmpty ? 0 : index.clamp(0, _rows.length - 1);
@@ -147,8 +152,8 @@ class HudController {
     int index = 0,
     String? kind,
   }) async {
-    _cases = const <AutumnCase>[];
-    _caseIndex = 0;
+    _tasks = const <SavedTask>[];
+    _taskIndex = 0;
     _rows = rows;
     _outputKind = kind;
     _rowIndex = rows.isEmpty ? 0 : index.clamp(0, rows.length - 1);
@@ -184,13 +189,13 @@ class HudController {
     final isDown = event.kind == GlassesEventKind.text && event.type == 2;
 
     switch (_screen) {
-      case HudScreen.cases:
+      case HudScreen.tasks:
         if (isUp) {
-          _moveCase(-1);
+          _moveTask(-1);
         } else if (isDown) {
-          _moveCase(1);
+          _moveTask(1);
         } else if (isClick) {
-          _openCaseResults();
+          _openTaskResults();
         } else if (isDouble) {
           unawaited(close());
         }
@@ -203,8 +208,8 @@ class HudController {
         } else if (isClick) {
           unawaited(_openEntry());
         } else if (isDouble) {
-          if (_cases.isNotEmpty) {
-            _backToCases();
+          if (_tasks.isNotEmpty) {
+            _backToTasks();
           } else {
             unawaited(close());
           }
@@ -222,23 +227,23 @@ class HudController {
     }
   }
 
-  int _caseIndexFor(String? caseId) {
-    if (_cases.isEmpty) return 0;
-    if (caseId != null) {
-      final index = _cases.indexWhere((item) => item.id == caseId);
+  int _taskIndexFor(String? taskId) {
+    if (_tasks.isEmpty) return 0;
+    if (taskId != null) {
+      final index = _tasks.indexWhere((item) => item.id == taskId);
       if (index >= 0) return index;
     }
     return 0;
   }
 
-  void _moveCase(int delta) {
-    if (_cases.length < 2) return;
-    _caseIndex = (_caseIndex + delta) % _cases.length;
-    if (_caseIndex < 0) _caseIndex += _cases.length;
-    unawaited(_updateCaseSelection());
+  void _moveTask(int delta) {
+    if (_tasks.length < 2) return;
+    _taskIndex = (_taskIndex + delta) % _tasks.length;
+    if (_taskIndex < 0) _taskIndex += _tasks.length;
+    unawaited(_updateTaskSelection());
   }
 
-  Future<void> _updateCaseSelection() async {
+  Future<void> _updateTaskSelection() async {
     if (_busy) return;
     _busy = true;
     try {
@@ -246,12 +251,12 @@ class HudController {
         _glasses.updateText(
           containerId: _navId,
           containerName: 'nav',
-          content: _caseNavText(),
+          content: _taskNavText(),
         ),
         _glasses.updateText(
           containerId: _previewId,
           containerName: 'preview',
-          content: _casePreviewText(),
+          content: _taskPreviewText(),
         ),
       ]);
     } finally {
@@ -259,9 +264,9 @@ class HudController {
     }
   }
 
-  void _openCaseResults() {
-    if (_cases.isEmpty || _busy) return;
-    final item = _cases[_caseIndex.clamp(0, _cases.length - 1)];
+  void _openTaskResults() {
+    if (_tasks.isEmpty || _busy) return;
+    final item = _tasks[_taskIndex.clamp(0, _tasks.length - 1)];
     _rows = item.rows;
     _outputKind = item.outputKind;
     _rowIndex = 0;
@@ -270,13 +275,13 @@ class HudController {
     unawaited(_push(_resultContainers(), rebuild: true));
   }
 
-  void _backToCases() {
+  void _backToTasks() {
     _rows = const <AutumnRow>[];
     _outputKind = null;
     _rowIndex = 0;
     _resetEntry();
-    _screen = HudScreen.cases;
-    unawaited(_push(_caseContainers(), rebuild: true));
+    _screen = HudScreen.tasks;
+    unawaited(_push(_taskContainers(), rebuild: true));
   }
 
   void _moveRow(int delta) {
@@ -444,9 +449,22 @@ class HudController {
     final image = page.images.first;
     final url = image.url.trim();
     if (url.isEmpty) return null;
-    final bytes = await _imageLoader.load(url);
-    if (bytes == null || bytes.isEmpty) return null;
-    return _LoadedImage(url, bytes);
+    final kind = page.isCompany
+        ? GlassesImageKind.logo
+        : GlassesImageKind.face;
+    final cacheKey = '${kind.name}:$url';
+    final cached = _filteredImages[cacheKey];
+    if (cached != null) return _LoadedImage(url, cached);
+    final raw = await _imageLoader.load(url);
+    if (raw == null || raw.isEmpty) return null;
+    Uint8List processed;
+    try {
+      processed = await _imageFilter.process(raw, kind: kind);
+    } on Object {
+      processed = raw;
+    }
+    _filteredImages[cacheKey] = processed;
+    return _LoadedImage(url, processed);
   }
 
   _EntryMode _modeFor(HudEntryPage page, bool hasImage) {
@@ -622,31 +640,31 @@ class HudController {
     }
   }
 
-  String _caseNavText() {
-    if (_cases.isEmpty) return '(no cases)';
+  String _taskNavText() {
+    if (_tasks.isEmpty) return '(no tasks)';
     return windowedNav(
-      _cases.map((item) => item.title).toList(),
-      _caseIndex,
+      _tasks.map((item) => item.title).toList(),
+      _taskIndex,
       maxChars: _layout.navMaxChars,
     );
   }
 
-  String _casePreviewText() {
-    if (_cases.isEmpty) {
-      return 'No cases yet.\n\nCreate a case on the phone, then open the HUD.';
+  String _taskPreviewText() {
+    if (_tasks.isEmpty) {
+      return 'No tasks yet.\n\nCreate a task on the phone, then open the HUD.';
     }
-    final index = _caseIndex.clamp(0, _cases.length - 1);
-    return casePreview(
-      _cases[index],
+    final index = _taskIndex.clamp(0, _tasks.length - 1);
+    return taskPreview(
+      _tasks[index],
       index,
-      _cases.length,
+      _tasks.length,
       maxChars: _layout.previewMaxChars,
     );
   }
 
-  List<HudTextContainer> _caseContainers() => <HudTextContainer>[
-        _navContainer(_caseNavText()),
-        _previewContainer(_casePreviewText()),
+  List<HudTextContainer> _taskContainers() => <HudTextContainer>[
+        _navContainer(_taskNavText()),
+        _previewContainer(_taskPreviewText()),
       ];
 
   String _navText() {

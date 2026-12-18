@@ -4,7 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../models/autumn_case.dart';
+import '../models/saved_task.dart';
 import '../services/autumn/autumn_attachments.dart';
 import '../services/autumn/autumn_model_tiers.dart';
 import '../services/autumn/autumn_models.dart';
@@ -18,16 +18,16 @@ import '../widgets/profile_headshot.dart';
 
 const int _collapseAllThreshold = 4;
 
-class CaseView extends StatefulWidget {
+class TaskView extends StatefulWidget {
   final AppState state;
 
-  const CaseView({super.key, required this.state});
+  const TaskView({super.key, required this.state});
 
   @override
-  State<CaseView> createState() => _CaseViewState();
+  State<TaskView> createState() => _TaskViewState();
 }
 
-class _CaseViewState extends State<CaseView> {
+class _TaskViewState extends State<TaskView> {
   final TextEditingController _draft = TextEditingController();
   final FocusNode _draftFocus = FocusNode();
   final List<AutumnPendingFile> _attachments = <AutumnPendingFile>[];
@@ -148,7 +148,7 @@ class _CaseViewState extends State<CaseView> {
     });
   }
 
-  Future<void> _rename(BuildContext context, AutumnCase item) async {
+  Future<void> _rename(BuildContext context, SavedTask item) async {
     final controller = TextEditingController(text: item.title);
     final result = await showDialog<String>(
       context: context,
@@ -167,12 +167,12 @@ class _CaseViewState extends State<CaseView> {
               spacing: 12,
               children: [
                 Text(
-                  'Rename case',
+                  'Rename task',
                   style: autumnText(p, size: 17, letterSpacing: -0.17),
                 ),
                 AutumnTextField(
                   controller: controller,
-                  hint: 'Case name',
+                  hint: 'Task name',
                   onSubmit: (value) => Navigator.of(dialogContext).pop(value),
                 ),
                 Row(
@@ -210,13 +210,13 @@ class _CaseViewState extends State<CaseView> {
         controller.dispose,
       ),
     );
-    if (result != null) widget.state.renameCase(result);
+    if (result != null) widget.state.renameTask(result);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    final item = state.activeCase;
+    final item = state.activeTask;
     if (item == null) return const SizedBox.shrink();
     final p = AutumnPalette.of(context);
 
@@ -233,9 +233,9 @@ class _CaseViewState extends State<CaseView> {
             children: [
               AutumnIconButton(
                 iconPath: AutumnIcons.chevronLeft,
-                label: 'Cases',
+                label: 'Tasks',
                 iconSize: 18,
-                onTap: state.closeCase,
+                onTap: state.closeTask,
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -248,7 +248,7 @@ class _CaseViewState extends State<CaseView> {
               ),
               AutumnIconButton(
                 iconPath: AutumnIcons.edit,
-                label: 'Rename case',
+                label: 'Rename task',
                 size: 32,
                 iconSize: 18,
                 color: p.textDim,
@@ -304,7 +304,7 @@ class _CaseViewState extends State<CaseView> {
   Widget _buildBody(
     BuildContext context,
     AppState state,
-    AutumnCase item,
+    SavedTask item,
     AutumnPalette p,
   ) {
     final rows = item.rows;
@@ -351,7 +351,7 @@ class _CaseViewState extends State<CaseView> {
           child: AutumnEmptyState(
             iconPath: AutumnIcons.search,
             title: 'No entries yet',
-            description: 'Ask a question below to start this case.',
+            description: 'Ask a question below to start this task.',
           ),
         ),
       );
@@ -395,7 +395,7 @@ class _CaseViewState extends State<CaseView> {
     final canSend = !state.busy && _draft.text.trim().isNotEmpty;
     final canAttach = !state.busy && !_pickingFiles;
     final editing = _composerExpanded;
-    final rowCount = state.activeCase?.rows.length ?? 0;
+    final rowCount = state.activeTask?.rows.length ?? 0;
     final showCollapseAll = rowCount > _collapseAllThreshold;
     final showGlassesButton =
         state.bridge != GlassesConnectionState.connected;
@@ -472,13 +472,16 @@ class _CaseViewState extends State<CaseView> {
                       ? CrossAxisAlignment.start
                       : CrossAxisAlignment.center,
                   children: [
-                    AutumnIconButton(
-                      iconPath: AutumnIcons.plus,
-                      label: 'Attach file (.csv, .txt, .md, .markdown)',
-                      size: 36,
-                      iconSize: 18,
-                      color: canAttach ? p.text : p.textMuted,
-                      onTap: canAttach ? _pickFiles : null,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: AutumnIconButton(
+                        iconPath: AutumnIcons.plus,
+                        label: 'Attach file (.csv, .txt, .md, .markdown)',
+                        size: 36,
+                        iconSize: 18,
+                        color: canAttach ? p.text : p.textMuted,
+                        onTap: canAttach ? _pickFiles : null,
+                      ),
                     ),
                     Expanded(
                       child: ConstrainedBox(
@@ -487,7 +490,7 @@ class _CaseViewState extends State<CaseView> {
                           maxHeight: 142,
                         ),
                         child: TextField(
-                          key: const ValueKey<String>('case-composer-input'),
+                          key: const ValueKey<String>('task-composer-input'),
                           controller: _draft,
                           focusNode: _draftFocus,
                           minLines: 1,
@@ -875,112 +878,148 @@ class _ProfileEntryHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final subtitle = _profileSubtitle(profile);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, expanded ? 12 : 8, 12, expanded ? 12 : 8),
-      child: Row(
-        crossAxisAlignment:
-            expanded ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-        children: [
-          ProfileHeadshot(
-            imageUrl: profile.imageUrl,
-            initials: profile.initials,
-            size: expanded ? 64 : 32,
-            radius: 6,
-          ),
-          SizedBox(width: expanded ? 12 : 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  profile.name,
-                  maxLines: expanded ? 2 : 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: autumnText(
-                    p,
-                    size: expanded ? 20 : 15,
-                    letterSpacing: expanded ? -0.6 : -0.15,
+    final location = profile.location;
+    Widget actions() => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (expanded) ...[
+              AutumnIconButton(
+                iconPath: AutumnIcons.glasses,
+                label: 'Show on glasses',
+                size: 32,
+                iconSize: 17,
+                color: p.textDim,
+                onTap: onShowOnGlasses,
+              ),
+              const SizedBox(width: 4),
+            ],
+            Padding(
+              padding: EdgeInsets.only(top: expanded ? 4 : 0),
+              child: AutumnIcon(
+                expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+                size: 16,
+                color: p.textDim,
+              ),
+            ),
+          ],
+        );
+
+    if (!expanded) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ProfileHeadshot(
+              imageUrl: profile.imageUrl,
+              initials: profile.initials,
+              size: 32,
+              radius: 6,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: autumnText(p, size: 15, letterSpacing: -0.15),
                   ),
-                ),
-                if (expanded) ...[
-                  if (profile.headline != null) ...[
-                    const SizedBox(height: 3),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 1),
                     Text(
-                      profile.headline!,
-                      maxLines: 3,
+                      subtitle,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: autumnText(
                         p,
                         size: 13,
                         letterSpacing: -0.13,
                         color: p.textDim,
-                        height: 1.3,
                       ),
                     ),
                   ],
-                  if (profile.location != null) ...[
-                    const SizedBox(height: 10),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'LOCATION: ',
-                            style: autumnText(
-                              p,
-                              size: 11,
-                              letterSpacing: -0.11,
-                              color: p.textDim,
-                            ),
-                          ),
-                          TextSpan(
-                            text: profile.location!,
-                            style: autumnText(
-                              p,
-                              size: 13,
-                              letterSpacing: -0.13,
-                            ),
-                          ),
-                        ],
-                      ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            actions(),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProfileHeadshot(
+                imageUrl: profile.imageUrl,
+                initials: profile.initials,
+                size: 64,
+                radius: 6,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: autumnText(p, size: 20, letterSpacing: -0.6),
                     ),
+                    if (profile.headline != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        profile.headline!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                          color: p.textDim,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ],
-                ] else if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 4),
+              actions(),
+            ],
+          ),
+          if (location != null) ...[
+            const SizedBox(height: 8),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'LOCATION: ',
                     style: autumnText(
                       p,
-                      size: 13,
-                      letterSpacing: -0.13,
+                      size: 11,
+                      letterSpacing: -0.11,
                       color: p.textDim,
                     ),
                   ),
+                  TextSpan(
+                    text: location,
+                    style: autumnText(p, size: 13, letterSpacing: -0.13),
+                  ),
                 ],
-              ],
-            ),
-          ),
-          if (expanded) ...[
-            const SizedBox(width: 4),
-            AutumnIconButton(
-              iconPath: AutumnIcons.glasses,
-              label: 'Show on glasses',
-              size: 32,
-              iconSize: 17,
-              color: p.textDim,
-              onTap: onShowOnGlasses,
+              ),
             ),
           ],
-          const SizedBox(width: 4),
-          Padding(
-            padding: EdgeInsets.only(top: expanded ? 4 : 0),
-            child: AutumnIcon(
-              expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
-              size: 16,
-              color: p.textDim,
-            ),
-          ),
         ],
       ),
     );

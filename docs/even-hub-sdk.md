@@ -74,7 +74,7 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
 page shape. The results split view uses three text containers (`nav` +
-`preview` + top-right `counter`; the cases split view has the same first two):
+`preview` + top-right `counter`; the tasks split view has the same first two):
 
 ```json
 {
