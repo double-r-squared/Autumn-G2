@@ -121,10 +121,21 @@ and shows both photo and fallback representations.
 - Live task sync: when **Use canned response** is off and a key is saved, the
   Tasks root loads account tasks from `GET /task` (with a Live account
   Refresh action and error/retry state), shows cached row counts, and lazily
-  fetches `GET /task/{id}/output` when a task is opened. Live runs adopt the
-  server task ID and follow-up prompts pass `task_id`; the canned/live choice
-  persists under `autumn:use-fixture`. In live mode, server tasks are the
-  canonical list (with an unsynced active New task preserved until sent).
+  fetches `GET /task/{id}` + `GET /task/{id}/output` when a task is opened.
+  Opening a live task populates the chat with the ask(s) from `spec.brief` +
+  `queued_messages`, the latest `message`/`answer` response, and saved
+  tool-call/credit/elapsed visibility (tool count + tool names from events).
+  Live runs adopt the server task ID and follow-up prompts pass `task_id`; the
+  canned/live choice persists under `autumn:use-fixture`. In live mode, server
+  tasks are the canonical list (with an unsynced active New task preserved
+  until sent).
+- Additive schema scaffold: no per-schema hardcoding is required for new
+  outputs. The optional `output.schema` + `schema_order` metadata parsed from
+  `/task/{id}/output` orders explicit fields and picks the primary name; the
+  generic `AutumnEntryScaffold` only assumes basic roles (title, optional
+  image, optional summary) for high-level cards/rows and renders every other
+  field explicitly. Existing person/company templates layer on top when
+  matched; arbitrary research schemas work through the generic scaffold.
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
   Attachments use `POST /tasks/draft` → `POST /upload` → `POST /task`

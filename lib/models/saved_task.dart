@@ -1,4 +1,5 @@
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/autumn_schema.dart';
 
 class SavedTask {
   String id;
@@ -11,7 +12,12 @@ class SavedTask {
   String? error;
   String? lastMessage;
   String? answer;
+  int? toolCalls;
+  List<String> toolNames;
+  int? creditsUsed;
+  int? elapsedSeconds;
   int? remoteRowCount;
+  AutumnSchema? schema;
   final DateTime createdAt;
   DateTime updatedAt;
 
@@ -26,11 +32,17 @@ class SavedTask {
     this.error,
     this.lastMessage,
     this.answer,
+    this.toolCalls,
+    List<String>? toolNames,
+    this.creditsUsed,
+    this.elapsedSeconds,
     this.remoteRowCount,
+    this.schema,
     required this.createdAt,
     DateTime? updatedAt,
   })  : prompts = prompts ?? <String>[],
         rows = rows ?? <AutumnRow>[],
+        toolNames = toolNames ?? <String>[],
         updatedAt = updatedAt ?? createdAt;
 
   int get resultCount => rows.isNotEmpty ? rows.length : (remoteRowCount ?? 0);
@@ -47,6 +59,11 @@ class SavedTask {
     final prompts = rawPrompts is List
         ? rawPrompts.map((value) => value.toString()).toList()
         : <String>[];
+    final rawToolNames = json['tool_names'];
+    final toolNames = rawToolNames is List
+        ? rawToolNames.map((value) => value.toString()).toList()
+        : <String>[];
+    final storedSchema = AutumnSchema.fromStored(json['output_schema']);
     final created = DateTime.tryParse(json['created_at']?.toString() ?? '') ??
         DateTime.now();
     final updated = DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
@@ -62,7 +79,12 @@ class SavedTask {
       error: json['error']?.toString(),
       lastMessage: json['last_message']?.toString(),
       answer: json['answer']?.toString(),
+      toolCalls: (json['tool_calls'] as num?)?.toInt(),
+      toolNames: toolNames,
+      creditsUsed: (json['credits_used'] as num?)?.toInt(),
+      elapsedSeconds: (json['elapsed_seconds'] as num?)?.toInt(),
       remoteRowCount: (json['remote_row_count'] as num?)?.toInt(),
+      schema: storedSchema.isEmpty ? null : storedSchema,
       createdAt: created,
       updatedAt: updated,
     );
@@ -80,7 +102,12 @@ class SavedTask {
       'error': error,
       'last_message': lastMessage,
       'answer': answer,
+      'tool_calls': toolCalls,
+      'tool_names': toolNames,
+      'credits_used': creditsUsed,
+      'elapsed_seconds': elapsedSeconds,
       'remote_row_count': remoteRowCount,
+      'output_schema': schema?.toJson(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

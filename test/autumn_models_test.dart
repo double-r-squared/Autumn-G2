@@ -103,5 +103,30 @@ void main() {
     expect(summary.rowCount, 16);
     expect(summary.createdAt, isNotNull);
     expect(summary.updatedAt, isNotNull);
+
+    final detailed = AutumnTask.fromJson(<String, dynamic>{
+      'task_id': 'srv1',
+      'state': 'completed',
+      'done': true,
+      'spec': <String, dynamic>{'brief': 'Find Maryland graph theorists'},
+      'queued_messages': <Map<String, dynamic>>[
+        <String, dynamic>{'text': 'Make it 50', 'state': 'sent'},
+        <String, dynamic>{'text': 'Dropped ask', 'state': 'dropped'},
+      ],
+      'events': <Map<String, dynamic>>[
+        <String, dynamic>{'type': 'tool_result', 'tool': 'search'},
+        <String, dynamic>{'type': 'execute_tool_called', 'tool': 'enrich'},
+      ],
+      'credits_used': 303,
+      'elapsed_s': 488,
+    });
+    expect(detailed.prompts, <String>[
+      'Find Maryland graph theorists',
+      'Make it 50',
+    ]);
+    expect(detailed.toolCalls, 2);
+    expect(detailed.toolNames, <String>['search', 'enrich']);
+    expect(detailed.creditsUsed, 303);
+    expect(detailed.elapsedSeconds, 488);
   });
 }

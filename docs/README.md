@@ -113,12 +113,16 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    Task has its own back/rename header and Settings has its own back header.
    The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
 7. **Autumn task flow** — `GET /task?limit=50` → tasks list (live mode) with
-   lazy `GET /task/{id}/output?limit=100`; new runs use `POST /task` → poll
-   `GET /task/{id}?wait=50` → `GET /task/{id}/output?limit=100`. Rows are
-   parsed into dynamic fields with `_sources` URLs and `output.kind`
-   (`research` / `person` / `company`). Live browser calls need the local dev
-   proxy (`npm run proxy` + `npm run dev:live`) or an allowed CORS origin; see
-   [autumn.md](autumn.md).
+   lazy `GET /task/{id}?wait=0` + `GET /task/{id}/output?limit=100` (prompts,
+   response, tool/credit meta, rows, optional schema); new runs use
+   `POST /task` → poll `GET /task/{id}?wait=50` →
+   `GET /task/{id}/output?limit=100`. Rows are parsed into dynamic fields with
+   `_sources` URLs and `output.kind` (`research` / `person` / `company`);
+   optional `output.schema` + `schema_order` feeds the additive
+   `AutumnEntryScaffold` (title/image/summary + explicit ordered fields) so
+   unknown research schemas need no hardcoded model. Live browser calls need
+   the local dev proxy (`npm run proxy` + `npm run dev:live`) or an allowed
+   CORS origin; see [autumn.md](autumn.md).
 8. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
    headshot + name/headline header, full-width `LOCATION:` line below the
    headshot, about prose, experience/education/notes sections, clickable links

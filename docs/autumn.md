@@ -43,7 +43,12 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
    account-scoped and canonical on the server; the app caches loaded rows and
    a `remote_row_count` hint locally. `Refresh`, key changes, switching to
    live mode, returning to Tasks, and closing a task refresh the list.
-   Opening a task with no cached rows calls `GET /task/{task_id}/output`.
+   Opening a task with no cached details calls `GET /task/{task_id}?wait=0`
+   (loads `spec.brief`, `queued_messages`, `message`/`answer`, `toolCalls`/
+   `toolNames` from tool events, `credits_used`, `elapsed_s`) and
+   `GET /task/{task_id}/output` (rows, `output.kind`, and optional
+   `output.schema`/`schema_order`). The chat then shows each ask bubble, the
+   latest assistant response, and a compact tool/credit/duration meta line.
 2. `POST /task` with body
    `{"prompt": "...", "clarify": false, "version": "ranger"}`.
    `version` is `ranger`, `scout`, or `magpie`. With attachments the body also
@@ -151,10 +156,13 @@ elsewhere):
 
 - Each `SavedTask` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
   user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
-  list values), `outputKind`, `error`, `lastMessage`, `answer`,
-  `remoteRowCount` (server row-count hint for unopened live tasks), and
-  timestamps. `resultCount` prefers loaded `rows.length` and falls back to
-  `remoteRowCount`.
+  list values), `outputKind`, `schema` (optional parsed `AutumnSchema`),
+  `error`, `lastMessage`, `answer`, `toolCalls`, `toolNames`, `creditsUsed`,
+  `elapsedSeconds`, `remoteRowCount` (server row-count hint for unopened live
+  tasks), and timestamps. `resultCount` prefers loaded `rows.length` and falls
+  back to `remoteRowCount`. The chat renders every saved prompt bubble, the
+  assistant response bubble, and a compact tool/credit/duration meta line
+  (plus tool names) when present.
 - In live mode, `GET /task` replaces the visible task list with server tasks
   (reconciling existing local rows/messages by server ID); an active unsynced
   local draft is preserved at the top until sent. Live `run()` adopts the
@@ -202,6 +210,31 @@ elsewhere):
   glasses root task list then shows both tasks, mirroring an account loaded
   from a live API key; each seeded task also carries the fixture `task.message`
   so the phone activity card shows AI response text.
+
+## Additive schema scaffold
+
+New output schemas do not need hardcoded classes. `AutumnSchema`
+(`lib/services/autumn/autumn_schema.dart`) parses optional `output.schema`
+field metadata (type/description/priority) and `output.schema_order` from the
+API, and `AutumnEntryScaffold`
+(`lib/services/autumn/entry_scaffold.dart`) turns any row into a minimal
+presentation:
+
+- **Title**: schema field with `type == "name"` (priority first), else common
+  title/name keys, else the first non-empty field.
+- **Image** (optional): a field with an image-like type or common
+  image/logo/photo/headshot key.
+- **Summary** (optional): `description`, `summary`, `about`, `bio`,
+  `headline`, `subtitle`, `tagline`, `role`, or `product`.
+- **Explicit fields**: every remaining non-empty field in schema order (schema
+  keys first, then unmapped row keys), with its label, value, source URL, and
+  optional schema description preserved for explicit display.
+
+Higher-level UI (header thumbnails, result rows, previews) only consumes the
+title/image/summary roles; the detail views show the explicit fields. Existing
+`AutumnProfileSchema` and `AutumnCompanySchema` remain optional templates on
+top of this scaffold for richer person/company presentation; the company
+fallback still works for arbitrary unknown research rows.
 
 ## Output rows
 

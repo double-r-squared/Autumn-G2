@@ -162,6 +162,11 @@ never drops an image. The phone continues to display the original images.
   then shows just the first four result names (`· Modal Labs`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
+- When a row carries `AutumnSchema` metadata (`output.schema` /
+  `schema_order`), explicit fields are ordered by that schema and the primary
+  name field is preferred for titles; this is additive for arbitrary research
+  schemas (no per-schema UI code). Known person/company templates still layer
+  their richer layouts on top.
 - Results preview shows `Title` (truncated to fit left of the top-right
   counter) plus the first non-title fields for text-only rows, truncated to
   330 characters. Image rows split into a two-line header beside the image
@@ -252,12 +257,14 @@ approximates nutshell's FK Grotesk.
     its back arrow collapses the list back into the stub card on the chat
     layer.
   - **Task visibility / AI responses** (phone only): in the outer chat layer
-    below the Results stub, the latest prompt appears as a right-aligned user
+    below the Results stub, each saved prompt appears as a right-aligned user
     bubble. While running, a `TaskActivityCard` shows live status (animated `.`
     `..` `...` dots, progress rows/target, optional tool-call count and
     credits, latest `message`); when idle, the saved assistant `answer` or
-    latest `message` renders as a left-aligned assistant bubble. This mirrors
-    nutshell-G2's busy-dot signifier; the HUD stays focused on entries/results.
+    latest `message` renders as a left-aligned assistant bubble with optional
+    meta lines for tool calls / credits / elapsed time and tool names (live
+    tasks populate these from `GET /task/{id}`). This mirrors nutshell-G2's
+    busy-dot signifier; the HUD stays focused on entries/results.
   - **Chat composer** floats over the scrolling chat content (Stack overlay)
     with no opaque footer bar or top border; chat messages remain visible
     behind the transparent surround and can scroll underneath. In standby it is one

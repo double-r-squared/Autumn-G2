@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'autumn_schema.dart';
+
 String initialsForName(String name) {
   final parts = name
       .trim()
@@ -124,6 +126,9 @@ class AutumnTask {
   final int? queuePosition;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final List<String> prompts;
+  final List<String> toolNames;
+  final int? elapsedSeconds;
 
   const AutumnTask({
     required this.id,
@@ -141,6 +146,9 @@ class AutumnTask {
     this.queuePosition,
     this.createdAt,
     this.updatedAt,
+    this.prompts = const <String>[],
+    this.toolNames = const <String>[],
+    this.elapsedSeconds,
   });
 
   factory AutumnTask.fromJson(Map<String, dynamic> json) {
@@ -152,6 +160,7 @@ class AutumnTask {
       return null;
     }
 
+    final toolNames = <String>[];
     int? toolCount() {
       for (final key in const <String>[
         'tool_calls',
@@ -174,11 +183,33 @@ class AutumnTask {
               (event['type'] ?? event['kind'] ?? event['event'] ?? '')
                   .toString()
                   .toLowerCase();
-          if (type.contains('tool')) count++;
+          if (!type.contains('tool')) continue;
+          count++;
+          final tool = event['tool']?.toString().trim();
+          if (tool != null && tool.isNotEmpty && !toolNames.contains(tool)) {
+            toolNames.add(tool);
+          }
         }
         return count;
       }
       return null;
+    }
+
+    final parsedPrompts = <String>[];
+    final spec = json['spec'];
+    if (spec is Map) {
+      final brief = spec['brief']?.toString().trim();
+      if (brief != null && brief.isNotEmpty) parsedPrompts.add(brief);
+    }
+    final queued = json['queued_messages'];
+    if (queued is List) {
+      for (final item in queued) {
+        if (item is! Map) continue;
+        final state = item['state']?.toString().toLowerCase();
+        if (state == 'dropped') continue;
+        final text = item['text']?.toString().trim();
+        if (text != null && text.isNotEmpty) parsedPrompts.add(text);
+      }
     }
 
     final progressRows =
@@ -209,6 +240,9 @@ class AutumnTask {
       queuePosition: queuePosition,
       createdAt: parseDate(json['created_at']),
       updatedAt: parseDate(json['updated_at']),
+      prompts: parsedPrompts,
+      toolNames: toolNames,
+      elapsedSeconds: asInt(json['elapsed_s']),
     );
   }
 
@@ -257,8 +291,9 @@ class AutumnTask {
 class AutumnOutput {
   final List<AutumnRow> rows;
   final String? kind;
+  final AutumnSchema? schema;
 
-  const AutumnOutput(this.rows, {this.kind});
+  const AutumnOutput(this.rows, {this.kind, this.schema});
 }
 
 class AutumnUpload {

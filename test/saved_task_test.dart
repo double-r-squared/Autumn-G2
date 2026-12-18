@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/models/saved_task.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
+import 'package:autumn_g2/services/autumn/autumn_schema.dart';
 
 void main() {
   test('task round-trips rows, lists, prompts and title flags', () {
@@ -24,7 +25,17 @@ void main() {
       outputKind: 'person',
       lastMessage: 'Found 3 profiles',
       answer: 'Full answer text',
+      toolCalls: 3,
+      toolNames: const <String>['search', 'enrich'],
+      creditsUsed: 7,
+      elapsedSeconds: 12,
       remoteRowCount: 12,
+      schema: AutumnSchema.fromJson(
+        <String, dynamic>{
+          'name': <String, dynamic>{'type': 'name'},
+        },
+        <String>['name'],
+      ),
       createdAt: DateTime.utc(2026, 12, 17),
       updatedAt: DateTime.utc(2026, 12, 18),
     );
@@ -42,7 +53,12 @@ void main() {
     expect(decoded.outputKind, 'person');
     expect(decoded.lastMessage, 'Found 3 profiles');
     expect(decoded.answer, 'Full answer text');
+    expect(decoded.toolCalls, 3);
+    expect(decoded.toolNames, <String>['search', 'enrich']);
+    expect(decoded.creditsUsed, 7);
+    expect(decoded.elapsedSeconds, 12);
     expect(decoded.remoteRowCount, 12);
+    expect(decoded.schema?.fields['name']?.type, 'name');
     expect(decoded.resultCount, 1);
     expect(decoded.createdAt, DateTime.utc(2026, 12, 17));
     expect(decoded.updatedAt, DateTime.utc(2026, 12, 18));

@@ -5,9 +5,11 @@ import 'package:http/http.dart' as http;
 
 import 'autumn_endpoint.dart';
 import 'autumn_models.dart';
+import 'autumn_schema.dart';
 
 abstract class AutumnApi {
   Future<List<AutumnTask>> listTasks({int limit = 50});
+  Future<AutumnTask> getTask(String taskId);
   Future<AutumnTask> start(
     String prompt, {
     String version = 'ranger',
@@ -53,6 +55,15 @@ class HttpAutumnApi implements AutumnApi {
         .map((item) => AutumnTask.fromJson(item.cast<String, dynamic>()))
         .where((task) => task.id.isNotEmpty)
         .toList();
+  }
+
+  @override
+  Future<AutumnTask> getTask(String taskId) async {
+    final response = await _client.get(
+      Uri.parse(autumnApiUrl('/task/$taskId?wait=0')),
+      headers: _headers,
+    );
+    return AutumnTask.fromJson(_decode(response));
   }
 
   @override
@@ -155,8 +166,14 @@ class HttpAutumnApi implements AutumnApi {
     final rows = json['rows'];
     final output = json['output'];
     String? kind;
+    AutumnSchema? schema;
     if (output is Map) {
       kind = output['kind']?.toString();
+      final parsed = AutumnSchema.fromJson(
+        output['schema'],
+        output['schema_order'],
+      );
+      if (!parsed.isEmpty) schema = parsed;
     } else if (json['kind'] != null) {
       kind = json['kind'].toString();
     }
@@ -168,6 +185,7 @@ class HttpAutumnApi implements AutumnApi {
               .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
               .toList(),
       kind: kind,
+      schema: schema,
     );
   }
 
@@ -237,6 +255,9 @@ class FixtureAutumnApi implements AutumnApi {
       const <AutumnTask>[];
 
   @override
+  Future<AutumnTask> getTask(String taskId) => completedTask();
+
+  @override
   Future<AutumnTask> start(
     String prompt, {
     String version = 'ranger',
@@ -287,6 +308,14 @@ class FixtureAutumnApi implements AutumnApi {
     final output = fixture['output'];
     final rows = output is Map ? output['rows'] : null;
     final kind = output is Map ? output['kind']?.toString() : null;
+    AutumnSchema? schema;
+    if (output is Map) {
+      final parsed = AutumnSchema.fromJson(
+        output['schema'],
+        output['schema_order'],
+      );
+      if (!parsed.isEmpty) schema = parsed;
+    }
     return AutumnOutput(
       rows is! List
           ? const <AutumnRow>[]
@@ -295,6 +324,7 @@ class FixtureAutumnApi implements AutumnApi {
               .map((row) => AutumnRow.fromJson(row.cast<String, dynamic>()))
               .toList(),
       kind: kind,
+      schema: schema,
     );
   }
 

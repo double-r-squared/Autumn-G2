@@ -3,7 +3,9 @@ import 'dart:convert';
 import '../models/saved_task.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/autumn_schema.dart';
 import '../services/autumn/company_schema.dart';
+import '../services/autumn/entry_scaffold.dart';
 import '../services/autumn/profile_schema.dart';
 
 const int navWindow = 8;
@@ -108,6 +110,7 @@ HudPreview buildResultsPreview(
   int maxChars = HudLayoutConfig.defaultPreviewChars,
   int titleMaxChars = 36,
   String? kind,
+  AutumnSchema? schema,
 }) {
   final title = oneLine(row.title);
   final profile = AutumnProfileSchema.tryParse(row, outputKind: kind);
@@ -145,25 +148,33 @@ HudPreview buildResultsPreview(
     );
   }
 
-  final company = AutumnCompanySchema.parse(row, outputKind: kind);
-  final logoUrl = company.logoUrl?.trim();
+  final scaffold = AutumnEntryScaffold.fromRow(
+    row,
+    outputKind: kind,
+    schema: schema,
+  );
+  final displayTitle = oneLine(scaffold.title);
+  final company = AutumnCompanySchema.parse(
+    row,
+    outputKind: kind,
+    schema: schema,
+  );
+  final logoUrl = scaffold.imageUrl ?? company.logoUrl?.trim();
   if (logoUrl != null && logoUrl.isNotEmpty) {
     final header = <String>[
-      truncate(oneLine(company.name), titleMaxChars),
+      truncate(displayTitle, titleMaxChars),
       if (company.location != null)
         truncate(oneLine(company.location!), titleMaxChars),
     ].join('\n');
-    final body = row.columns
-        .where((entry) => entry.value.value.isNotEmpty)
-        .where((entry) => !AutumnCompanySchema.isLogoKey(entry.key))
-        .where((entry) => oneLine(entry.value.value) != title)
+    final body = scaffold.fields
+        .where((field) => oneLine(field.value) != displayTitle)
         .where(
-          (entry) =>
+          (field) =>
               company.location == null ||
-              oneLine(entry.value.value) != oneLine(company.location!),
+              oneLine(field.value) != oneLine(company.location!),
         )
         .take(4)
-        .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}')
+        .map((field) => '${oneLine(field.label)}: ${oneLine(field.value)}')
         .join('\n');
     return HudPreview(
       header: header,
@@ -173,14 +184,13 @@ HudPreview buildResultsPreview(
     );
   }
 
-  final lines = row.columns
-      .where((entry) => entry.value.value.isNotEmpty)
-      .where((entry) => oneLine(entry.value.value) != title)
+  final lines = scaffold.fields
+      .where((field) => oneLine(field.value) != displayTitle)
       .take(4)
-      .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}');
+      .map((field) => '${oneLine(field.label)}: ${oneLine(field.value)}');
   final body = lines.isEmpty
-      ? truncate(title, titleMaxChars)
-      : '${truncate(title, titleMaxChars)}\n\n${lines.join('\n')}';
+      ? truncate(displayTitle, titleMaxChars)
+      : '${truncate(displayTitle, titleMaxChars)}\n\n${lines.join('\n')}';
   return HudPreview(body: truncate(body, maxChars));
 }
 
@@ -191,6 +201,7 @@ String resultsPreview(
   int maxChars = HudLayoutConfig.defaultPreviewChars,
   int titleMaxChars = 36,
   String? kind,
+  AutumnSchema? schema,
 }) {
   return truncate(
     buildResultsPreview(
@@ -200,6 +211,7 @@ String resultsPreview(
       maxChars: maxChars,
       titleMaxChars: titleMaxChars,
       kind: kind,
+      schema: schema,
     ).combined,
     maxChars,
   );
@@ -215,7 +227,14 @@ String taskPreview(
   final title = truncate(oneLine(item.title), 44);
   final countLine = '$count ${count == 1 ? 'result' : 'results'}';
   final names = item.rows
-      .map((row) => truncate(oneLine(row.title), 38))
+      .map(
+        (row) => truncate(
+          oneLine(
+            AutumnEntryScaffold.fromRow(row, schema: item.schema).title,
+          ),
+          38,
+        ),
+      )
       .where((name) => name.isNotEmpty)
       .toList();
   final shown = names.take(4).map((name) => '· $name').toList();
@@ -299,15 +318,19 @@ HudEntryDocument entryDocumentForRow(
   AutumnRow row, {
   bool skipLogoFields = false,
   bool skipNameFields = false,
+  AutumnSchema? schema,
 }) {
   final blocks = <HudEntryBlock>[];
-  for (final entry in row.columns) {
-    if (skipLogoFields && AutumnCompanySchema.isLogoKey(entry.key)) continue;
-    if (skipNameFields && AutumnCompanySchema.isNameKey(entry.key)) continue;
-    final cell = entry.value;
+  final orderedKeys = schema?.orderedKeys(row.fields.keys) ??
+      row.fields.keys.toList();
+  for (final key in orderedKeys) {
+    final cell = row.fields[key];
+    if (cell == null) continue;
+    if (skipLogoFields && AutumnCompanySchema.isLogoKey(key)) continue;
+    if (skipNameFields && AutumnCompanySchema.isNameKey(key)) continue;
     final source = cell.sourceId == null ? null : row.sources[cell.sourceId];
     blocks.add(
-      HudEntryBlock(label: entry.key, value: cell.value, source: source),
+      HudEntryBlock(label: key, value: cell.value, source: source),
     );
   }
   return HudEntryDocument(
@@ -321,6 +344,7 @@ List<HudEntryPage> entryPages(
   required int index,
   required int total,
   String? kind,
+  AutumnSchema? schema,
   int maxBytes = entryPageMaxBytes,
 }) {
   final profile = AutumnProfileSchema.tryParse(row, outputKind: kind);
@@ -332,18 +356,23 @@ List<HudEntryPage> entryPages(
       maxBytes: maxBytes,
     );
   }
-  final company = AutumnCompanySchema.parse(row, outputKind: kind);
+  final company = AutumnCompanySchema.parse(
+    row,
+    outputKind: kind,
+    schema: schema,
+  );
   if (company.logoUrl != null) {
     return companyEntryPages(
       row,
       company,
       index: index,
       total: total,
+      schema: schema,
       maxBytes: maxBytes,
     );
   }
   return paginateEntryDocument(
-    entryDocumentForRow(row),
+    entryDocumentForRow(row, schema: schema),
     index: index,
     total: total,
     maxBytes: maxBytes,
@@ -355,6 +384,7 @@ List<HudEntryPage> companyEntryPages(
   AutumnCompany company, {
   required int index,
   required int total,
+  AutumnSchema? schema,
   int maxBytes = entryPageMaxBytes,
 }) {
   final name = truncate(oneLine(company.name), profileHeaderNameMaxChars);
@@ -372,6 +402,7 @@ List<HudEntryPage> companyEntryPages(
     row,
     skipLogoFields: true,
     skipNameFields: true,
+    schema: schema,
   );
   final segments = _entrySegments(document);
   final bodyPages = segments.isEmpty

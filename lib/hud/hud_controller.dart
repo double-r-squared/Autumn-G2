@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import '../models/saved_task.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/autumn_schema.dart';
 import '../services/glasses/glasses_service.dart';
 import '../services/images/glasses_image_filter.dart';
 import '../services/images/image_loader.dart';
@@ -58,6 +59,7 @@ class HudController {
   int _pageIndex = 0;
   HudScreen _screen = HudScreen.tasks;
   String? _outputKind;
+  AutumnSchema? _outputSchema;
   _EntryMode _entryMode = _EntryMode.generic;
   String? _entryImageUrl;
   bool _resultsHasImageLayout = false;
@@ -108,6 +110,7 @@ class HudController {
     _taskIndex = _taskIndexFor(activeTaskId);
     _rows = const <AutumnRow>[];
     _outputKind = null;
+    _outputSchema = null;
     _rowIndex = 0;
     _resetEntry();
     _screen = HudScreen.tasks;
@@ -126,6 +129,7 @@ class HudController {
     final item = _tasks[_taskIndex];
     _rows = item.rows;
     _outputKind = item.outputKind;
+    _outputSchema = item.schema;
     _rowIndex = _rows.isEmpty ? 0 : rowIndex.clamp(0, _rows.length - 1);
     _resetEntry();
     _screen = HudScreen.results;
@@ -139,11 +143,13 @@ class HudController {
     List<AutumnRow>? rows,
     int index = 0,
     String? kind,
+    AutumnSchema? schema,
   }) async {
     _tasks = const <SavedTask>[];
     _taskIndex = 0;
     if (rows != null) _rows = rows;
     _outputKind = kind;
+    _outputSchema = schema;
     _rowIndex = _rows.isEmpty ? 0 : index.clamp(0, _rows.length - 1);
     _resetEntry();
     _screen = HudScreen.results;
@@ -156,11 +162,13 @@ class HudController {
     List<AutumnRow> rows, {
     int index = 0,
     String? kind,
+    AutumnSchema? schema,
   }) async {
     _tasks = const <SavedTask>[];
     _taskIndex = 0;
     _rows = rows;
     _outputKind = kind;
+    _outputSchema = schema;
     _rowIndex = rows.isEmpty ? 0 : index.clamp(0, rows.length - 1);
     _resetEntry();
     _screen = HudScreen.results;
@@ -168,7 +176,7 @@ class HudController {
     if (_open) {
       await _pushResultPage(rebuild: true);
     } else {
-      await open();
+      await open(rows: rows, index: index, kind: kind, schema: schema);
     }
   }
 
@@ -274,6 +282,7 @@ class HudController {
     final item = _tasks[_taskIndex.clamp(0, _tasks.length - 1)];
     _rows = item.rows;
     _outputKind = item.outputKind;
+    _outputSchema = item.schema;
     _rowIndex = 0;
     _resetEntry();
     _screen = HudScreen.results;
@@ -283,6 +292,7 @@ class HudController {
   Future<void> _backToTasks() async {
     _rows = const <AutumnRow>[];
     _outputKind = null;
+    _outputSchema = null;
     _rowIndex = 0;
     _resetEntry();
     _screen = HudScreen.tasks;
@@ -357,6 +367,7 @@ class HudController {
       index: _rowIndex,
       total: _rows.length,
       kind: _outputKind,
+      schema: _outputSchema,
     );
     if (pages.isEmpty) return;
 
@@ -396,6 +407,7 @@ class HudController {
         index: nextRow,
         total: _rows.length,
         kind: _outputKind,
+        schema: _outputSchema,
       );
       if (pages.isEmpty) return;
       final nextPageIndex = delta > 0 ? 0 : pages.length - 1;
@@ -772,6 +784,7 @@ class HudController {
       maxChars: _layout.previewMaxChars,
       titleMaxChars: _previewTitleMaxChars,
       kind: _outputKind,
+      schema: _outputSchema,
     );
     if (preview.image == null) return preview;
     final header = preview.header

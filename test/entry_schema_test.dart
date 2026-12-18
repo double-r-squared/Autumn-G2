@@ -1,0 +1,86 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:autumn_g2/services/autumn/autumn_models.dart';
+import 'package:autumn_g2/services/autumn/autumn_schema.dart';
+import 'package:autumn_g2/services/autumn/company_schema.dart';
+import 'package:autumn_g2/services/autumn/entry_scaffold.dart';
+
+void main() {
+  test('schema metadata orders row fields and picks a name field', () {
+    final schema = AutumnSchema.fromJson(
+      <String, dynamic>{
+        'person_name': <String, dynamic>{
+          'type': 'name',
+          'priority': true,
+        },
+        'institution': <String, dynamic>{'type': 'str'},
+        'profile_url': <String, dynamic>{'type': 'url'},
+      },
+      <String>['person_name', 'institution', 'profile_url'],
+    );
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'profile_url': <String, dynamic>{'value': 'https://example.com/a'},
+      'rule_match': <String, dynamic>{'value': 'match'},
+      'institution': <String, dynamic>{'value': 'NIST'},
+      'person_name': <String, dynamic>{'value': 'Ada Lovelace'},
+    });
+
+    expect(schema.order, <String>['person_name', 'institution', 'profile_url']);
+    expect(schema.titleKey(row.fields.keys), 'person_name');
+    expect(
+      schema.orderedKeys(row.fields.keys),
+      <String>['person_name', 'institution', 'profile_url', 'rule_match'],
+    );
+
+    final scaffold = AutumnEntryScaffold.fromRow(row, schema: schema);
+    expect(scaffold.title, 'Ada Lovelace');
+    expect(scaffold.imageUrl, isNull);
+    expect(scaffold.fields.map((field) => field.key), <String>[
+      'institution',
+      'profile_url',
+      'rule_match',
+    ]);
+  });
+
+  test('scaffold exposes title, image, summary and explicit remaining fields', () {
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Acme AI'},
+      'logo': <String, dynamic>{'value': '/dev/logo.png'},
+      'summary': <String, dynamic>{'value': 'Inference infrastructure'},
+      'website': <String, dynamic>{'value': 'https://acme.ai'},
+    });
+
+    final scaffold = AutumnEntryScaffold.fromRow(row);
+    expect(scaffold.title, 'Acme AI');
+    expect(scaffold.imageUrl, '/dev/logo.png');
+    expect(scaffold.summary?.key, 'summary');
+    expect(scaffold.summary?.value, 'Inference infrastructure');
+    expect(scaffold.fields.map((field) => field.key), <String>[
+      'summary',
+      'website',
+    ]);
+  });
+
+  test('company fallback uses scaffold when no full schema is known', () {
+    final schema = AutumnSchema.fromJson(
+      <String, dynamic>{
+        'name': <String, dynamic>{'type': 'name'},
+        'institution': <String, dynamic>{'type': 'str'},
+      },
+      <String>['name', 'institution'],
+    );
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'rule_match': <String, dynamic>{'value': 'match'},
+      'institution': <String, dynamic>{'value': 'University of Maryland'},
+      'name': <String, dynamic>{'value': 'James Shook'},
+    });
+
+    final company = AutumnCompanySchema.parse(row, schema: schema);
+    expect(company.name, 'James Shook');
+    expect(company.logoUrl, isNull);
+    expect(
+      company.description,
+      'institution: University of Maryland  ·  rule_match: match',
+    );
+  });
+}

@@ -23,6 +23,14 @@ void main() {
             'id': 'people',
             'kind': 'person',
             'path': 'outputs/people.jsonl',
+            'schema': <String, dynamic>{
+              'name': <String, dynamic>{
+                'type': 'name',
+                'description': 'Person name',
+                'priority': true,
+              },
+            },
+            'schema_order': <String>['name'],
           },
         }),
         200,
@@ -40,6 +48,45 @@ void main() {
     expect(output.kind, 'person');
     expect(output.rows, hasLength(1));
     expect(output.rows.single.title, 'Claude Shannon');
+    expect(output.schema?.fields['name']?.type, 'name');
+    expect(output.schema?.fields['name']?.priority, isTrue);
+    expect(output.schema?.order, <String>['name']);
+    api.dispose();
+  });
+
+  test('HttpAutumnApi fetches a single task status without waiting', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(<String, dynamic>{
+          'task_id': 'srv1',
+          'name': 'Maryland Graph Theory Mathematicians',
+          'state': 'completed',
+          'done': true,
+          'message': 'Done',
+          'spec': <String, dynamic>{'brief': 'Find Maryland graph theorists'},
+          'credits_used': 303,
+          'events': <Map<String, dynamic>>[
+            <String, dynamic>{'type': 'tool_result', 'tool': 'search'},
+            <String, dynamic>{'type': 'tool_result', 'tool': 'enrich'},
+          ],
+        }),
+        200,
+      );
+    });
+    final api = HttpAutumnApi('test_key', client: client);
+    final task = await api.getTask('srv1');
+
+    expect(
+      captured.url.toString(),
+      'https://api.autumn.ai/task/srv1?wait=0',
+    );
+    expect(task.message, 'Done');
+    expect(task.prompts, <String>['Find Maryland graph theorists']);
+    expect(task.toolCalls, 2);
+    expect(task.toolNames, <String>['search', 'enrich']);
+    expect(task.creditsUsed, 303);
     api.dispose();
   });
 

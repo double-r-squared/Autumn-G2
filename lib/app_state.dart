@@ -513,10 +513,31 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     try {
-      final output = await _apiForMode().rows(item.id);
+      final api = _apiForMode();
+      final info = await api.getTask(item.id);
+      final output = await api.rows(item.id);
       if (_disposed) return;
+      final remoteTitle = info.name?.trim();
+      if (!item.titleCustomized &&
+          remoteTitle != null &&
+          remoteTitle.isNotEmpty) {
+        item.title = remoteTitle;
+      }
+      if (info.prompts.isNotEmpty) {
+        item.prompts = List<String>.from(info.prompts);
+        item.hasPrompted = true;
+      }
+      final message = info.message?.trim();
+      if (message != null && message.isNotEmpty) item.lastMessage = message;
+      final answer = info.answer?.trim();
+      if (answer != null && answer.isNotEmpty) item.answer = answer;
+      item.toolCalls = info.toolCalls;
+      item.toolNames = List<String>.from(info.toolNames);
+      item.creditsUsed = info.creditsUsed;
+      item.elapsedSeconds = info.elapsedSeconds;
       item.rows = output.rows;
       item.outputKind = output.kind ?? item.outputKind;
+      item.schema = output.schema ?? item.schema;
       item.remoteRowCount = output.rows.length;
       item.error = null;
       item.updatedAt = DateTime.now();
@@ -580,6 +601,11 @@ class AppState extends ChangeNotifier {
         outputKind: output.kind,
         lastMessage: info.message,
         answer: info.answer,
+        toolCalls: info.toolCalls,
+        toolNames: info.toolNames,
+        creditsUsed: info.creditsUsed,
+        elapsedSeconds: info.elapsedSeconds,
+        schema: output.schema,
         createdAt: now,
         updatedAt: now,
       );
@@ -690,6 +716,14 @@ class AppState extends ChangeNotifier {
         if (answer != null && answer.isNotEmpty) {
           target.answer = answer;
         }
+        if (update.toolCalls != null) target.toolCalls = update.toolCalls;
+        if (update.toolNames.isNotEmpty) {
+          target.toolNames = List<String>.from(update.toolNames);
+        }
+        if (update.creditsUsed != null) target.creditsUsed = update.creditsUsed;
+        if (update.elapsedSeconds != null) {
+          target.elapsedSeconds = update.elapsedSeconds;
+        }
         target.updatedAt = DateTime.now();
       }
 
@@ -714,6 +748,7 @@ class AppState extends ChangeNotifier {
       final output = await api.rows(finished.id);
       target.rows = output.rows;
       target.outputKind = output.kind;
+      target.schema = output.schema ?? target.schema;
       target.remoteRowCount = output.rows.length;
       target.error = null;
       target.updatedAt = DateTime.now();

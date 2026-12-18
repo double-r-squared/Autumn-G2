@@ -10,7 +10,9 @@ import '../models/saved_task.dart';
 import '../services/autumn/autumn_attachments.dart';
 import '../services/autumn/autumn_model_tiers.dart';
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/autumn_schema.dart';
 import '../services/autumn/company_schema.dart';
+import '../services/autumn/entry_scaffold.dart';
 import '../services/autumn/profile_schema.dart';
 import '../theme/autumn_theme.dart';
 import '../widgets/autumn_widgets.dart';
@@ -338,6 +340,7 @@ class _TaskViewState extends State<TaskView> {
             count: item.resultCount,
             loading: state.activeTaskLoading,
             outputKind: item.outputKind,
+            schema: item.schema,
             onTap: _openArtifact,
           ),
         ),
@@ -408,11 +411,15 @@ class _TaskViewState extends State<TaskView> {
     double bottomInset,
   ) {
     final children = <Widget>[];
-    final prompt = item.prompts.isEmpty ? '' : item.prompts.last.trim();
-    if (prompt.isNotEmpty) {
+    var hasPrompt = false;
+    for (final raw in item.prompts) {
+      final prompt = raw.trim();
+      if (prompt.isEmpty) continue;
+      hasPrompt = true;
       children.add(_UserMessageBubble(text: prompt));
-      children.add(const SizedBox(height: 12));
+      children.add(const SizedBox(height: 8));
     }
+    if (hasPrompt) children.add(const SizedBox(height: 4));
 
     final busy = state.busy;
     final liveTask = busy ? state.task : null;
@@ -450,7 +457,13 @@ class _TaskViewState extends State<TaskView> {
               ? savedMessage
               : null);
       if (response != null) {
-        children.add(_AssistantMessageBubble(text: response));
+        children.add(
+          _AssistantMessageBubble(
+            text: response,
+            meta: _taskMetaLine(item),
+            tools: _taskToolsLine(item),
+          ),
+        );
         children.add(const SizedBox(height: 12));
       }
     }
@@ -532,6 +545,7 @@ class _TaskViewState extends State<TaskView> {
                       _EntryAccordion(
                         row: rows[i],
                         outputKind: item.outputKind,
+                        schema: item.schema,
                         expanded: _expandedEntries.contains(i),
                         onToggle: () => _toggleEntry(i),
                       ),
@@ -979,6 +993,7 @@ class _ArtifactStubCard extends StatelessWidget {
   final int count;
   final bool loading;
   final String? outputKind;
+  final AutumnSchema? schema;
   final VoidCallback onTap;
 
   const _ArtifactStubCard({
@@ -986,6 +1001,7 @@ class _ArtifactStubCard extends StatelessWidget {
     required this.count,
     required this.loading,
     required this.outputKind,
+    this.schema,
     required this.onTap,
   });
 
@@ -1057,6 +1073,7 @@ class _ArtifactStubCard extends StatelessWidget {
                               company: AutumnCompanySchema.parse(
                                 row,
                                 outputKind: outputKind,
+                                schema: schema,
                               ),
                               expanded: false,
                               showChevron: false,
@@ -1254,12 +1271,16 @@ class _UserMessageBubble extends StatelessWidget {
 
 class _AssistantMessageBubble extends StatelessWidget {
   final String text;
+  final String? meta;
+  final String? tools;
 
-  const _AssistantMessageBubble({required this.text});
+  const _AssistantMessageBubble({required this.text, this.meta, this.tools});
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
+    final metaText = meta;
+    final toolsText = tools;
     return Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
@@ -1278,19 +1299,78 @@ class _AssistantMessageBubble extends StatelessWidget {
               bottomRight: Radius.circular(16),
             ),
           ),
-          child: SelectableText(
-            text,
-            style: autumnText(
-              p,
-              size: 14,
-              letterSpacing: -0.14,
-              height: 1.35,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SelectableText(
+                text,
+                style: autumnText(
+                  p,
+                  size: 14,
+                  letterSpacing: -0.14,
+                  height: 1.35,
+                ),
+              ),
+              if (metaText != null && metaText.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  metaText,
+                  style: autumnText(
+                    p,
+                    size: 11,
+                    letterSpacing: -0.11,
+                    color: p.textDim,
+                  ),
+                ),
+              ],
+              if (toolsText != null && toolsText.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  toolsText,
+                  style: autumnText(
+                    p,
+                    size: 11,
+                    letterSpacing: -0.11,
+                    color: p.textDim,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+String _taskMetaLine(SavedTask item) {
+  final parts = <String>[];
+  if (item.toolCalls != null) {
+    final count = item.toolCalls!;
+    parts.add('$count ${count == 1 ? 'tool call' : 'tool calls'}');
+  }
+  if (item.creditsUsed != null) {
+    parts.add('${item.creditsUsed} credits');
+  }
+  if (item.elapsedSeconds != null) {
+    parts.add(_formatElapsed(item.elapsedSeconds!));
+  }
+  return parts.join(' · ');
+}
+
+String? _taskToolsLine(SavedTask item) {
+  if (item.toolNames.isEmpty) return null;
+  final shown = item.toolNames.take(5).join(', ');
+  final rest = item.toolNames.length - 5;
+  return rest > 0 ? 'Tools: $shown +$rest' : 'Tools: $shown';
+}
+
+String _formatElapsed(int seconds) {
+  if (seconds < 60) return '${seconds}s';
+  final minutes = seconds ~/ 60;
+  final remaining = seconds % 60;
+  return remaining == 0 ? '${minutes}m' : '${minutes}m ${remaining}s';
 }
 
 class _BusyDots extends StatefulWidget {
@@ -1486,12 +1566,14 @@ class _CollapseAllButton extends StatelessWidget {
 class _EntryAccordion extends StatelessWidget {
   final AutumnRow row;
   final String? outputKind;
+  final AutumnSchema? schema;
   final bool expanded;
   final VoidCallback onToggle;
 
   const _EntryAccordion({
     required this.row,
     required this.outputKind,
+    this.schema,
     required this.expanded,
     required this.onToggle,
   });
@@ -1516,6 +1598,7 @@ class _EntryAccordion extends StatelessWidget {
                     company: AutumnCompanySchema.parse(
                       row,
                       outputKind: outputKind,
+                      schema: schema,
                     ),
                     expanded: expanded,
                   ),
@@ -1523,7 +1606,7 @@ class _EntryAccordion extends StatelessWidget {
         ),
         if (expanded) ...[
           const AutumnDivider(),
-          _EntryExpandedDetails(row: row, profile: profile),
+          _EntryExpandedDetails(row: row, profile: profile, schema: schema),
         ],
       ],
     );
@@ -1791,10 +1874,12 @@ class _GenericEntryHeader extends StatelessWidget {
 class _EntryExpandedDetails extends StatelessWidget {
   final AutumnRow row;
   final AutumnProfile? profile;
+  final AutumnSchema? schema;
 
   const _EntryExpandedDetails({
     required this.row,
     required this.profile,
+    this.schema,
   });
 
   @override
@@ -1922,9 +2007,14 @@ class _EntryExpandedDetails extends StatelessWidget {
         );
       }
     } else {
-      final fields = row.columns
-          .where((field) => !AutumnCompanySchema.isLogoKey(field.key))
-          .where((field) => !AutumnCompanySchema.isNameKey(field.key))
+      final scaffold = AutumnEntryScaffold.fromRow(row, schema: schema);
+      final fields = scaffold.fields
+          .map(
+            (field) => MapEntry<String, AutumnCell>(
+              field.key,
+              row.fields[field.key]!,
+            ),
+          )
           .toList();
       if (fields.isNotEmpty) {
         children.add(

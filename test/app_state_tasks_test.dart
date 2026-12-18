@@ -8,6 +8,7 @@ import 'package:autumn_g2/services/autumn/autumn_api.dart';
 import 'package:autumn_g2/services/autumn/autumn_attachments.dart';
 import 'package:autumn_g2/services/autumn/autumn_credits.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
+import 'package:autumn_g2/services/autumn/autumn_schema.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
 import 'package:autumn_g2/services/storage/settings_store.dart';
 import 'package:autumn_g2/services/storage/settings_store_stub.dart';
@@ -55,7 +56,9 @@ class _FakeGlasses implements GlassesService {
 class _FakeAutumnApi implements AutumnApi {
   final List<AutumnRow> result;
   final String? kind;
+  AutumnSchema? outputSchema;
   List<AutumnTask> remoteTasks = <AutumnTask>[];
+  Map<String, AutumnTask> taskDetails = <String, AutumnTask>{};
   List<String> rowsRequests = <String>[];
   String? draftName;
   String? startedVersion;
@@ -68,6 +71,11 @@ class _FakeAutumnApi implements AutumnApi {
   @override
   Future<List<AutumnTask>> listTasks({int limit = 50}) async =>
       List<AutumnTask>.from(remoteTasks);
+
+  @override
+  Future<AutumnTask> getTask(String taskId) async =>
+      taskDetails[taskId] ??
+      AutumnTask(id: taskId, state: 'completed', done: true);
 
   @override
   Future<AutumnTask> start(
@@ -111,7 +119,7 @@ class _FakeAutumnApi implements AutumnApi {
   @override
   Future<AutumnOutput> rows(String taskId) async {
     rowsRequests.add(taskId);
-    return AutumnOutput(result, kind: kind);
+    return AutumnOutput(result, kind: kind, schema: outputSchema);
   }
 
   @override
@@ -309,6 +317,12 @@ void main() {
     final store = MemorySettingsStore();
     store.setString(apiKeyStorageKey, 'live_key');
     final api = _FakeAutumnApi(<AutumnRow>[sampleRow('Modal Labs')], kind: 'research');
+    api.outputSchema = AutumnSchema.fromJson(
+      <String, dynamic>{
+        'name': <String, dynamic>{'type': 'name'},
+      },
+      <String>['name'],
+    );
     api.remoteTasks = <AutumnTask>[
       AutumnTask(
         id: 'srv1',
@@ -320,6 +334,18 @@ void main() {
         updatedAt: DateTime.utc(2026, 11, 17, 14, 16),
       ),
     ];
+    api.taskDetails['srv1'] = AutumnTask(
+      id: 'srv1',
+      name: 'Maryland Graph Theory Mathematicians',
+      state: 'completed',
+      done: true,
+      message: '8 of 50 rows are fully supported.',
+      prompts: const <String>['Find Maryland graph theorists', 'Make it 50'],
+      toolCalls: 14,
+      toolNames: const <String>['search', 'enrich'],
+      creditsUsed: 303,
+      elapsedSeconds: 488,
+    );
     final state = AppState(
       settingsStore: store,
       glassesService: _FakeGlasses(),
@@ -346,6 +372,16 @@ void main() {
     expect(remote.rows, hasLength(1));
     expect(remote.outputKind, 'research');
     expect(remote.resultCount, 1);
+    expect(remote.schema?.fields['name']?.type, 'name');
+    expect(remote.prompts, <String>[
+      'Find Maryland graph theorists',
+      'Make it 50',
+    ]);
+    expect(remote.lastMessage, '8 of 50 rows are fully supported.');
+    expect(remote.toolCalls, 14);
+    expect(remote.toolNames, <String>['search', 'enrich']);
+    expect(remote.creditsUsed, 303);
+    expect(remote.elapsedSeconds, 488);
     state.dispose();
   });
 

@@ -1,4 +1,6 @@
 import 'autumn_models.dart';
+import 'autumn_schema.dart';
+import 'entry_scaffold.dart';
 
 class AutumnCompany {
   final String name;
@@ -67,14 +69,24 @@ class AutumnCompanySchema {
   static bool isNameKey(String key) =>
       nameKeys.map(_normalize).contains(_normalize(key));
 
-  static AutumnCompany parse(AutumnRow row, {String? outputKind}) {
-    final name = row.title.trim().isEmpty ? 'Untitled' : row.title.trim();
+  static AutumnCompany parse(
+    AutumnRow row, {
+    String? outputKind,
+    AutumnSchema? schema,
+  }) {
+    final scaffold = AutumnEntryScaffold.fromRow(
+      row,
+      outputKind: outputKind,
+      schema: schema,
+    );
+    final name = scaffold.title.trim().isEmpty ? 'Untitled' : scaffold.title.trim();
     return AutumnCompany(
       name: name,
-      logoUrl: _clean(_lookup(row, logoKeys)),
+      logoUrl: _clean(scaffold.imageUrl ?? _lookup(row, logoKeys)),
       location: _clean(_lookup(row, locationKeys)),
-      description:
-          _clean(_lookup(row, descriptionKeys)) ?? _fallbackDescription(row, name),
+      description: _clean(_lookup(row, descriptionKeys)) ??
+          _clean(scaffold.summary?.value) ??
+          _fallbackDescription(scaffold, name),
     );
   }
 
@@ -88,14 +100,15 @@ class AutumnCompanySchema {
     return null;
   }
 
-  static String? _fallbackDescription(AutumnRow row, String title) {
+  static String? _fallbackDescription(
+    AutumnEntryScaffold scaffold,
+    String title,
+  ) {
     final parts = <String>[];
-    for (final entry in row.columns) {
-      final value = entry.value.value.trim();
-      if (value.isEmpty) continue;
-      if (value == title) continue;
-      if (isLogoKey(entry.key)) continue;
-      parts.add('${entry.key}: ${oneLineText(value)}');
+    for (final field in scaffold.fields) {
+      final value = field.value.trim();
+      if (value.isEmpty || value == title) continue;
+      parts.add('${field.label}: ${oneLineText(value)}');
       if (parts.length == 2) break;
     }
     if (parts.isEmpty) return null;
