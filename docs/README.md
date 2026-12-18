@@ -61,29 +61,36 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    list. New tasks get `task-n (YYYY-MM-DD)` defaults and open immediately;
    the first prompt names the task unless it was renamed first (custom titles
    are never overridden).
-2. **Task view** — back/rename header, inline accordion entries in one card
-   (first expanded by default; company rows with contained logo thumbnail,
-   location right + description; people rows with headshot/name/headline;
-   expanded rows show every field (company name/logo keys omitted since they
-   are in the header) + source or the full profile view with clickable profile
-   links that open externally; entry headers show only the collapse chevron. >4 entries add a slightly translucent left **Collapse all** /
-   **Expand all** pill floating above the composer), error card, and the
-   rounded chat composer that floats over scrolling content without an opaque
-   footer. Standby is one line: **+** inline with `Message Autumn...`;
-   focusing/typing/attaching expands upward (up to 6 lines) with model picker
-   + **↑** send in the footer and file-stub attachment tiles above. A
-   persistent glasses toggle sits above the composer on the right: shows the
-   first expanded/first entry on the glasses (connecting if needed), and
-   pressing it while the HUD is open hides the HUD page without disconnecting
-   (tapping again shows it). A clear-to-blurred bottom fade scrim reduces
-   visual noise behind the composer. No separate result page, old prompt card,
-   or Results heading.
-3. **Task visibility + AI responses (phone only)** — `TaskActivityCard` above
-   entries shows live status while running with animated `.` `..` `...` dots
-   (nutshell-G2 style), progress rows/target, optional tool-call count and
-   credits, and latest message; when idle shows saved `answer`/`lastMessage`
-   as selectable text. `HttpAutumnApi.wait` reports status updates through an
-   `onUpdate` callback.
+2. **Task view (nested chat + Artifact)** — back/rename header. The outer
+   chat layer keeps a fixed-height **Artifact** stub card at the top in its own
+   layout row (no overlay): a scrollable peek of compact entry rows built from
+   the same company/person headers, with a blurred bottom fade and small drop
+   shadow. The card does not grow with entries (single-entry fill deferred).
+   Tapping it opens its own nested **Artifact view** (header back arrow returns
+   to chat; no chat UI/composer there) containing the full inline accordion in
+   one card (first expanded by default; company rows with contained logo
+   thumbnail, location right + description; people rows with
+   headshot/name/headline; expanded rows show every field—company name/logo
+   keys omitted since they are in the header—plus source or full profile with
+   clickable links; entry headers show only the collapse chevron; >4 entries
+   add a slightly translucent **Collapse all** / **Expand all** pill bottom-left
+   and keep the glasses toggle bottom-right). The outer chat layer below the
+   stub holds the latest prompt bubble, the assistant response bubble (or live
+   task visibility card while running), error card, and the rounded composer
+   that floats over scrolling chat content without an opaque footer. Standby is
+   one line: **+** inline with `Message Autumn...`; focusing/typing/attaching
+   expands upward (up to 6 lines) with model picker + **↑** send in the footer
+   and file-stub attachment tiles above. A persistent glasses toggle sits above
+   the composer on the right: shows the first expanded/first entry on the
+   glasses (connecting if needed), and pressing it while the HUD is open hides
+   the HUD page without disconnecting (tapping again shows it). A
+   clear-to-blurred bottom fade scrim reduces visual noise behind the composer.
+3. **Task visibility + AI responses (phone only)** — in the outer chat layer,
+   `TaskActivityCard` below the Artifact stub shows live status while running
+   with animated `.` `..` `...` dots (nutshell-G2 style), progress rows/target,
+   optional tool-call count and credits, and latest message; when idle it
+   renders saved `answer`/`lastMessage` as a left-aligned assistant bubble.
+   `HttpAutumnApi.wait` reports status updates through an `onUpdate` callback.
 4. **Composer model picker + attachments** — Ranger/Scout/Magpie with the
    selected tier first and accent-highlighted in a compact dropdown sized to
    the largest label, persisted selection, removable file-stub tiles for

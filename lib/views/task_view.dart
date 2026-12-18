@@ -35,6 +35,7 @@ class _TaskViewState extends State<TaskView> {
   final Set<int> _expandedEntries = <int>{0};
   String? _attachmentError;
   bool _pickingFiles = false;
+  bool _artifactOpen = false;
 
   bool get _composerExpanded =>
       _draftFocus.hasFocus ||
@@ -235,6 +236,15 @@ class _TaskViewState extends State<TaskView> {
     if (result != null) widget.state.renameTask(result);
   }
 
+  void _openArtifact() {
+    _draftFocus.unfocus();
+    setState(() => _artifactOpen = true);
+  }
+
+  void _closeArtifact() {
+    setState(() => _artifactOpen = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -244,45 +254,102 @@ class _TaskViewState extends State<TaskView> {
 
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: p.border, width: 1),
-            ),
+        _buildHeader(context, item, p),
+        Expanded(
+          child: _artifactOpen
+              ? _buildArtifactView(context, state, item, p)
+              : _buildChatView(context, state, item, p),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, SavedTask item, AutumnPalette p) {
+    final inner = _artifactOpen;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: p.border, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          AutumnIconButton(
+            iconPath: AutumnIcons.chevronLeft,
+            label: inner ? 'Back to chat' : 'Tasks',
+            iconSize: 18,
+            onTap: inner ? _closeArtifact : widget.state.closeTask,
           ),
-          child: Row(
-            children: [
-              AutumnIconButton(
-                iconPath: AutumnIcons.chevronLeft,
-                label: 'Tasks',
-                iconSize: 18,
-                onTap: state.closeTask,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: autumnText(p, size: 17, letterSpacing: -0.17),
                 ),
-              ),
-              AutumnIconButton(
-                iconPath: AutumnIcons.edit,
-                label: 'Rename task',
-                size: 32,
-                iconSize: 18,
-                color: p.textDim,
-                onTap: () => _rename(context, item),
-              ),
-            ],
+                if (inner)
+                  Text(
+                    'Artifact',
+                    style: autumnText(
+                      p,
+                      size: 11,
+                      letterSpacing: -0.11,
+                      color: p.textDim,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          AutumnIconButton(
+            iconPath: AutumnIcons.edit,
+            label: 'Rename task',
+            size: 32,
+            iconSize: 18,
+            color: p.textDim,
+            onTap: () => _rename(context, item),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChatView(
+    BuildContext context,
+    AppState state,
+    SavedTask item,
+    AutumnPalette p,
+  ) {
+    final bottomInset = !_composerExpanded
+        ? 88.0
+        : (_attachments.isEmpty ? 190.0 : 280.0);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: _ArtifactStubCard(
+            rows: item.rows,
+            outputKind: item.outputKind,
+            onTap: _openArtifact,
           ),
         ),
         Expanded(
           child: Stack(
             children: [
-              Positioned.fill(child: _buildBody(context, state, item, p)),
+              Positioned.fill(
+                child: _buildChatBody(
+                  context,
+                  state,
+                  item,
+                  p,
+                  bottomInset,
+                ),
+              ),
               Positioned(
                 left: 0,
                 right: 0,
@@ -330,43 +397,49 @@ class _TaskViewState extends State<TaskView> {
     );
   }
 
-  Widget _buildBody(
+  Widget _buildChatBody(
     BuildContext context,
     AppState state,
     SavedTask item,
     AutumnPalette p,
+    double bottomInset,
   ) {
-    final rows = item.rows;
     final children = <Widget>[];
+    final prompt = item.prompts.isEmpty ? '' : item.prompts.last.trim();
+    if (prompt.isNotEmpty) {
+      children.add(_UserMessageBubble(text: prompt));
+      children.add(const SizedBox(height: 12));
+    }
+
     final busy = state.busy;
     final liveTask = busy ? state.task : null;
     final liveAnswer = liveTask?.answer?.trim();
     final liveMessage = liveTask?.message?.trim();
-    final savedAnswer = item.answer?.trim();
-    final savedMessage = item.lastMessage?.trim();
-    final activityMessage = busy
-        ? ((liveAnswer != null && liveAnswer.isNotEmpty)
-            ? liveAnswer
-            : (liveMessage != null && liveMessage.isNotEmpty
-                ? liveMessage
-                : null))
-        : (item.error == null
-            ? ((savedAnswer != null && savedAnswer.isNotEmpty)
-                ? savedAnswer
-                : (savedMessage != null && savedMessage.isNotEmpty
-                    ? savedMessage
-                    : null))
-            : null);
-    if (busy || activityMessage != null) {
+    final liveText = (liveAnswer != null && liveAnswer.isNotEmpty)
+        ? liveAnswer
+        : (liveMessage != null && liveMessage.isNotEmpty ? liveMessage : null);
+    if (busy) {
       children.add(
         _TaskActivityCard(
-          busy: busy,
+          busy: true,
           status: state.statusLine,
           task: liveTask,
-          message: activityMessage,
+          message: liveText,
         ),
       );
       children.add(const SizedBox(height: 12));
+    } else if (item.error == null) {
+      final savedAnswer = item.answer?.trim();
+      final savedMessage = item.lastMessage?.trim();
+      final response = (savedAnswer != null && savedAnswer.isNotEmpty)
+          ? savedAnswer
+          : (savedMessage != null && savedMessage.isNotEmpty
+              ? savedMessage
+              : null);
+      if (response != null) {
+        children.add(_AssistantMessageBubble(text: response));
+        children.add(const SizedBox(height: 12));
+      }
     }
     if (item.error != null) {
       children.add(
@@ -401,46 +474,81 @@ class _TaskViewState extends State<TaskView> {
           ),
         ),
       );
-      children.add(const SizedBox(height: 12));
     }
-
-    if (rows.isEmpty) {
-      children.add(
-        const AutumnCard(
-          child: AutumnEmptyState(
-            iconPath: AutumnIcons.search,
-            title: 'No entries yet',
-            description: 'Ask a question below to start this task.',
-          ),
-        ),
-      );
-    } else {
-      children.add(
-        AutumnCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var i = 0; i < rows.length; i++) ...[
-                _EntryAccordion(
-                  row: rows[i],
-                  outputKind: item.outputKind,
-                  expanded: _expandedEntries.contains(i),
-                  onToggle: () => _toggleEntry(i),
-                ),
-                if (i < rows.length - 1) const AutumnDivider(),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-
-    final bottomInset = !_composerExpanded
-        ? 88.0
-        : (_attachments.isEmpty ? 190.0 : 280.0);
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset),
       children: children,
+    );
+  }
+
+  Widget _buildArtifactView(
+    BuildContext context,
+    AppState state,
+    SavedTask item,
+    AutumnPalette p,
+  ) {
+    final rows = item.rows;
+    if (rows.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: const <Widget>[
+          AutumnCard(
+            child: AutumnEmptyState(
+              iconPath: AutumnIcons.search,
+              title: 'No entries yet',
+              description: 'Ask a question in the chat to generate results.',
+            ),
+          ),
+        ],
+      );
+    }
+
+    final showCollapseAll = rows.length > _collapseAllThreshold;
+    final hasExpanded = _expandedEntries.any((index) => index < rows.length);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 72),
+            children: [
+              AutumnCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      _EntryAccordion(
+                        row: rows[i],
+                        outputKind: item.outputKind,
+                        expanded: _expandedEntries.contains(i),
+                        onToggle: () => _toggleEntry(i),
+                      ),
+                      if (i < rows.length - 1) const AutumnDivider(),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showCollapseAll)
+          Positioned(
+            left: 16,
+            bottom: 16,
+            child: _CollapseAllButton(
+              label: hasExpanded ? 'Collapse all' : 'Expand all',
+              expanded: hasExpanded,
+              onTap: () => _toggleAllEntries(rows.length),
+            ),
+          ),
+        Positioned(
+          right: 16,
+          bottom: 14,
+          child: _GlassesConnectButton(
+            active: state.hudOpen,
+            onTap: () => unawaited(_toggleGlasses()),
+          ),
+        ),
+      ],
     );
   }
 
@@ -452,10 +560,6 @@ class _TaskViewState extends State<TaskView> {
     final canSend = !state.busy && _draft.text.trim().isNotEmpty;
     final canAttach = !state.busy && !_pickingFiles;
     final editing = _composerExpanded;
-    final rowCount = state.activeTask?.rows.length ?? 0;
-    final showCollapseAll = rowCount > _collapseAllThreshold;
-    final hasExpanded =
-        _expandedEntries.any((index) => index < rowCount);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: Column(
@@ -466,12 +570,6 @@ class _TaskViewState extends State<TaskView> {
             padding: const EdgeInsets.only(left: 2, right: 2, bottom: 6),
             child: Row(
               children: [
-                if (showCollapseAll)
-                  _CollapseAllButton(
-                    label: hasExpanded ? 'Collapse all' : 'Expand all',
-                    expanded: hasExpanded,
-                    onTap: () => _toggleAllEntries(rowCount),
-                  ),
                 const Spacer(),
                 _GlassesConnectButton(
                   active: state.hudOpen,
@@ -857,6 +955,271 @@ class _TaskActivityCard extends StatelessWidget {
   }
 }
 
+class _ArtifactStubCard extends StatelessWidget {
+  static const double stubHeight = 188;
+
+  final List<AutumnRow> rows;
+  final String? outputKind;
+  final VoidCallback onTap;
+
+  const _ArtifactStubCard({
+    required this.rows,
+    required this.outputKind,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final count = rows.length;
+    final countLabel = '$count ${count == 1 ? 'entry' : 'entries'}';
+    return Container(
+      height: stubHeight,
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: p.brightness == Brightness.dark ? 0.30 : 0.08,
+            ),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            hoverColor: p.surfaceLight,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Artifact',
+                        style: autumnText(p, size: 15, letterSpacing: -0.15),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        countLabel,
+                        style: autumnText(
+                          p,
+                          size: 12,
+                          letterSpacing: -0.12,
+                          color: p.textDim,
+                        ),
+                      ),
+                      const Spacer(),
+                      AutumnIcon(
+                        AutumnIcons.chevronRight,
+                        size: 14,
+                        color: p.textDim,
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: rows.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No entries yet',
+                                  style: autumnText(
+                                    p,
+                                    size: 13,
+                                    letterSpacing: -0.13,
+                                    color: p.textDim,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                padding: EdgeInsets.zero,
+                                physics: const ClampingScrollPhysics(),
+                                itemCount: rows.length,
+                                separatorBuilder: (_, _) =>
+                                    const AutumnDivider(),
+                                itemBuilder: (context, index) {
+                                  final row = rows[index];
+                                  final profile =
+                                      AutumnProfileSchema.tryParse(
+                                    row,
+                                    outputKind: outputKind,
+                                  );
+                                  return profile != null
+                                      ? _ProfileEntryHeader(
+                                          profile: profile,
+                                          expanded: false,
+                                          showChevron: false,
+                                        )
+                                      : _GenericEntryHeader(
+                                          company: AutumnCompanySchema.parse(
+                                            row,
+                                            outputKind: outputKind,
+                                          ),
+                                          expanded: false,
+                                          showChevron: false,
+                                        );
+                                },
+                              ),
+                      ),
+                      if (rows.isNotEmpty)
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 46,
+                          child: IgnorePointer(child: _ArtifactPeekFade()),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArtifactPeekFade extends StatelessWidget {
+  const _ArtifactPeekFade();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color(0x00FFFFFF),
+              Color(0xFFFFFFFF),
+            ],
+            stops: <double>[0.0, 0.85],
+          ).createShader(bounds),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            child: const ColoredBox(color: Colors.transparent),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                p.surface.withValues(alpha: 0),
+                p.surface.withValues(alpha: 0.78),
+                p.surface,
+              ],
+              stops: const <double>[0.0, 0.6, 1.0],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _UserMessageBubble extends StatelessWidget {
+  final String text;
+
+  const _UserMessageBubble({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: p.accent,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+              bottomLeft: Radius.circular(16),
+              bottomRight: Radius.circular(4),
+            ),
+          ),
+          child: SelectableText(
+            text,
+            style: autumnText(
+              p,
+              size: 14,
+              letterSpacing: -0.14,
+              color: p.textHighlight,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AssistantMessageBubble extends StatelessWidget {
+  final String text;
+
+  const _AssistantMessageBubble({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.88,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: p.surface,
+            border: Border.all(color: p.border),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+              bottomLeft: Radius.circular(4),
+              bottomRight: Radius.circular(16),
+            ),
+          ),
+          child: SelectableText(
+            text,
+            style: autumnText(
+              p,
+              size: 14,
+              letterSpacing: -0.14,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _BusyDots extends StatefulWidget {
   const _BusyDots();
 
@@ -1097,10 +1460,12 @@ class _EntryAccordion extends StatelessWidget {
 class _ProfileEntryHeader extends StatelessWidget {
   final AutumnProfile profile;
   final bool expanded;
+  final bool showChevron;
 
   const _ProfileEntryHeader({
     required this.profile,
     required this.expanded,
+    this.showChevron = true,
   });
 
   @override
@@ -1108,14 +1473,17 @@ class _ProfileEntryHeader extends StatelessWidget {
     final p = AutumnPalette.of(context);
     final subtitle = _profileSubtitle(profile);
     final location = profile.location;
-    Widget actions() => Padding(
-          padding: EdgeInsets.only(top: expanded ? 4 : 0),
-          child: AutumnIcon(
-            expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
-            size: 16,
-            color: p.textDim,
-          ),
-        );
+    Widget actions() {
+      if (!showChevron) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.only(top: expanded ? 4 : 0),
+        child: AutumnIcon(
+          expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+          size: 16,
+          color: p.textDim,
+        ),
+      );
+    }
 
     if (!expanded) {
       return Padding(
@@ -1242,10 +1610,12 @@ class _ProfileEntryHeader extends StatelessWidget {
 class _GenericEntryHeader extends StatelessWidget {
   final AutumnCompany company;
   final bool expanded;
+  final bool showChevron;
 
   const _GenericEntryHeader({
     required this.company,
     required this.expanded,
+    this.showChevron = true,
   });
 
   @override
@@ -1328,15 +1698,17 @@ class _GenericEntryHeader extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 4),
-          Padding(
-            padding: EdgeInsets.only(top: expanded ? 4 : 0),
-            child: AutumnIcon(
-              expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
-              size: 16,
-              color: p.textDim,
+          if (showChevron) ...[
+            const SizedBox(width: 4),
+            Padding(
+              padding: EdgeInsets.only(top: expanded ? 4 : 0),
+              child: AutumnIcon(
+                expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+                size: 16,
+                color: p.textDim,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

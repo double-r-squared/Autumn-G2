@@ -100,7 +100,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    y=40, capture 0, 6-row window when overflowed), and `preview` (2, 444×288 at
    x=132, capture 1); nav shows both task titles (`> Find AI ...`,
    `  Build me the profiles...`), preview shows `[1/1] Find AI ...`,
-   `12 entries`, and no duplicate last prompt when it equals the title.
+   `12 entries`, and the entry-name list (`· Modal Labs`, `· Together AI`, ...)
+   without repeating the prompt when it equals the title.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected
@@ -135,7 +136,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    `update_image_raw_data container=4` with PNG bytes and renders the
    headshot. `down` pages via `TextContainerUpgrade` on `profile` + `entry`;
    crossing to the next person sends `UpdateImageRawData` for the new headshot
-   and updates `counter`. Profiles after the first three have no image URL and
+   and updates `counter`. Profiles after the first six have no image URL and
    use the text-only header layout with an initials fallback on the phone.
 
 ### Screenshots

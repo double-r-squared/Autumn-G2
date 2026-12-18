@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/hud/hud_text.dart';
+import 'package:autumn_g2/models/saved_task.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 
 void main() {
@@ -27,6 +28,28 @@ void main() {
   test('truncate keeps short strings and ellipsizes long ones', () {
     expect(truncate('short', 10), 'short');
     expect(truncate('a very long label', 10), 'a very ...');
+  });
+
+  test('task preview lists entry names under the count', () {
+    AutumnRow row(String name) =>
+        AutumnRow.fromJson(<String, dynamic>{
+          'name': <String, dynamic>{'value': name},
+        });
+    final task = SavedTask(
+      id: 't1',
+      title: 'Find AI infrastructure startups',
+      prompts: const <String>['Find AI infrastructure startups'],
+      rows: <AutumnRow>[row('Modal Labs'), row('Together AI'), row('Groq')],
+      createdAt: DateTime(2026, 12, 17),
+    );
+
+    final preview = taskPreview(task, 0, 2);
+    expect(preview, contains('[1/2] Find AI infrastructure startups'));
+    expect(preview, contains('3 entries'));
+    expect(preview, contains('· Modal Labs'));
+    expect(preview, contains('· Together AI'));
+    expect(preview, contains('· Groq'));
+    expect(preview, isNot(contains('Last prompt')));
   });
 
   test('results preview includes title without the entry counter', () {

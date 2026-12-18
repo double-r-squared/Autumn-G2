@@ -217,10 +217,17 @@ String taskPreview(
       ? 'No entries yet'
       : '${item.rows.length} ${item.rows.length == 1 ? 'entry' : 'entries'}'
           '${kind.isEmpty ? '' : ' · $kind'}';
+  final names = item.rows
+      .map((row) => oneLine(row.title))
+      .where((name) => name.isNotEmpty)
+      .toList();
+  final nameList = names.isEmpty
+      ? ''
+      : '\n\n${names.map((name) => '· $name').join('\n')}';
   final prompt = item.prompts.isEmpty ? '' : oneLine(item.prompts.last);
   final lastPrompt =
       prompt.isEmpty || prompt == oneLine(item.title) ? '' : '\n\nLast prompt: $prompt';
-  return truncate('$header\n\n$status$lastPrompt', maxChars);
+  return truncate('$header\n\n$status$nameList$lastPrompt', maxChars);
 }
 
 String rowSubtitle(AutumnRow row) {

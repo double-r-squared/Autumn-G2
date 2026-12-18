@@ -129,16 +129,22 @@ elsewhere):
   prompt becomes the title unless the user renamed the task first
   (`titleCustomized`); later prompts never override a custom or first-prompt
   title. Renaming always works from the task header.
-- The task view shows entries as an inline accordion in one card: the first
-  entry is expanded by default and each header toggles its details (fields +
-  sources or the full person profile) inline; no separate result page is
-  needed. With a single entry the expanded profile is the whole view. With
-  more than 4 entries a small slightly translucent **Collapse all** /
-  **Expand all** pill floats above the composer on the left. Running a prompt
-  updates that task's rows/kind and saves immediately. Glasses display is
-  controlled by the persistent glasses toggle above the composer.
-- **Phone task visibility**: the task body shows a `TaskActivityCard` while a
-  task is running and when AI response text is available. `AutumnTask` parses
+- The task view has an outer **chat layer** and a nested **Artifact view**.
+  The chat layer pins a fixed-height **Artifact** stub card at the top in its
+  own row: a scrollable peek of compact entry headers (company/logo rows,
+  person/headshot rows) with a blurred bottom fade and a small drop shadow.
+  The card stays the same height regardless of entry count (single-entry fill
+  deferred). Tapping it opens the Artifact view (back arrow returns to chat;
+  no chat UI/composer there), where entries render as an inline accordion in
+  one card: first expanded by default, each header toggles fields/sources or
+  the full person profile inline, and >4 entries add a slightly translucent
+  **Collapse all** / **Expand all** pill bottom-left and keeps the glasses
+  toggle bottom-right. Running a prompt updates rows/kind and saves immediately;
+  the outer layer also keeps the persistent glasses toggle above the composer.
+- **Phone task visibility**: the outer chat layer shows the latest user prompt
+  bubble, a `TaskActivityCard` while a task is running (status/dots/progress/
+  message), and an assistant response bubble when saved `answer`/`message`
+  text is available. `AutumnTask` parses
   `message`/`answer`, `progress.rows` (falling back to `output_count`) +
   `progress.target`, `stage`/`activity`/`queue.position` for the status label,
   optional tool counts (`tool_calls`/`tool_count`/`tools_used` or tool entries
@@ -209,13 +215,15 @@ layout (glass entry adds the headshot image container beside the name; see
 stripped from release builds) with `output.kind: "person"` and 12 example rows
 (Claude Shannon, Grace Hopper, Alan Turing, Ada Lovelace, Marie Curie, Albert
 Einstein, Katherine Johnson, John von Neumann, Donald Knuth, Barbara Liskov,
-Margaret Hamilton, and Tim Berners-Lee). The first three have headshots at
-`web/dev/profile_claude_shannon.png`, `profile_grace_hopper.png`, and
-`profile_alan_turing.png` (downloaded public-domain Wikimedia portraits, center
-cropped to 160×160, converted to grayscale with a slight contrast/brightness
-boost) referenced as `/dev/profile_*.png`; phone images and HUD `ImageLoader`
-resolve relative to the app base URL. The remaining nine omit `image_url` and
-use initials fallbacks on the phone / text-only profile headers on the glasses.
+Margaret Hamilton, and Tim Berners-Lee). The first six have headshots at
+`web/dev/profile_claude_shannon.png`, `profile_grace_hopper.png`,
+`profile_alan_turing.png`, `profile_ada_lovelace.png`,
+`profile_marie_curie.png`, and `profile_albert_einstein.png` (downloaded
+public-domain Wikimedia portraits, center cropped to 160×160, converted to
+grayscale) referenced as `/dev/profile_*.png`; phone images and HUD
+`ImageLoader` resolve relative to the app base URL. The remaining six omit
+`image_url` and use initials fallbacks on the phone / text-only profile headers
+on the glasses.
 The 12 rows overflow the 8-row HUD results window so the centered `↑` / `↓`
 overflow arrows are visible. Select the sample in Settings → Canned sample →
 Profile or use `?profile=1`.

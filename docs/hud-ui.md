@@ -19,7 +19,7 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Tasks | Task titles, windowed | Selected task summary (entries/kind/last prompt) | Scroll: change task (wraps); click: open task results; double-click: close HUD |
+| Tasks | Task titles, windowed | Selected task summary (count/kind + list of entry names) | Scroll: change task (wraps); click: open task results; double-click: close HUD |
 | Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: back to tasks |
 | Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same paging/cross-entry controls as Entry; headshot stays pinned |
@@ -154,11 +154,14 @@ never drops an image. The phone continues to display the original images.
 
 - Canvas content limit for create/rebuild is 1000 chars/bytes; `updateText`
   allows 2000.
-- Tasks and results nav show a window around the active item (about 8 labels),
+- Results nav shows a window of up to 8 rows around the active item; the
+  shorter Tasks-root nav below the `TASKS` label windows to 6 rows. Rows are
   prefixed with `> ` when active, truncated dynamically from menu width (max
-  24 characters per label), with `^` / `v` overflow markers. At most 10 lines.
-- Task preview shows `[i/total] Task title`, entry count/kind, and last prompt
-  (omitted when identical to the title), truncated to 330 characters.
+  24 characters per label), and use centered `↑` / `↓` overflow markers (at
+  most 10 lines on Results, 8 on Tasks).
+- Task preview shows `[i/total] Task title`, entry count/kind, and a bulleted
+  list of entry names (`· Modal Labs`, ...), then the last prompt only when
+  different from the title, truncated to 330 characters.
 - Results preview shows `Title` (truncated to fit left of the top-right
   counter) plus the first non-title fields for text-only rows, truncated to
   330 characters. Image rows split into a two-line header beside the image
@@ -223,33 +226,36 @@ approximates nutshell's FK Grotesk.
   default and opens it immediately.
 - **Task**: header with back to tasks, title, and rename button (dialog; a
   rename marks the title custom so the first prompt won't replace it).
-  - Entries are an **inline accordion** in one card (no separate result page):
-    company rows show a contained logo thumbnail (32px collapsed / 64px
-    expanded, initials fallback), name + location right, and a one-line
-    description; people rows show a headshot + name/headline, chevron. Both
-    entity types share the same thumbnail/header shape. Tap a row to
-    collapse/expand it; the first entry is expanded by default. There is no
-    per-entry **Show on glasses** button; entry headers show only the
-    collapse/expand chevron and glasses display is controlled from the chat's
-    persistent glasses button. Expanded company/research rows show every field
-    + `Source:` line and a Sources block. Expanded people rows become the full
-    profile view inline:
-    64px headshot, name + headline, `LOCATION:` on its own full-width line
-    below the headshot row, about prose, Experience / Education / Notes
+  - The outer **chat layer** keeps a fixed-height **Artifact** stub card at the
+    top in its own layout row (it does not overlay or grow with results). The
+    card peeks a scrollable list of compact company/person entry rows (same
+    thumbnail/header representation), with a blurred bottom fade and small drop
+    shadow, and opens the nested Artifact view on tap.
+  - The nested **Artifact view** has its own header with a back arrow to chat
+    and the full inline **accordion** in one card: company rows show a
+    contained logo thumbnail (32px collapsed / 64px expanded, initials
+    fallback), name + location right, and a one-line description; people rows
+    show a headshot or initials fallback + name/headline, chevron. Tap a row to
+    collapse/expand it; the first entry is expanded by default. Expanded
+    company/research rows show every field + `Source:` line and a Sources
+    block. Expanded people rows become the full profile view inline: 64px
+    headshot (or initials), name + headline, `LOCATION:` on its own full-width
+    line below the headshot row, about prose, Experience / Education / Notes
     bullets, clickable Links (underlined with a chevron, opened externally),
-    and extras. A single-entry
-    task therefore opens directly as that expanded view/list. With more than 4
-    entries a small slightly translucent **Collapse all** / **Expand all** pill
-    floats above the composer on the left.
-  - **Task visibility / AI responses** (phone only): above the entries, a card
-    shows live task activity while running (status line + animated `.` `..`
-    `...` dots, progress rows/target, optional tool-call count and credits,
-    latest `message`) and, when idle, the saved assistant `answer` or latest
-    `message` as selectable text. This mirrors nutshell-G2's busy-dot
-    signifier; the HUD stays focused on entries/results.
-  - **Chat composer** floats over the scrolling entry content (Stack overlay)
-    with no opaque footer bar or top border; entries remain visible behind the
-    transparent surround and can scroll underneath. In standby it is one
+    and extras. With more than 4 entries a small slightly translucent
+    **Collapse all** / **Expand all** pill floats bottom-left; the glasses
+    toggle floats bottom-right. The Artifact view keeps no chat/composer; its
+    back arrow collapses the list back into the stub card on the chat layer.
+  - **Task visibility / AI responses** (phone only): in the outer chat layer
+    below the Artifact stub, the latest prompt appears as a right-aligned user
+    bubble. While running, a `TaskActivityCard` shows live status (animated `.`
+    `..` `...` dots, progress rows/target, optional tool-call count and
+    credits, latest `message`); when idle, the saved assistant `answer` or
+    latest `message` renders as a left-aligned assistant bubble. This mirrors
+    nutshell-G2's busy-dot signifier; the HUD stays focused on entries/results.
+  - **Chat composer** floats over the scrolling chat content (Stack overlay)
+    with no opaque footer bar or top border; chat messages remain visible
+    behind the transparent surround and can scroll underneath. In standby it is one
     rounded line: **+** inline with the centered `Message Autumn...` hint.
     Focusing/typing or attaching files expands it upward; the text area grows
     up to 6 lines and the bottom-right footer reveals the compact model picker
