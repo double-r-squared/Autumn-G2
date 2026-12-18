@@ -19,9 +19,18 @@ String autumnFieldLabel(String key) {
 bool isRuleFieldKey(String key) =>
     RegExp(r'^rule[_-]', caseSensitive: false).hasMatch(key.trim());
 
-bool isRuleMatchValue(String value) {
-  final normalized = value.trim().toLowerCase();
-  return normalized == 'match' || normalized == 'matched' || normalized == 'true';
+bool isRuleMatchValue(String value) => value.trim().toLowerCase() == 'match';
+
+bool isRuleNotMatchValue(String value) {
+  final normalized = value
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s_-]+'), ' ');
+  return normalized == 'not match' ||
+      normalized == 'no match' ||
+      normalized == 'not matched' ||
+      normalized == 'mismatch' ||
+      normalized == 'false';
 }
 
 class AutumnScaffoldField {
@@ -41,6 +50,7 @@ class AutumnScaffoldField {
 
   bool get isRule => isRuleFieldKey(key);
   bool get isRuleMatch => isRule && isRuleMatchValue(value);
+  bool get isRuleNotMatch => isRule && isRuleNotMatchValue(value);
 }
 
 /// Minimal presentation scaffold for any result row. High-level UI only needs

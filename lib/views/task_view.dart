@@ -2324,23 +2324,24 @@ class _ExpandedFieldRowState extends State<_ExpandedFieldRow> {
     final value = field.value.isEmpty ? '(empty)' : field.value;
 
     Widget content;
-    if (field.isRuleMatch) {
+    if (field.isRuleMatch || field.isRuleNotMatch) {
+      final matched = field.isRuleMatch;
       content = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: AutumnIcon(
-              AutumnIcons.check,
-              size: 15,
-              color: p.positive,
-            ),
-          ),
-          const SizedBox(width: 7),
           Expanded(
             child: SelectableText(
               field.label,
               style: autumnText(p, size: 15, letterSpacing: -0.15, height: 1.3),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: AutumnIcon(
+              matched ? AutumnIcons.check : AutumnIcons.close,
+              size: 15,
+              color: matched ? p.positive : p.negative,
             ),
           ),
         ],

@@ -273,7 +273,6 @@ class AppState extends ChangeNotifier {
   ThemeMode get themeMode => switch (themePreference) {
         AutumnThemePreference.light => ThemeMode.light,
         AutumnThemePreference.dark => ThemeMode.dark,
-        AutumnThemePreference.autumn => ThemeMode.light,
         AutumnThemePreference.system => ThemeMode.system,
       };
 

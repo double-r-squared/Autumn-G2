@@ -187,8 +187,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
   Chrome enforces a 500 px minimum window, so use CDP
   `Emulation.setDeviceMetricsOverride` at 390×844 (`deviceScaleFactor: 2`) to
   capture `assets/screenshot.png` (tasks root; `?reset=1` auto-seeds all three
-  canned tasks), `assets/screenshot-autumn.png` (toggle to Autumn theme),
-  `assets/screenshot-case.png` (`?demo=1`), `assets/screenshot-activity.png`
+  canned tasks), `assets/screenshot-case.png` (`?demo=1`),
+  `assets/screenshot-activity.png`
   (expanded activity groups), `assets/screenshot-case-detail.png` (nested
   results detail), `assets/screenshot-doctoral.png` (`?demo=1&doctoral=1`),
   `assets/screenshot-settings.png`, `assets/screenshot-people-list.png`, and

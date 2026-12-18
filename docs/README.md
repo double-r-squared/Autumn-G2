@@ -46,11 +46,11 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
   `@evenrealities/even_hub_sdk` (currently `0.0.16`) with `npm run build:sdk`.
 - `lib/models/hud_layout.dart` owns the 576 × 288 canvas constants and the JSON
   payload shape for page creation/rebuild.
-- `lib/theme/autumn_theme.dart` owns nutshell's palette/type scale plus an
-  Autumn palette sampled from autumn.ai's site, Material theme, and Forui
-  theme. `lib/widgets/autumn_widgets.dart` wraps Forui widgets and
-  even-toolkit pixel icons in nutshell-style primitives (cards, yellow buttons,
-  inputs, icon buttons, segmented control, empty state, status dot).
+- `lib/theme/autumn_theme.dart` owns nutshell's Light/Dark palette and type
+  scale, Material theme, and Forui theme. `lib/widgets/autumn_widgets.dart`
+  wraps Forui widgets and even-toolkit pixel icons in nutshell-style primitives
+  (cards, yellow buttons, inputs, icon buttons, segmented control, empty state,
+  status dot).
 - `AppState` persists tasks/settings to `lib/services/storage/` (localStorage
   on web, memory fallback elsewhere): title/custom-title flag, prompts, rows,
   output kind, errors, messages/answer, remote row-count hints, timestamps,
@@ -80,7 +80,8 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    and the expanded body omits anything already shown in the header. Field
    rows stay inline when they fit on one line and fall back to label-above-value
    when they wrap; field labels are humanized (`rule_` stripped, underscores as
-   spaces), and `rule_*` `match` rows collapse to a stylized green check icon.
+   spaces), `rule_*` `match` rows collapse to a right-aligned green check icon,
+   `not match` shows a red X, and other values pass through as text.
    URLs in field values, sources, and profile sections are underlined and open
    externally on tap. Company rows use a contained logo thumbnail with
    initials fallback; people rows use a headshot/initials fallback with name +
@@ -126,10 +127,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    persisted Glasses layout controls (menu width default 128 px + preview
    chars default 330), and fixture reload.
 6. **Header** — compact nutshell-style bar on the Tasks root only, with a
-   theme toggle cycling Light → Dark → Autumn → System (default Dark) and a
-   Settings gear. Task view and Settings hide these icons for extra space;
-   Task has its own back/rename header and Settings has its own back header.
-   The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
+   theme toggle cycling Light → Dark → System (default Dark) and a Settings
+   gear. Task view and Settings hide these icons for extra space; Task has its
+   own back/rename header and Settings has its own back header.
 7. **Autumn task flow** — `GET /task?limit=50` → tasks list (live mode) with
    lazy `GET /task/{id}?wait=0` + `GET /task/{id}/output?limit=100` (prompts,
    response, tool/credit meta, rows, optional schema); new runs use
@@ -211,7 +211,7 @@ direct-results helpers used by tests. Screens are `HudScreen.tasks`,
 | `lib/main.dart` | App shell: theme mode, compact header, tasks/task switch |
 | `lib/app_state.dart` | Tasks, bridge, theme, settings, task flow, dev hooks |
 | `lib/models/saved_task.dart` | Saved task model (rows, prompts, title flags) |
-| `lib/theme/autumn_theme.dart` | Nutshell + Autumn palette tokens, typography, Material/Forui themes |
+| `lib/theme/autumn_theme.dart` | Nutshell Light/Dark palette tokens, typography, Material/Forui themes |
 | `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
 | `lib/widgets/glasses_card.dart` | Settings Glasses card with Connect control |
 | `lib/widgets/profile_headshot.dart` | Shared phone headshot/company-logo thumbnail with initials fallback |

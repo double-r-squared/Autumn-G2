@@ -4,20 +4,17 @@ import 'package:material_ui/material_ui.dart';
 enum AutumnThemePreference {
   light,
   dark,
-  autumn,
   system;
 
   AutumnThemePreference get next => switch (this) {
     AutumnThemePreference.light => AutumnThemePreference.dark,
-    AutumnThemePreference.dark => AutumnThemePreference.autumn,
-    AutumnThemePreference.autumn => AutumnThemePreference.system,
+    AutumnThemePreference.dark => AutumnThemePreference.system,
     AutumnThemePreference.system => AutumnThemePreference.light,
   };
 
   String label({required bool systemIsDark}) => switch (this) {
     AutumnThemePreference.light => 'Theme: Light',
     AutumnThemePreference.dark => 'Theme: Dark',
-    AutumnThemePreference.autumn => 'Theme: Autumn',
     AutumnThemePreference.system =>
       'Theme: System (${systemIsDark ? 'Dark' : 'Light'})',
   };
@@ -104,29 +101,6 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
     negative: Color(0xFFEF5350),
     inputBg: Color(0x14FFFFFF),
     overlay: Color(0x99000000),
-  );
-
-  /// Warm light palette sampled from autumn.ai's site tokens (cream surfaces,
-  /// espresso primary, muted stone text, autumn-orange accent highlight).
-  static const autumn = AutumnPalette(
-    brightness: Brightness.light,
-    bg: Color(0xFFF4F1EC),
-    surface: Color(0xFFFDFCFC),
-    surfaceLight: Color(0xFFF0EEEB),
-    surfaceLighter: Color(0xFFEAE6E1),
-    text: Color(0xFF100F0F),
-    textDim: Color(0xFF7A726C),
-    textMuted: Color(0xFF9B938C),
-    textHighlight: Color(0xFFF8F8F7),
-    border: Color(0xFFDCD5CE),
-    borderLight: Color(0xFFECE9E4),
-    accent: Color(0xFF2E2219),
-    accentAlpha: Color(0x142E2219),
-    accentWarning: Color(0xFFD86B23),
-    positive: Color(0xFF4BB956),
-    negative: Color(0xFFD14B45),
-    inputBg: Color(0x0F2E2219),
-    overlay: Color(0x80000000),
   );
 
   static AutumnPalette ofBrightness(Brightness brightness) =>

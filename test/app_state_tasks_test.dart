@@ -248,7 +248,7 @@ void main() {
     state.dispose();
   });
 
-  test('theme defaults to dark and cycles through palettes', () {
+  test('theme defaults to dark and cycles light, dark, and system', () {
     final state = AppState(
       settingsStore: MemorySettingsStore(),
       glassesService: _FakeGlasses(),
@@ -256,7 +256,11 @@ void main() {
     );
     expect(state.themePreference, AutumnThemePreference.dark);
     state.cycleTheme();
-    expect(state.themePreference, AutumnThemePreference.autumn);
+    expect(state.themePreference, AutumnThemePreference.system);
+    state.cycleTheme();
+    expect(state.themePreference, AutumnThemePreference.light);
+    state.cycleTheme();
+    expect(state.themePreference, AutumnThemePreference.dark);
     state.dispose();
   });
 

@@ -22,19 +22,15 @@ class AutumnApp extends StatelessWidget {
     return ValueListenableBuilder<AutumnThemePreference>(
       valueListenable: state.themeNotifier,
       builder: (context, preference, _) {
-        final lightPalette = preference == AutumnThemePreference.autumn
-            ? AutumnPalette.autumn
-            : AutumnPalette.light;
         return MaterialApp(
           title: 'Autumn G2',
           debugShowCheckedModeBanner: false,
-          theme: buildMaterialTheme(lightPalette),
+          theme: buildMaterialTheme(AutumnPalette.light),
           darkTheme: buildMaterialTheme(AutumnPalette.dark),
           themeMode: state.themeMode,
           builder: (context, child) {
-            final palette = preference == AutumnThemePreference.autumn
-                ? AutumnPalette.autumn
-                : AutumnPalette.ofBrightness(Theme.of(context).brightness);
+            final palette =
+                AutumnPalette.ofBrightness(Theme.of(context).brightness);
             return FTheme(
               data: buildForuiTheme(palette),
               child: child ?? const SizedBox.shrink(),
@@ -62,7 +58,6 @@ class AppShell extends StatelessWidget {
         final effectiveDark = switch (state.themePreference) {
           AutumnThemePreference.light => false,
           AutumnThemePreference.dark => true,
-          AutumnThemePreference.autumn => false,
           AutumnThemePreference.system => systemIsDark,
         };
         final themeLabel =

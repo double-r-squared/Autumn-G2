@@ -42,8 +42,8 @@ Enterprise mobile SDK path is intentionally stubbed for later.
   Real task responses used to keep canned shapes in sync with live Autumn stay
   only in gitignored `web/dev/reference/` as local references; they are not
   used by the demo, screenshots, or shipped build.
-- **Theming:** Light, Dark (default), Autumn (autumn.ai palette), and System;
-  persisted HUD layout sliders for menu width and preview characters.
+- **Theming:** Light, Dark (default), and System; persisted HUD layout sliders
+  for menu width and preview characters.
 
 All screenshots below are captured in canned mode from the local synthetic
 fixtures in `web/dev/` — no live account data or real task results.
@@ -58,9 +58,9 @@ fixtures in `web/dev/` — no live account data or real task results.
 | --- | --- |
 | ![Schema-ordered results detail view](assets/screenshot-case-detail.png) | ![People profile with clickable links](assets/screenshot-people.png) |
 
-| Tasks (Dark, default) | Tasks (Autumn) | Settings |
-| --- | --- | --- |
-| ![Tasks list with all canned tasks](assets/screenshot.png) | ![Tasks in the Autumn theme](assets/screenshot-autumn.png) | ![Settings with API key, plan, credits, and Connect](assets/screenshot-settings.png) |
+| Tasks (Dark, default) | Settings |
+| --- | --- |
+| ![Tasks list with all canned tasks](assets/screenshot.png) | ![Settings with API key, plan, credits, and Connect](assets/screenshot-settings.png) |
 
 ## On the glasses
 

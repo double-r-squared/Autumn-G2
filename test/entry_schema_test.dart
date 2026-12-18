@@ -46,8 +46,15 @@ void main() {
     );
     expect(scaffold.fields.last.isRule, isTrue);
     expect(scaffold.fields.last.isRuleMatch, isTrue);
+    expect(scaffold.fields.last.isRuleNotMatch, isFalse);
     expect(autumnFieldLabel('rule_studies_graph_theory'), 'Studies graph theory');
     expect(autumnFieldLabel('region_since'), 'Region since');
+    expect(isRuleMatchValue('match'), isTrue);
+    expect(isRuleMatchValue('matched'), isFalse);
+    expect(isRuleNotMatchValue('not match'), isTrue);
+    expect(isRuleNotMatchValue('no_match'), isTrue);
+    expect(isRuleNotMatchValue('unclear'), isFalse);
+    expect(isRuleNotMatchValue('unsure'), isFalse);
   });
 
   test('scaffold exposes title, image, summary and explicit remaining fields', () {

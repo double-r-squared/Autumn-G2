@@ -240,8 +240,8 @@ built-in company/person/research templates and generic fallback as defaults.
 - **README screenshots stay current:** whenever phone or HUD UI changes,
   recapture and replace `assets/screenshot.png`, `assets/screenshot-case*.png`,
   `assets/screenshot-activity.png`, `assets/screenshot-doctoral.png`,
-  `assets/screenshot-settings.png`, `assets/screenshot-autumn.png`,
-  `assets/screenshot-people*.png`, `assets/glasses-*.png`, `assets/logo.png`,
+  `assets/screenshot-settings.png`, `assets/screenshot-people*.png`,
+  `assets/glasses-*.png`, `assets/logo.png`,
   and any README image embeds in the same change so the README reflects the
   current UI rather than an older iteration. README captures use canned
   fixtures, not live account results.

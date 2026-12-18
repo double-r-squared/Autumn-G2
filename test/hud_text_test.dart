@@ -342,16 +342,20 @@ void main() {
       'institution': <String, dynamic>{'value': 'Northwind Computing Center'},
       'rule_studies_graph_theory': <String, dynamic>{'value': 'match'},
       'rule_region_tenure_over_5_years': <String, dynamic>{'value': 'unclear'},
+      'rule_chain_link': <String, dynamic>{'value': 'not match'},
+      'rule_extra_check': <String, dynamic>{'value': 'unsure'},
       'graph_theory_focus': <String, dynamic>{'value': 'Graph theory'},
     });
 
     final pages = entryPages(row, index: 0, total: 1);
-    final text = pages.single.text;
+    final text = pages.map((page) => page.text).join('\n');
     expect(text, startsWith('Avery Chen'));
     expect(text, contains('Institution: Northwind Computing Center'));
     expect(text, contains('Studies graph theory: match'));
     expect(text, isNot(contains('rule_')));
     expect(text, contains('Region tenure over 5 years: unclear'));
+    expect(text, contains('Chain link: not match'));
+    expect(text, contains('Extra check: unsure'));
     expect(text, isNot(contains('Name: Avery Chen')));
   });
 }

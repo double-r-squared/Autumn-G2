@@ -215,17 +215,16 @@ and `Source: ...` lines; broader schema-driven company formatting remains in
 
 ## Phone UI
 
-Flutter + Forui (`forui: ^0.28.1`) with nutshell typography and three palettes
-in `lib/theme/autumn_theme.dart` (Light, Dark, and an Autumn palette sampled
-from autumn.ai's cream `#F4F1EC` / surface `#FDFCFC` / espresso `#2E2219` /
-orange `#D86B23` tokens), shared wrappers in `lib/widgets/autumn_widgets.dart`,
-and the 191-icon Even pixel-art set from even-toolkit in `assets/icons/` (MIT;
-see `assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
+Flutter + Forui (`forui: ^0.28.1`) with nutshell typography and two palettes in
+`lib/theme/autumn_theme.dart` (Light and Dark), shared wrappers in
+`lib/widgets/autumn_widgets.dart`, and the 191-icon Even pixel-art set from
+even-toolkit in `assets/icons/` (MIT; see
+`assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
 approximates nutshell's FK Grotesk.
 
 - **Header** (compact, `px-3 pt-2 pb-1`, **root screen only**): theme toggle
-  on the left cycling Light → Dark → Autumn → System (default Dark, sun/moon
-  icon reflecting the effective theme); Settings gear on the right. These
+  on the left cycling Light → Dark → System (default Dark, sun/moon icon
+  reflecting the effective theme); Settings gear on the right. These
   icons are hidden on the Task screen and Settings screen to give them more
   vertical space. The Task header owns back/rename; Settings has its own back
   header to return to the Tasks root.
@@ -257,8 +256,11 @@ approximates nutshell's FK Grotesk.
     line breaks). Field labels are humanized (leading `rule_`/`rules_` prefix
     stripped, `_`/`-` replaced with spaces, first letter capitalized). Rule
     fields whose value is `match` collapse to a single line with a green
-    stylized check icon instead of the word `match`; other values stay inline
-    as `Label: value`. Every URL in field values, `Source:` lines, Sources,
+    stylized check icon on the right instead of the word `match`; values
+    matching `not match`/`no match`/`mismatch` show a red X icon on the right;
+    any other value (for example `unclear` or `unsure`) is passed through
+    inline as `Label: value`. Every URL in field values, `Source:` lines,
+    Sources,
     profile sections, and Links is underlined and tappable to open externally.
     Expanded people rows become the full profile view inline: 64px headshot
     (or initials), name + headline, then body starting with `LOCATION:` (no
@@ -374,7 +376,6 @@ approximates nutshell's FK Grotesk.
 - Phone nested results detail: [`assets/screenshot-case-detail.png`](../assets/screenshot-case-detail.png)
 - Phone doctoral ancestry task: [`assets/screenshot-doctoral.png`](../assets/screenshot-doctoral.png)
 - Phone Settings + Glasses card/layout: [`assets/screenshot-settings.png`](../assets/screenshot-settings.png)
-- Phone Autumn theme: [`assets/screenshot-autumn.png`](../assets/screenshot-autumn.png)
 - Phone People task: [`assets/screenshot-people-list.png`](../assets/screenshot-people-list.png)
 - Phone People profile: [`assets/screenshot-people.png`](../assets/screenshot-people.png)
 - Glasses tasks split view: [`assets/glasses-cases.png`](../assets/glasses-cases.png)

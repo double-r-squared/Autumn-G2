@@ -206,8 +206,9 @@ elsewhere):
   inline, and >4 entries add an opaque **Collapse all** / **Expand all** pill
   bottom-left and keep the glasses toggle bottom-right. Entry headers show the
   name plus one following field (the expanded body omits it), fields are
-  humanized and adaptive inline/stacked, `rule_*` matches show a check icon on
-  the phone, and URLs are tappable links.
+  humanized and adaptive inline/stacked, `rule_*` matches show a right-aligned
+  check (not-match shows an X; other values pass through) on the phone, and
+  URLs are tappable links.
   Running a prompt updates rows/kind and saves immediately; the outer layer
   also keeps the persistent glasses toggle above the composer.
 - **Phone task visibility**: the outer chat layer shows the latest user prompt
@@ -254,7 +255,8 @@ presentation:
   `rules_` prefix stripped, `_`/`-` replaced with spaces, first letter
   capitalized), value, source URL, and optional schema description preserved
   for explicit display. Rule fields with a `match` value are flagged for the
-  phone's check-icon row treatment.
+  phone's check-icon row treatment; `not match`/`no match`/`mismatch` values
+  use an X icon, and any other value passes through as text.
 
 Higher-level UI (header thumbnails, result rows, previews) only consumes the
 title/image/summary roles; the detail views show the explicit fields. Existing
@@ -343,7 +345,7 @@ screenshots, or shipped build:
 
 | File | Rows | Contents | Initial sample hook |
 | --- | --- | --- | --- |
-| `web/dev/autumn_response.json` | 16 | **Cascadia Graph Theory Researchers** (`research`); synthetic task name, `spec.brief` + two sent `queued_messages`, `message`, multi-turn `events` for activity groups, and schema fields `name`, `institution`, `graph_theory_focus`, `region_since`, `profile_url`, `linkedin_url` (plus per-row `rule_*` fields with `match`/`unclear` checks) | default / `?demo=1` |
+| `web/dev/autumn_response.json` | 16 | **Cascadia Graph Theory Researchers** (`research`); synthetic task name, `spec.brief` + two sent `queued_messages`, `message`, multi-turn `events` for activity groups, and schema fields `name`, `institution`, `graph_theory_focus`, `region_since`, `profile_url`, `linkedin_url` (plus per-row `rule_*` fields with `match`/`unclear`/`not match` checks) | default / `?demo=1` |
 | `web/dev/autumn_doctoral_response.json` | 15 | **Sample Doctoral Ancestry Tree** (`research`); synthetic `spec.brief`, multi-turn `events`, and schema fields `name`, `generation`, `doctoral_student`, `phd_institution`, `phd_year`, `dissertation`, `doctoral_advisors`, `genealogy_url` (plus `rule_chain_link`) | `?doctoral=1` |
 | `web/dev/autumn_profile_response.json` | 12 | **People profile sample** (`person`); Claude Shannon, Grace Hopper, Alan Turing, Ada Lovelace, Marie Curie, Albert Einstein, Katherine Johnson, John von Neumann, Donald Knuth, Barbara Liskov, Margaret Hamilton, Tim Berners-Lee | `?profile=1` |
 
