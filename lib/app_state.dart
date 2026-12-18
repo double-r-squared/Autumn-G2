@@ -40,6 +40,7 @@ class AppState extends ChangeNotifier {
     _glasses.initialize();
     if (_demo) unawaited(_startDemo());
     if (hasSavedApiKey) unawaited(refreshCredits());
+    if (!useFixture && hasSavedApiKey) unawaited(refreshTasks());
   }
 
   static const String demoPrompt =
@@ -56,6 +57,7 @@ class AppState extends ChangeNotifier {
   AutumnApi? _api;
   Timer? _layoutRefreshTimer;
   int _creditsRequestId = 0;
+  int _tasksRequestId = 0;
   int _navWidth = HudLayoutConfig.defaultNavWidth;
   int _previewChars = HudLayoutConfig.defaultPreviewChars;
   int _taskSequence = 0;
@@ -76,14 +78,20 @@ class AppState extends ChangeNotifier {
   AutumnCredits? credits;
   bool creditsLoading = false;
   String? creditsError;
+  bool tasksLoading = false;
+  String? tasksError;
 
   final List<SavedTask> _tasks = <SavedTask>[];
+  final Set<String> _remoteRowsLoaded = <String>{};
+  final Set<String> _loadingTaskIds = <String>{};
   String? _activeTaskId;
   bool _autostarted = false;
 
   List<SavedTask> get tasks => _tasks;
   String? get activeTaskId => _activeTaskId;
   SavedTask? get activeTask => _taskById(_activeTaskId);
+  bool get activeTaskLoading =>
+      _activeTaskId != null && _loadingTaskIds.contains(_activeTaskId);
   List<AutumnRow> get rows => activeTask?.rows ?? const <AutumnRow>[];
   String? get outputKind => activeTask?.outputKind;
   String? get error => activeTask?.error;
@@ -120,11 +128,12 @@ class AppState extends ChangeNotifier {
     }
     final current = activeTask;
     if (current != null) {
+      if (activeTaskLoading) return 'Loading results...';
       if (current.error != null) return 'Error';
       final kind = current.outputKind == null
           ? ''
           : ' · ${current.outputKind}';
-      return '${current.rows.length} entries$kind';
+      return '${current.resultCount} entries$kind';
     }
     if (bridge == GlassesConnectionState.connected) return 'Ready';
     return 'Bridge: ${bridge.name}';
@@ -160,6 +169,7 @@ class AppState extends ChangeNotifier {
             FixtureSample.profile.name
         ? FixtureSample.profile
         : FixtureSample.companies;
+    useFixture = _store.getString(useFixtureStorageKey) != 'false';
     final storedVersion = _store.getString(modelVersionStorageKey);
     if (storedVersion != null && isKnownAutumnModelTier(storedVersion)) {
       version = storedVersion;
@@ -233,6 +243,9 @@ class AppState extends ChangeNotifier {
   void setTab(AppTab value) {
     tab = value;
     notifyListeners();
+    if (value == AppTab.assistant && !useFixture && hasSavedApiKey) {
+      unawaited(refreshTasks());
+    }
   }
 
   AutumnThemePreference get themePreference => themeNotifier.value;
@@ -267,16 +280,24 @@ class AppState extends ChangeNotifier {
   }
 
   void openTask(String id) {
-    if (_taskById(id) == null) return;
+    final item = _taskById(id);
+    if (item == null) return;
     _activeTaskId = id;
     tab = AppTab.assistant;
     notifyListeners();
+    if (!useFixture &&
+        !_remoteRowsLoaded.contains(id) &&
+        item.rows.isEmpty &&
+        hasSavedApiKey) {
+      unawaited(_loadRemoteRows(item));
+    }
   }
 
   void closeTask() {
     if (_activeTaskId == null) return;
     _activeTaskId = null;
     notifyListeners();
+    if (!useFixture && hasSavedApiKey) unawaited(refreshTasks());
   }
 
   void renameTask(String title, {String? taskId}) {
@@ -303,7 +324,14 @@ class AppState extends ChangeNotifier {
     credits = null;
     creditsError = null;
     creditsLoading = false;
-    if (!useFixture) _resetApi();
+    if (key.isEmpty) {
+      _tasksRequestId++;
+      tasksLoading = false;
+      tasksError = null;
+    } else if (!useFixture) {
+      _resetApi();
+      unawaited(refreshTasks());
+    }
     notifyListeners();
     if (key.isNotEmpty) unawaited(refreshCredits());
   }
@@ -386,8 +414,122 @@ class AppState extends ChangeNotifier {
   void setUseFixture(bool value) {
     if (useFixture == value) return;
     useFixture = value;
+    _store.setString(useFixtureStorageKey, value ? 'true' : 'false');
     _resetApi();
+    if (value) {
+      _tasksRequestId++;
+      tasksLoading = false;
+      tasksError = null;
+    } else if (hasSavedApiKey) {
+      unawaited(refreshTasks());
+    }
     notifyListeners();
+  }
+
+  Future<void> refreshTasks() async {
+    final key = apiKey.trim();
+    if (_disposed || useFixture || key.isEmpty || busy) return;
+    final requestId = ++_tasksRequestId;
+    tasksLoading = true;
+    tasksError = null;
+    notifyListeners();
+    try {
+      final remote = await _apiForMode().listTasks();
+      if (_disposed || requestId != _tasksRequestId || useFixture) return;
+      _mergeRemoteTasks(remote);
+      _saveTasks();
+      if (_hud.isOpen) {
+        await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
+      }
+    } on Object catch (e) {
+      if (_disposed || requestId != _tasksRequestId) return;
+      tasksError = e.toString();
+    } finally {
+      if (!_disposed && requestId == _tasksRequestId) {
+        tasksLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void _mergeRemoteTasks(List<AutumnTask> remote) {
+    final existing = <String, SavedTask>{
+      for (final item in List<SavedTask>.from(_tasks)) item.id: item,
+    };
+    final merged = <SavedTask>[];
+    final now = DateTime.now();
+    for (final info in remote) {
+      final current = existing.remove(info.id);
+      final remoteTitle = info.name?.trim();
+      if (current != null) {
+        if (!current.titleCustomized &&
+            remoteTitle != null &&
+            remoteTitle.isNotEmpty) {
+          current.title = remoteTitle;
+        }
+        if (info.updatedAt != null) current.updatedAt = info.updatedAt!;
+        current.remoteRowCount = info.rowCount;
+        if (info.state == 'failed' || info.state == 'canceled') {
+          current.error ??= info.message ?? 'Task ${info.state}.';
+        } else if (info.done) {
+          current.error = null;
+        }
+        merged.add(current);
+      } else {
+        merged.add(
+          SavedTask(
+            id: info.id,
+            title: (remoteTitle != null && remoteTitle.isNotEmpty)
+                ? remoteTitle
+                : 'Untitled task',
+            hasPrompted: true,
+            rows: const <AutumnRow>[],
+            remoteRowCount: info.rowCount,
+            createdAt: info.createdAt ?? info.updatedAt ?? now,
+            updatedAt: info.updatedAt ?? info.createdAt ?? now,
+          ),
+        );
+      }
+    }
+    final active = _taskById(_activeTaskId);
+    if (active != null && !merged.any((item) => item.id == active.id)) {
+      merged.insert(0, active);
+    }
+    _tasks
+      ..clear()
+      ..addAll(merged);
+    if (_activeTaskId != null &&
+        !_tasks.any((item) => item.id == _activeTaskId)) {
+      _activeTaskId = null;
+    }
+  }
+
+  Future<void> _loadRemoteRows(SavedTask item) async {
+    if (_disposed ||
+        useFixture ||
+        !hasSavedApiKey ||
+        !_loadingTaskIds.add(item.id)) {
+      return;
+    }
+    notifyListeners();
+    try {
+      final output = await _apiForMode().rows(item.id);
+      if (_disposed) return;
+      item.rows = output.rows;
+      item.outputKind = output.kind ?? item.outputKind;
+      item.remoteRowCount = output.rows.length;
+      item.error = null;
+      item.updatedAt = DateTime.now();
+      _remoteRowsLoaded.add(item.id);
+      _saveTasks();
+    } on Object catch (e) {
+      if (_disposed) return;
+      item.error = e.toString();
+      _saveTasks();
+    } finally {
+      _loadingTaskIds.remove(item.id);
+      if (!_disposed) notifyListeners();
+    }
   }
 
   void setVersion(String value) {
@@ -483,6 +625,7 @@ class AppState extends ChangeNotifier {
     _busyLabel = null;
     _saveTasks();
     notifyListeners();
+    var completed = false;
 
     try {
       if (files.isNotEmpty && useFixture) {
@@ -512,12 +655,28 @@ class AppState extends ChangeNotifier {
         notifyListeners();
       }
 
+      final continuingRemoteId = (!useFixture &&
+              draftId == null &&
+              target.id.isNotEmpty &&
+              !target.id.startsWith('task-'))
+          ? target.id
+          : null;
       task = await api.start(
         input,
         version: version,
-        taskId: draftId,
+        taskId: draftId ?? continuingRemoteId,
         inputFiles: uploaded,
       );
+      if (!useFixture && task!.id.isNotEmpty && task!.id != target.id) {
+        final newId = task!.id;
+        final oldId = target.id;
+        _tasks.removeWhere(
+          (item) => item.id == newId && !identical(item, target),
+        );
+        target.id = newId;
+        if (_activeTaskId == oldId) _activeTaskId = newId;
+        _saveTasks();
+      }
       _busyLabel = null;
       notifyListeners();
 
@@ -555,14 +714,17 @@ class AppState extends ChangeNotifier {
       final output = await api.rows(finished.id);
       target.rows = output.rows;
       target.outputKind = output.kind;
+      target.remoteRowCount = output.rows.length;
       target.error = null;
       target.updatedAt = DateTime.now();
+      _remoteRowsLoaded.add(target.id);
       _saveTasks();
       if (_hud.isOpen) {
         final activeId =
             _activeTaskId ?? _taskIdForPrompt(_promptForSample(fixtureSample));
         await _hud.openTasks(_tasks, activeTaskId: activeId);
       }
+      completed = true;
     } on Object catch (e) {
       target.error = e.toString();
       _saveTasks();
@@ -570,6 +732,9 @@ class AppState extends ChangeNotifier {
       _busyLabel = null;
       busy = false;
       notifyListeners();
+      if (completed && !useFixture && !_disposed) {
+        unawaited(refreshTasks());
+      }
     }
   }
 

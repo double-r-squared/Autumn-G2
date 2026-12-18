@@ -6,6 +6,8 @@
   "scripts": {
     "build:sdk": "esbuild node_modules/@evenrealities/even_hub_sdk/dist/index.js --bundle --format=iife --global-name=EvenHubSDK --outfile=web/even_hub_sdk.js",
     "dev": "flutter run -d web-server --web-port 5173",
+    "dev:live": "flutter run -d web-server --web-port 5173 --web-hostname 127.0.0.1 --dart-define=AUTUMN_API_BASE=http://127.0.0.1:8787",
+    "proxy": "node tool/autumn_proxy.mjs",
     "sim": "evenhub-simulator http://localhost:5173",
     "sim:demo": "evenhub-simulator \"http://localhost:5173/?autostart=1\"",
     "analyze": "flutter analyze",

@@ -51,9 +51,12 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
   theme. `lib/widgets/autumn_widgets.dart` wraps Forui widgets and
   even-toolkit pixel icons in nutshell-style primitives (cards, yellow buttons,
   inputs, icon buttons, segmented control, empty state, status dot).
-- `AppState` persists tasks to `lib/services/storage/` (localStorage on web,
-  memory fallback elsewhere): title/custom-title flag, prompts, rows, output
-  kind, errors, timestamps.
+- `AppState` persists tasks/settings to `lib/services/storage/` (localStorage
+  on web, memory fallback elsewhere): title/custom-title flag, prompts, rows,
+  output kind, errors, messages/answer, remote row-count hints, timestamps,
+  theme/layout/model tier, API key, and the canned/live (`autumn:use-fixture`)
+  choice. In live mode, account tasks from `GET /task` are canonical; loaded
+  output rows are lazily fetched per task and cached locally.
 
 ## Current behavior
 
@@ -109,9 +112,12 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    Settings gear. Task view and Settings hide these icons for extra space;
    Task has its own back/rename header and Settings has its own back header.
    The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
-7. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
-   `GET /task/{id}/output?limit=100`; rows are parsed into dynamic fields with
-   `_sources` URLs and `output.kind` (`research` / `person` / `company`). See
+7. **Autumn task flow** — `GET /task?limit=50` → tasks list (live mode) with
+   lazy `GET /task/{id}/output?limit=100`; new runs use `POST /task` → poll
+   `GET /task/{id}?wait=50` → `GET /task/{id}/output?limit=100`. Rows are
+   parsed into dynamic fields with `_sources` URLs and `output.kind`
+   (`research` / `person` / `company`). Live browser calls need the local dev
+   proxy (`npm run proxy` + `npm run dev:live`) or an allowed CORS origin; see
    [autumn.md](autumn.md).
 8. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
    headshot + name/headline header, full-width `LOCATION:` line below the

@@ -1,7 +1,7 @@
 import '../services/autumn/autumn_models.dart';
 
 class SavedTask {
-  final String id;
+  String id;
   String title;
   bool titleCustomized;
   bool hasPrompted;
@@ -11,6 +11,7 @@ class SavedTask {
   String? error;
   String? lastMessage;
   String? answer;
+  int? remoteRowCount;
   final DateTime createdAt;
   DateTime updatedAt;
 
@@ -25,11 +26,14 @@ class SavedTask {
     this.error,
     this.lastMessage,
     this.answer,
+    this.remoteRowCount,
     required this.createdAt,
     DateTime? updatedAt,
   })  : prompts = prompts ?? <String>[],
         rows = rows ?? <AutumnRow>[],
         updatedAt = updatedAt ?? createdAt;
+
+  int get resultCount => rows.isNotEmpty ? rows.length : (remoteRowCount ?? 0);
 
   factory SavedTask.fromJson(Map<String, dynamic> json) {
     final rawRows = json['rows'];
@@ -58,6 +62,7 @@ class SavedTask {
       error: json['error']?.toString(),
       lastMessage: json['last_message']?.toString(),
       answer: json['answer']?.toString(),
+      remoteRowCount: (json['remote_row_count'] as num?)?.toInt(),
       createdAt: created,
       updatedAt: updated,
     );
@@ -75,6 +80,7 @@ class SavedTask {
       'error': error,
       'last_message': lastMessage,
       'answer': answer,
+      'remote_row_count': remoteRowCount,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

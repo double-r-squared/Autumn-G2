@@ -110,6 +110,7 @@ class AutumnRow {
 
 class AutumnTask {
   final String id;
+  final String? name;
   final String state;
   final bool done;
   final String? message;
@@ -121,9 +122,12 @@ class AutumnTask {
   final int? toolCalls;
   final int? creditsUsed;
   final int? queuePosition;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const AutumnTask({
     required this.id,
+    this.name,
     required this.state,
     required this.done,
     this.message,
@@ -135,6 +139,8 @@ class AutumnTask {
     this.toolCalls,
     this.creditsUsed,
     this.queuePosition,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory AutumnTask.fromJson(Map<String, dynamic> json) {
@@ -179,21 +185,30 @@ class AutumnTask {
         progress is Map ? asInt(progress['rows']) : null;
     final queuePosition = asInt(json['queue_position']) ??
         (queue is Map ? asInt(queue['position']) : null);
+    DateTime? parseDate(Object? value) {
+      final raw = value?.toString().trim();
+      if (raw == null || raw.isEmpty) return null;
+      return DateTime.tryParse(raw);
+    }
 
     return AutumnTask(
       id: (json['task_id'] ?? json['id'] ?? '').toString(),
+      name: json['name']?.toString(),
       state: (json['state'] ?? json['status'] ?? 'unknown').toString(),
       done: json['done'] == true,
       message: json['message']?.toString(),
       answer: json['answer']?.toString(),
       stage: json['stage']?.toString(),
       activity: json['activity']?.toString(),
-      rowCount: progressRows ?? asInt(json['output_count']) ?? 0,
+      rowCount:
+          progressRows ?? asInt(json['output_count']) ?? asInt(json['rows']) ?? 0,
       progressTarget:
           progress is Map ? asInt(progress['target']) : null,
       toolCalls: toolCount(),
       creditsUsed: asInt(json['credits_used']),
       queuePosition: queuePosition,
+      createdAt: parseDate(json['created_at']),
+      updatedAt: parseDate(json['updated_at']),
     );
   }
 

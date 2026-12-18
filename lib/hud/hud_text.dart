@@ -211,7 +211,7 @@ String taskPreview(
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,
 }) {
-  final count = item.rows.length;
+  final count = item.resultCount;
   final title = truncate(oneLine(item.title), 44);
   final countLine = '$count ${count == 1 ? 'result' : 'results'}';
   final names = item.rows

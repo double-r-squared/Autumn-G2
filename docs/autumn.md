@@ -10,34 +10,61 @@ results → one scrollable entry page with all fields for the selected row (see
 `AutumnApi` (`lib/services/autumn/autumn_api.dart`) has two implementations
 behind one interface:
 
-- `HttpAutumnApi` — live `https://api.autumn.ai` client.
+- `HttpAutumnApi` — live `https://api.autumn.ai` client (base overridable via
+  `--dart-define=AUTUMN_API_BASE=...`, shared by `HttpAutumnCreditsApi`).
 - `FixtureAutumnApi` — canned response loaded over HTTP from
-  `/dev/autumn_response.json` (default in dev, toggleable in Settings).
+  `/dev/autumn_response.json` (default in dev, toggleable in Settings; the
+  choice persists under `autumn:use-fixture`).
 
 `AppState` picks the implementation on first run. Switching the canned
 response switch or changing the API key while live resets the client.
+
+### Browser CORS and the dev proxy
+
+`api.autumn.ai` answers CORS preflights only for allowed origins
+(`https://platform.autumn.ai` at the time of testing); it returns
+`access-control-allow-origin` only for that origin and otherwise rejects with
+`Disallowed CORS origin`. A browser/WebView page served from
+`http://127.0.0.1:5173` therefore sees `ClientException: Failed to fetch` even
+with a valid key. `tool/autumn_proxy.mjs` is a local dev proxy on
+`http://127.0.0.1:8787` that forwards `/task`, `/tasks`, `/upload`, and
+`/credits` to `https://api.autumn.ai`, adds CORS headers for local dev, and
+preserves `X-API-Key`. Run it with `npm run proxy` and start Flutter with
+`AUTUMN_API_BASE=http://127.0.0.1:8787` (`npm run dev:live`). A released
+WebView/hosted build needs either a hosted proxy or an Autumn CORS allowlist
+entry for its origin; the API key and endpoints themselves work.
 
 ## Live API flow
 
 Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
 
-1. `POST /task` with body
+1. `GET /task?limit=50` lists account tasks (task ID, name, state, done,
+   outcome, row count, timestamps) for the live Tasks root. Tasks are
+   account-scoped and canonical on the server; the app caches loaded rows and
+   a `remote_row_count` hint locally. `Refresh`, key changes, switching to
+   live mode, returning to Tasks, and closing a task refresh the list.
+   Opening a task with no cached rows calls `GET /task/{task_id}/output`.
+2. `POST /task` with body
    `{"prompt": "...", "clarify": false, "version": "ranger"}`.
    `version` is `ranger`, `scout`, or `magpie`. With attachments the body also
-   carries the draft `task_id` and `input_files`.
+   carries the draft `task_id` and `input_files`. Continuing an already-listed
+   server task sends its `task_id`; a new live task adopts the server
+   `task_id` once `POST /task` returns.
    Structured task schemas (for example company/person profiles from the API
    docs) are not sent yet; `research` stays open-ended until those output
    schemas are decided. The HUD entry model already supports future nested
    sections and image rows.
-2. `GET /task/{task_id}?wait=50` in a loop until `done: true`.
+3. `GET /task/{task_id}?wait=50` in a loop until `done: true`.
    HTTP 429/503 pauses for `Retry-After` seconds (default 5) and retries.
    `state: failed` / `canceled` or `state: input-required` surfaces the task
-   message as an error.
-3. `GET /task/{task_id}/output?limit=100` fetches `rows`.
+   message as an error; a 402 `out_of_credits` response is shown as the task
+   error card.
+4. `GET /task/{task_id}/output?limit=100` fetches `rows`.
 
 The API key comes from `--dart-define=AUTUMN_API_KEY=...` and/or the Settings
-field (in-memory only; not persisted). If the canned response is off and the
-key is empty, the phone shows an error card instead of calling the API.
+field (persisted in local storage on web; not synced). If the canned response
+is off and the key is empty, the phone shows an error card instead of calling
+the API.
 
 ## API key and usage
 
@@ -124,7 +151,17 @@ elsewhere):
 
 - Each `SavedTask` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
   user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
-  list values), `outputKind`, `error`, `lastMessage`, `answer`, and timestamps.
+  list values), `outputKind`, `error`, `lastMessage`, `answer`,
+  `remoteRowCount` (server row-count hint for unopened live tasks), and
+  timestamps. `resultCount` prefers loaded `rows.length` and falls back to
+  `remoteRowCount`.
+- In live mode, `GET /task` replaces the visible task list with server tasks
+  (reconciling existing local rows/messages by server ID); an active unsynced
+  local draft is preserved at the top until sent. Live `run()` adopts the
+  returned server task ID, uses `task_id` for follow-up prompts, and refreshes
+  the list after completion. Remote tasks without cached rows show their
+  server row count and load `GET /task/{id}/output` lazily on open (with a
+  loading card/disabled composer while fetching).
 - New tasks get a default `task-n (YYYY-MM-DD)` title. The first submitted
   prompt becomes the title unless the user renamed the task first
   (`titleCustomized`); later prompts never override a custom or first-prompt

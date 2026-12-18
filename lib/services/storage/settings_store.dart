@@ -6,6 +6,7 @@ const String themeStorageKey = 'autumn:theme';
 const String navWidthStorageKey = 'autumn:layout:nav-width';
 const String previewCharsStorageKey = 'autumn:layout:preview-chars';
 const String fixtureSampleStorageKey = 'autumn:fixture-sample';
+const String useFixtureStorageKey = 'autumn:use-fixture';
 const String modelVersionStorageKey = 'autumn:model-version';
 // Legacy key value retained so previously saved tasks still load.
 const String tasksStorageKey = 'autumn:cases';

@@ -118,6 +118,13 @@ and shows both photo and fallback representations.
 - Tasks layer: saved local tasks with title/prompts/rows/output kind, default
   `task-n (date)` naming, rename, first-prompt titling (unless renamed first),
   inline expanded entry details, and navigation back to the task list.
+- Live task sync: when **Use canned response** is off and a key is saved, the
+  Tasks root loads account tasks from `GET /task` (with a Live account
+  Refresh action and error/retry state), shows cached row counts, and lazily
+  fetches `GET /task/{id}/output` when a task is opened. Live runs adopt the
+  server task ID and follow-up prompts pass `task_id`; the canned/live choice
+  persists under `autumn:use-fixture`. In live mode, server tasks are the
+  canonical list (with an unsynced active New task preserved until sent).
 - Autumn task flow: `POST /task` → poll `/task/{id}?wait=50` → fetch output
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
   Attachments use `POST /tasks/draft` → `POST /upload` → `POST /task`
@@ -141,7 +148,13 @@ and shows both photo and fallback representations.
   copy/remove and clear state), read `GET /credits`, show remaining/total
   credits left as a bar with plan/reset detail and refresh, and surface errors;
   key-gated forms stay hidden in live mode until a key is saved (dev canned
-  mode keeps them visible).
+  mode keeps them visible). The canned/live switch is persisted locally.
+- Live browser CORS note: `api.autumn.ai` only allows CORS origin
+  `https://platform.autumn.ai`, so direct calls from the local WebView/origin
+  fail with `ClientException: Failed to fetch` / `Disallowed CORS origin`. Use
+  the bundled dev proxy for local live testing (see below) or a hosted proxy /
+  CORS allowlist for production WebView builds. The API key itself works; this
+  is a browser-origin restriction, not an auth failure.
 - Profile layout for `person` schemas: headshot + name/headline header,
   full-width `LOCATION:`, prose and sections, clickable Links (open externally
   on phone); glasses image container via `updateImageRawData`; alias-based
@@ -199,6 +212,7 @@ lib/widgets/                      # Shared nutshell-style UI wrappers + inputs
 lib/widgets/profile_headshot.dart # Shared headshot/company-logo thumbnail
 lib/hud/                          # Tasks/results/profile text + HUD controller
 lib/services/autumn/              # Autumn models, clients, fixture, profile/company schemas
+lib/services/autumn/autumn_endpoint.dart # AUTUMN_API_BASE dart-define
 lib/services/images/              # Headshot fetch/cache for HUD image containers
 lib/views/tasks_view.dart         # Tasks list + New task button
 lib/views/task_view.dart          # Collapsible entries + growing composer
@@ -245,9 +259,24 @@ docs/                             # System documentation
    dropdown, attach files with **+** when using the live API, tap the
    **Results** card to inspect entries, then use the persistent glasses toggle
    above the composer (or bottom-right in the detail view) to show the first
-   entry on the glasses. To use the live API instead,
-   turn off **Use canned response** in Settings and enter an API key (or pass
-   `--dart-define=AUTUMN_API_KEY=...`).
+   entry on the glasses. To use the live API instead, turn off **Use canned
+   response** in Settings and enter an API key (or pass
+   `--dart-define=AUTUMN_API_KEY=...`). For local browser/WebView live calls,
+   start the dev proxy and point the app at it because of Autumn's CORS
+   allowlist:
+
+   ```bash
+   # Terminal 1 — local CORS proxy for https://api.autumn.ai
+   npm run proxy
+
+   # Terminal 2 — dev server using the proxy base URL
+   npm run dev:live
+   ```
+
+   Then run `npm run sim` in a third terminal and save the API key in Settings.
+   Live mode lists account tasks from `GET /task`; with no credits, read-only
+   sync/credits/output still work and starting a new task returns the API's
+   `out_of_credits` error in the task card.
 
 Headless demo (`?autostart=1` seeds both canned tasks on connect and opens the
 HUD tasks list):

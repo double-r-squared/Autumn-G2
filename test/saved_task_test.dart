@@ -24,6 +24,7 @@ void main() {
       outputKind: 'person',
       lastMessage: 'Found 3 profiles',
       answer: 'Full answer text',
+      remoteRowCount: 12,
       createdAt: DateTime.utc(2026, 12, 17),
       updatedAt: DateTime.utc(2026, 12, 18),
     );
@@ -41,6 +42,8 @@ void main() {
     expect(decoded.outputKind, 'person');
     expect(decoded.lastMessage, 'Found 3 profiles');
     expect(decoded.answer, 'Full answer text');
+    expect(decoded.remoteRowCount, 12);
+    expect(decoded.resultCount, 1);
     expect(decoded.createdAt, DateTime.utc(2026, 12, 17));
     expect(decoded.updatedAt, DateTime.utc(2026, 12, 18));
     expect(decoded.rows, hasLength(1));

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'autumn_endpoint.dart';
 import 'autumn_models.dart';
 
 abstract class AutumnCreditsApi {
@@ -10,8 +11,6 @@ abstract class AutumnCreditsApi {
 }
 
 class HttpAutumnCreditsApi implements AutumnCreditsApi {
-  static const _base = 'https://api.autumn.ai';
-
   final http.Client _client;
 
   HttpAutumnCreditsApi({http.Client? client})
@@ -22,7 +21,7 @@ class HttpAutumnCreditsApi implements AutumnCreditsApi {
     late final http.Response response;
     try {
       response = await _client.get(
-        Uri.parse('$_base/credits'),
+        Uri.parse(autumnApiUrl('/credits')),
         headers: <String, String>{'X-API-Key': apiKey},
       );
     } on http.ClientException catch (e) {

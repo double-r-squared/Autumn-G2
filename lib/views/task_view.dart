@@ -266,7 +266,7 @@ class _TaskViewState extends State<TaskView> {
 
   Widget _buildHeader(BuildContext context, SavedTask item, AutumnPalette p) {
     final inner = _artifactOpen;
-    final countLabel = '${item.rows.length}';
+    final countLabel = '${item.resultCount}';
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
@@ -335,6 +335,8 @@ class _TaskViewState extends State<TaskView> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: _ArtifactStubCard(
             rows: item.rows,
+            count: item.resultCount,
+            loading: state.activeTaskLoading,
             outputKind: item.outputKind,
             onTap: _openArtifact,
           ),
@@ -426,6 +428,16 @@ class _TaskViewState extends State<TaskView> {
           status: state.statusLine,
           task: liveTask,
           message: liveText,
+        ),
+      );
+      children.add(const SizedBox(height: 12));
+    } else if (state.activeTaskLoading) {
+      children.add(
+        const _TaskActivityCard(
+          busy: true,
+          status: 'Loading results...',
+          task: null,
+          message: null,
         ),
       );
       children.add(const SizedBox(height: 12));
@@ -558,8 +570,10 @@ class _TaskViewState extends State<TaskView> {
     AppState state,
     AutumnPalette p,
   ) {
-    final canSend = !state.busy && _draft.text.trim().isNotEmpty;
-    final canAttach = !state.busy && !_pickingFiles;
+    final loading = state.activeTaskLoading;
+    final canSend =
+        !state.busy && !loading && _draft.text.trim().isNotEmpty;
+    final canAttach = !state.busy && !loading && !_pickingFiles;
     final editing = _composerExpanded;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -962,11 +976,15 @@ class _ArtifactStubCard extends StatelessWidget {
   static const double _bottomFadeHeight = 46;
 
   final List<AutumnRow> rows;
+  final int count;
+  final bool loading;
   final String? outputKind;
   final VoidCallback onTap;
 
   const _ArtifactStubCard({
     required this.rows,
+    required this.count,
+    required this.loading,
     required this.outputKind,
     required this.onTap,
   });
@@ -1005,7 +1023,7 @@ class _ArtifactStubCard extends StatelessWidget {
                 if (rows.isEmpty)
                   Center(
                     child: Text(
-                      'No results yet',
+                      loading ? 'Loading results...' : 'No results yet',
                       style: autumnText(
                         p,
                         size: 13,
@@ -1079,7 +1097,7 @@ class _ArtifactStubCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 7),
                         Text(
-                          '${rows.length}',
+                          '$count',
                           style: autumnText(
                             p,
                             size: 12,

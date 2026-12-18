@@ -89,5 +89,19 @@ void main() {
       'done': false,
     });
     expect(legacy.statusLabel, 'Planning');
+
+    final summary = AutumnTask.fromJson(<String, dynamic>{
+      'task_id': 'sum',
+      'name': 'Server task',
+      'state': 'submitted',
+      'done': false,
+      'rows': 16,
+      'created_at': '2026-11-17T13:53:23.181384+00:00',
+      'updated_at': '2026-11-17T14:16:22.288656+00:00',
+    });
+    expect(summary.name, 'Server task');
+    expect(summary.rowCount, 16);
+    expect(summary.createdAt, isNotNull);
+    expect(summary.updatedAt, isNotNull);
   });
 }

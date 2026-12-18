@@ -43,6 +43,41 @@ void main() {
     api.dispose();
   });
 
+  test('HttpAutumnApi lists remote task summaries', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(
+        jsonEncode(<Map<String, dynamic>>[
+          <String, dynamic>{
+            'task_id': 'srv1',
+            'name': 'Maryland Graph Theory Mathematicians',
+            'state': 'submitted',
+            'done': false,
+            'rows': 16,
+            'created_at': '2026-11-17T13:53:23.181384+00:00',
+            'updated_at': '2026-11-17T14:16:22.288656+00:00',
+          },
+        ]),
+        200,
+      );
+    });
+    final api = HttpAutumnApi('test_key', client: client);
+
+    final tasks = await api.listTasks(limit: 20);
+
+    expect(captured.headers['X-API-Key'], 'test_key');
+    expect(captured.url.toString(), 'https://api.autumn.ai/task?limit=20');
+    expect(tasks, hasLength(1));
+    expect(tasks.single.id, 'srv1');
+    expect(tasks.single.name, 'Maryland Graph Theory Mathematicians');
+    expect(tasks.single.state, 'submitted');
+    expect(tasks.single.rowCount, 16);
+    expect(tasks.single.createdAt, isNotNull);
+    expect(tasks.single.updatedAt, isNotNull);
+    api.dispose();
+  });
+
   test('HttpAutumnApi sends model tier, draft task id, and input files', () async {
     late http.Request captured;
     final client = MockClient((request) async {

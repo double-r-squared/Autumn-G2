@@ -9,6 +9,7 @@ import 'package:autumn_g2/services/autumn/autumn_attachments.dart';
 import 'package:autumn_g2/services/autumn/autumn_credits.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
+import 'package:autumn_g2/services/storage/settings_store.dart';
 import 'package:autumn_g2/services/storage/settings_store_stub.dart';
 
 class _FakeGlasses implements GlassesService {
@@ -54,6 +55,8 @@ class _FakeGlasses implements GlassesService {
 class _FakeAutumnApi implements AutumnApi {
   final List<AutumnRow> result;
   final String? kind;
+  List<AutumnTask> remoteTasks = <AutumnTask>[];
+  List<String> rowsRequests = <String>[];
   String? draftName;
   String? startedVersion;
   String? startedTaskId;
@@ -61,6 +64,10 @@ class _FakeAutumnApi implements AutumnApi {
   final List<(String, String)> uploads = <(String, String)>[];
 
   _FakeAutumnApi(this.result, {this.kind});
+
+  @override
+  Future<List<AutumnTask>> listTasks({int limit = 50}) async =>
+      List<AutumnTask>.from(remoteTasks);
 
   @override
   Future<AutumnTask> start(
@@ -103,6 +110,7 @@ class _FakeAutumnApi implements AutumnApi {
 
   @override
   Future<AutumnOutput> rows(String taskId) async {
+    rowsRequests.add(taskId);
     return AutumnOutput(result, kind: kind);
   }
 
@@ -294,6 +302,69 @@ void main() {
 
     expect(api.uploads, isEmpty);
     expect(item.error, contains('File uploads need the live API'));
+    state.dispose();
+  });
+
+  test('live mode syncs server tasks and loads output rows lazily', () async {
+    final store = MemorySettingsStore();
+    store.setString(apiKeyStorageKey, 'live_key');
+    final api = _FakeAutumnApi(<AutumnRow>[sampleRow('Modal Labs')], kind: 'research');
+    api.remoteTasks = <AutumnTask>[
+      AutumnTask(
+        id: 'srv1',
+        name: 'Maryland Graph Theory Mathematicians',
+        state: 'submitted',
+        done: false,
+        rowCount: 16,
+        createdAt: DateTime.utc(2026, 11, 17, 13, 53),
+        updatedAt: DateTime.utc(2026, 11, 17, 14, 16),
+      ),
+    ];
+    final state = AppState(
+      settingsStore: store,
+      glassesService: _FakeGlasses(),
+      creditsApi: _FakeCreditsApi(
+        const AutumnCredits(unlimited: false, userId: 'u1'),
+      ),
+      api: api,
+    );
+    state.useFixture = false;
+    await state.refreshTasks();
+
+    expect(state.tasks, hasLength(1));
+    final remote = state.tasks.single;
+    expect(remote.id, 'srv1');
+    expect(remote.title, 'Maryland Graph Theory Mathematicians');
+    expect(remote.resultCount, 16);
+    expect(remote.rows, isEmpty);
+    expect(state.tasksLoading, isFalse);
+
+    state.openTask('srv1');
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(api.rowsRequests, <String>['srv1']);
+    expect(remote.rows, hasLength(1));
+    expect(remote.outputKind, 'research');
+    expect(remote.resultCount, 1);
+    state.dispose();
+  });
+
+  test('live task start adopts server id and follows up with task_id', () async {
+    final api = _FakeAutumnApi(<AutumnRow>[sampleRow('Modal Labs')]);
+    final state = AppState(
+      settingsStore: MemorySettingsStore(),
+      glassesService: _FakeGlasses(),
+      api: api,
+    );
+    state.useFixture = false;
+    final item = state.createTask(notify: false);
+    await state.run('First prompt');
+    expect(item.id, 't1');
+    expect(state.activeTaskId, 't1');
+    expect(api.startedTaskId, isNull);
+
+    await state.run('Follow up');
+    expect(api.startedTaskId, 't1');
     state.dispose();
   });
 }

@@ -43,6 +43,30 @@ With debug logging (prints every bridge call received by the simulator):
 RUST_LOG=debug evenhub-simulator http://127.0.0.1:5173
 ```
 
+### Live API in the local simulator
+
+Autumn's API only permits CORS from `https://platform.autumn.ai`, so direct
+browser/WebView calls from `http://127.0.0.1:5173` fail at preflight/fetch even
+with a valid key. Use the bundled local proxy for development:
+
+```bash
+# Terminal 1 — forwards /task, /tasks, /upload, /credits with local CORS headers
+npm run proxy   # node tool/autumn_proxy.mjs -> http://127.0.0.1:8787
+
+# Terminal 2 — Flutter dev server pointed at the proxy
+npm run dev:live
+# flutter run -d web-server --web-port 5173 --web-hostname 127.0.0.1 \
+#   --dart-define=AUTUMN_API_BASE=http://127.0.0.1:8787
+```
+
+Then in Settings paste the API key and turn **Use canned response** off (both
+persist locally). The Tasks root shows **Live Autumn account** with Refresh and
+loads `GET /task`; tasks without cached rows load `/task/{id}/output` on open.
+The proxy binds `127.0.0.1`; for real hardware or a released WebView, host a
+proxy reachable from the device or add the WebView origin to Autumn's CORS
+allowlist. `AUTUMN_API_BASE` overrides the default `https://api.autumn.ai` for
+both `HttpAutumnApi` and `HttpAutumnCreditsApi`.
+
 Notes:
 
 - Debug builds take ~20 s to compile/serve before the app boots in the sim.
@@ -187,6 +211,8 @@ the local canned response never enters release output or the `.ehpk`.
 
 - `npm run build:sdk` — rebundle `web/even_hub_sdk.js` from `node_modules`
 - `npm run dev` — `flutter run -d web-server --web-port 5173`
+- `npm run dev:live` — dev server with `AUTUMN_API_BASE=http://127.0.0.1:8787`
+- `npm run proxy` — local CORS proxy for `https://api.autumn.ai`
 - `npm run sim` — `evenhub-simulator http://localhost:5173`
 - `npm run sim:demo` — `evenhub-simulator "http://localhost:5173/?autostart=1"`
 - `npm run analyze` — `flutter analyze`

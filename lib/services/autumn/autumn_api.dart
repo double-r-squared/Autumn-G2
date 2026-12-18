@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'autumn_endpoint.dart';
 import 'autumn_models.dart';
 
 abstract class AutumnApi {
+  Future<List<AutumnTask>> listTasks({int limit = 50});
   Future<AutumnTask> start(
     String prompt, {
     String version = 'ranger',
@@ -23,8 +25,6 @@ abstract class AutumnApi {
 }
 
 class HttpAutumnApi implements AutumnApi {
-  static const _base = 'https://api.autumn.ai';
-
   final String apiKey;
   final http.Client _client;
 
@@ -37,6 +37,25 @@ class HttpAutumnApi implements AutumnApi {
       };
 
   @override
+  Future<List<AutumnTask>> listTasks({int limit = 50}) async {
+    final capped = limit.clamp(1, 200).toInt();
+    final response = await _client.get(
+      Uri.parse(autumnApiUrl('/task?limit=$capped')),
+      headers: _headers,
+    );
+    final body = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AutumnException(_errorMessage(response, body));
+    }
+    if (body is! List) return const <AutumnTask>[];
+    return body
+        .whereType<Map>()
+        .map((item) => AutumnTask.fromJson(item.cast<String, dynamic>()))
+        .where((task) => task.id.isNotEmpty)
+        .toList();
+  }
+
+  @override
   Future<AutumnTask> start(
     String prompt, {
     String version = 'ranger',
@@ -44,7 +63,7 @@ class HttpAutumnApi implements AutumnApi {
     List<String> inputFiles = const <String>[],
   }) async {
     final response = await _client.post(
-      Uri.parse('$_base/task'),
+      Uri.parse(autumnApiUrl('/task')),
       headers: _headers,
       body: jsonEncode(<String, dynamic>{
         'prompt': prompt,
@@ -61,7 +80,7 @@ class HttpAutumnApi implements AutumnApi {
   Future<String> createDraft({String? name}) async {
     final trimmed = name?.trim() ?? '';
     final response = await _client.post(
-      Uri.parse('$_base/tasks/draft'),
+      Uri.parse(autumnApiUrl('/tasks/draft')),
       headers: _headers,
       body: jsonEncode(<String, dynamic>{
         if (trimmed.isNotEmpty) 'name': trimmed,
@@ -80,7 +99,7 @@ class HttpAutumnApi implements AutumnApi {
     String filename,
     List<int> bytes,
   ) async {
-    final uri = Uri.parse('$_base/upload').replace(
+    final uri = Uri.parse(autumnApiUrl('/upload')).replace(
       queryParameters: <String, String>{
         'task_id': taskId,
         'filename': filename,
@@ -110,7 +129,7 @@ class HttpAutumnApi implements AutumnApi {
   }) async {
     while (true) {
       final response = await _client.get(
-        Uri.parse('$_base/task/$taskId?wait=50'),
+        Uri.parse(autumnApiUrl('/task/$taskId?wait=50')),
         headers: _headers,
       );
 
@@ -129,7 +148,7 @@ class HttpAutumnApi implements AutumnApi {
   @override
   Future<AutumnOutput> rows(String taskId) async {
     final response = await _client.get(
-      Uri.parse('$_base/task/$taskId/output?limit=100'),
+      Uri.parse(autumnApiUrl('/task/$taskId/output?limit=100')),
       headers: _headers,
     );
     final json = _decode(response);
@@ -152,18 +171,22 @@ class HttpAutumnApi implements AutumnApi {
     );
   }
 
+  String _errorMessage(http.Response response, Object? body) {
+    final message = body is Map
+        ? (body['message'] ??
+            (body['error'] is Map ? body['error']['message'] : null))
+        : null;
+    return 'Autumn API error (${response.statusCode}): '
+        '${message ?? response.body}';
+  }
+
   Map<String, dynamic> _decode(http.Response response) {
     final body = response.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(response.body);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final message = body is Map
-          ? (body['message'] ?? (body['error'] is Map ? body['error']['message'] : null))
-          : null;
-      throw AutumnException(
-        'Autumn API error (${response.statusCode}): ${message ?? response.body}',
-      );
+      throw AutumnException(_errorMessage(response, body));
     }
 
     return body is Map ? body.cast<String, dynamic>() : <String, dynamic>{};
@@ -208,6 +231,10 @@ class FixtureAutumnApi implements AutumnApi {
       'done': true,
     };
   }
+
+  @override
+  Future<List<AutumnTask>> listTasks({int limit = 50}) async =>
+      const <AutumnTask>[];
 
   @override
   Future<AutumnTask> start(
