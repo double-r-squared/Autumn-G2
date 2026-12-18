@@ -54,9 +54,9 @@ class AppState extends ChangeNotifier {
   }
 
   static const String demoPrompt =
-      'can you give me a list of mathematicians in Maryland specifically ones that studied graph theory and that have been working there for more than 5 years. if it exists can you also give me there LinkedIn? User confirmed: 50 people; defaults accepted. Follow-up: drop the academic title column; the list should NOT include active professors - people just must have research in graph theory.';
+      'Build a sample table of graph theory researchers working in Cascadia for more than five years, with profile links and LinkedIn where confirmed.';
   static const String doctoralDemoPrompt =
-      'can you give me the doctoral tree with a leaf (starting point, you will go backwards) at Dr. Paulo Barreto. Build the academic ancestry chain: Paulo Barreto -> his doctoral advisor -> that advisor\'s advisor, and so on, as far back as sources allow.';
+      'Trace the academic ancestry chain for Dr. Elena Marlow, from her doctoral advisor backwards as many generations as the sources allow.';
   static const String profileDemoPrompt =
       'Build me the profiles of important scientists.';
 

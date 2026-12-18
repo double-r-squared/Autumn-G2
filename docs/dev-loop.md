@@ -37,10 +37,12 @@ Terminal 2 — Even Hub simulator:
 evenhub-simulator http://127.0.0.1:5173
 ```
 
-In canned/dev mode the app auto-seeds all three local fixtures from `web/dev/`
-(Maryland graph theory, Paulo Barreto doctoral ancestry, and the people profile
-sample) when no saved task has rows; see [autumn.md](autumn.md) for the fixture
-formats. With debug logging (prints every bridge call received by the simulator):
+In canned/dev mode the app auto-seeds all three local synthetic fixtures from
+`web/dev/` (Cascadia graph theory, sample doctoral ancestry, and the people
+profile sample) when no saved task has rows; see [autumn.md](autumn.md) for the
+fixture formats. Real task captures used for parity reference stay in
+gitignored `web/dev/reference/` and are not used by the demo. With debug
+logging (prints every bridge call received by the simulator):
 
 ```bash
 RUST_LOG=debug evenhub-simulator http://127.0.0.1:5173
@@ -89,10 +91,10 @@ evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
 ```
 
 Canned mode auto-seeds all three local fixture tasks together when no saved
-task has rows: Maryland graph theory (`web/dev/autumn_response.json`, 16 rows),
-Paulo Barreto doctoral ancestry
-(`web/dev/autumn_doctoral_response.json`, 15 rows), and the people profile
-sample (`web/dev/autumn_profile_response.json`, 12 rows). `?seed=1` runs that
+task has rows: Cascadia graph theory (`web/dev/autumn_response.json`, 16 rows),
+sample doctoral ancestry (`web/dev/autumn_doctoral_response.json`, 15 rows),
+and the people profile sample (`web/dev/autumn_profile_response.json`, 12
+rows). `?seed=1` runs that
 seed step explicitly. `?autostart=1` ensures the fixtures exist once the bridge
 reports `connected`, then opens the HUD **tasks** list showing all three tasks.
 Add `&profile=1` or `&doctoral=1` to select that sample initially; `?demo=1`
@@ -125,15 +127,15 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. `?autostart=1&reset=1` → auto-seeds all three canned tasks (Maryland graph
+1. `?autostart=1&reset=1` → auto-seeds all three canned tasks (Cascadia graph
    theory 16 rows, doctoral ancestry 15 rows, people profile 12 rows) and opens
    the **tasks** split view: `CreateStartUpPageContainer` with `tasks-title`
    (8, 128×40 at y=0, content `TASKS`), `nav` (1, 128×248 at y=40, capture 0,
    6-row window), and `preview` (2, 444×288 at x=132, y=0, capture 1; no
-   task-level counter); nav shows the three task titles (`> Marylan...`,
-   `  can you...`, `  Build m...`), preview shows `Maryland Graph Theory
-   Mathematicians`, `16 results` on the next line, then a short list
-   (`· James Shook`, `· Michael Capalbo`, `· Roldan Pozo`, `· Fern Hunt`,
+   task-level counter); nav shows the three task titles (`> Cascadi...`,
+   `  Sample ...`, `  Build m...`), preview shows `Cascadia Graph Theory
+   Researchers`, `16 results` on the next line, then a short list
+   (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`, `· Riley Nakamura`,
    and `...`) that fits without triggering a scrollbar.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
@@ -150,7 +152,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    container; `click` opens the entry view. Company rows with `logo_url` use
    header `company` (id 5) + logo image `logo` (id 4) + compact entry body
    (id 3) + `counter` (id 6); generic rows use full-screen `entry` +
-   `counter` (graph theory entry shows James Shook's schema fields and
+   `counter` (graph theory entry shows Avery Chen's schema fields and
    `1/16`). Titles omit the `[i/total]` prefix and lines wrap at 62 columns to
    use the full canvas width.
 4. `down`/`up` in entry → `TextContainerUpgrade` on container 3 (and profile

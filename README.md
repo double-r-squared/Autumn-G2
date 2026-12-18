@@ -37,13 +37,16 @@ Enterprise mobile SDK path is intentionally stubbed for later.
   additive schema scaffold that works with arbitrary research outputs without
   per-schema UI code.
 - **Canned mode:** three local fixtures seeded together for development and
-  screenshots — the real **Maryland Graph Theory Mathematicians** and **Paulo
-  Barreto doctoral ancestry** research outputs plus a 12-person profile sample.
+  screenshots — synthetic **Cascadia Graph Theory Researchers** and **Sample
+  Doctoral Ancestry Tree** research outputs plus a 12-person profile sample.
+  Real task responses used to keep canned shapes in sync with live Autumn stay
+  only in gitignored `web/dev/reference/` as local references; they are not
+  used by the demo, screenshots, or shipped build.
 - **Theming:** Light, Dark (default), Autumn (autumn.ai palette), and System;
   persisted HUD layout sliders for menu width and preview characters.
 
-All screenshots below are captured in canned mode from the local fixtures in
-`web/dev/` — no live account data.
+All screenshots below are captured in canned mode from the local synthetic
+fixtures in `web/dev/` — no live account data or real task results.
 
 ## Screenshots
 
@@ -61,7 +64,7 @@ All screenshots below are captured in canned mode from the local fixtures in
 
 ## On the glasses
 
-Canned Maryland graph-theory and people profile views:
+Canned graph-theory and people profile views:
 
 | Tasks | Results | Entry | Profile |
 | --- | --- | --- | --- |

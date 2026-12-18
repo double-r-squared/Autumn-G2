@@ -225,8 +225,8 @@ elsewhere):
   is intentionally phone-only for now.
 - **Canned multi-task dev state**: in canned/dev mode, the app auto-seeds all
   three local fixtures together as saved tasks when no task has rows:
-  **Maryland Graph Theory Mathematicians** (16 rows), **Paulo Barreto doctoral
-  ancestry** (15 rows), and the **people profile sample** (12 rows).
+  **Cascadia Graph Theory Researchers** (16 rows), **Sample Doctoral Ancestry
+  Tree** (15 rows), and the **people profile sample** (12 rows).
   `?seed=1` triggers seeding explicitly; `openHud()` / `?autostart=1` ensure
   the fixtures are seeded before opening the HUD. The glasses root task list
   then shows all three tasks, mirroring an account loaded from a live API key.
@@ -335,20 +335,25 @@ Fixtures are local-only: `/web/dev/` is gitignored, served by the Flutter dev
 server at `/dev/...`, and removed from release output by `npm run build:web`.
 Nothing from `web/dev/` ships in the `.ehpk`.
 
-The local fixtures contain real task data fetched from Autumn's public API
-(task record, prompts, message/events, output rows, and output schema):
+The local fixtures contain synthetic canned examples shaped like real Autumn
+task records (prompts, message/events, output rows, and output schema). Real
+task responses used for parity work are kept only in gitignored
+`web/dev/reference/` as local references and are never used by the demo,
+screenshots, or shipped build:
 
 | File | Rows | Contents | Initial sample hook |
 | --- | --- | --- | --- |
-| `web/dev/autumn_response.json` | 16 | **Maryland Graph Theory Mathematicians** (`research`); real task name, `spec.brief` + two sent `queued_messages`, `message`, last-100 `events`, and schema fields `name`, `institution`, `graph_theory_focus`, `maryland_since`, `profile_url`, `linkedin_url` (plus per-row `rule_*` fields) | default / `?demo=1` |
-| `web/dev/autumn_doctoral_response.json` | 15 | **Paulo Barreto doctoral ancestry** (`research`); real `spec.brief`, last-100 `events`, and schema fields `name`, `generation`, `doctoral_student`, `phd_institution`, `phd_year`, `dissertation`, `doctoral_advisors`, `genealogy_url` | `?doctoral=1` |
+| `web/dev/autumn_response.json` | 16 | **Cascadia Graph Theory Researchers** (`research`); synthetic task name, `spec.brief` + two sent `queued_messages`, `message`, multi-turn `events` for activity groups, and schema fields `name`, `institution`, `graph_theory_focus`, `region_since`, `profile_url`, `linkedin_url` (plus per-row `rule_*` fields with `match`/`unclear` checks) | default / `?demo=1` |
+| `web/dev/autumn_doctoral_response.json` | 15 | **Sample Doctoral Ancestry Tree** (`research`); synthetic `spec.brief`, multi-turn `events`, and schema fields `name`, `generation`, `doctoral_student`, `phd_institution`, `phd_year`, `dissertation`, `doctoral_advisors`, `genealogy_url` (plus `rule_chain_link`) | `?doctoral=1` |
 | `web/dev/autumn_profile_response.json` | 12 | **People profile sample** (`person`); Claude Shannon, Grace Hopper, Alan Turing, Ada Lovelace, Marie Curie, Albert Einstein, Katherine Johnson, John von Neumann, Donald Knuth, Barbara Liskov, Margaret Hamilton, Tim Berners-Lee | `?profile=1` |
 
 The doctoral fixture has no top-level `message`/`answer`; its final assistant
-response falls back to the latest `phase_changed.reason` in the events list.
-The graph theory and doctoral fixtures each return 100 events so the chat shows
-multiple Autumn-style activity groups; both outputs exceed the 8-row HUD results
-window to exercise the centered `↑` / `↓` arrows.
+response falls back to the `phase_changed.reason` in the events list. The
+graph-theory and doctoral fixtures carry multiple event turns so the chat shows
+Autumn-style activity groups; both outputs exceed the 8-row HUD results window
+to exercise the centered `↑` / `↓` arrows. Keep real API captures under
+`web/dev/reference/` as development references when shaping canned data; do
+not wire them into fixtures or public demo screenshots.
 
 Because the fixtures are not committed, local development needs the files in
 `web/dev/`. A minimal fixture has this shape:
@@ -400,8 +405,8 @@ Fixture behavior:
   picked up without restarting. Canned runs still create/update a normal local
   task when sent from the task composer.
 
-The demo prompts mirror each fixture's brief: `?demo=1` runs the Maryland
-graph-theory prompt by default (the fixture carries the initial brief plus two
-follow-up prompts), `?demo=1&doctoral=1` runs the Paulo Barreto doctoral
+The demo prompts mirror each fixture's brief: `?demo=1` runs the Cascadia
+graph-theory sample prompt by default (the fixture carries the initial brief
+plus two follow-up prompts), `?demo=1&doctoral=1` runs the sample doctoral
 ancestry prompt, and `?profile=1` uses **"Build me the profiles of important
 scientists."** for the 12-person sample.

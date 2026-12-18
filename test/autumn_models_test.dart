@@ -109,7 +109,7 @@ void main() {
       'state': 'completed',
       'done': true,
       'message': 'Later final reply',
-      'spec': <String, dynamic>{'brief': 'Find Maryland graph theorists'},
+      'spec': <String, dynamic>{'brief': 'Build a sample graph theory table'},
       'queued_messages': <Map<String, dynamic>>[
         <String, dynamic>{'text': 'Make it 50', 'state': 'sent'},
         <String, dynamic>{'text': 'Dropped ask', 'state': 'dropped'},
@@ -137,7 +137,7 @@ void main() {
       'elapsed_s': 488,
     });
     expect(detailed.prompts, <String>[
-      'Find Maryland graph theorists',
+      'Build a sample graph theory table',
       'Make it 50',
     ]);
     expect(detailed.responses, <String>['Earlier reply', 'Later final reply']);

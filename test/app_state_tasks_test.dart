@@ -342,7 +342,7 @@ void main() {
     api.remoteTasks = <AutumnTask>[
       AutumnTask(
         id: 'srv1',
-        name: 'Maryland Graph Theory Mathematicians',
+        name: 'Cascadia Graph Theory Researchers',
         state: 'submitted',
         done: false,
         rowCount: 16,
@@ -352,14 +352,14 @@ void main() {
     ];
     api.taskDetails['srv1'] = AutumnTask(
       id: 'srv1',
-      name: 'Maryland Graph Theory Mathematicians',
+      name: 'Cascadia Graph Theory Researchers',
       state: 'completed',
       done: true,
-      message: '8 of 50 rows are fully supported.',
-      prompts: const <String>['Find Maryland graph theorists', 'Make it 50'],
+      message: '12 of 16 sample rows are fully supported.',
+      prompts: const <String>['Build a sample graph theory table', 'Make it 16 people'],
       toolCalls: 14,
       toolNames: const <String>['search', 'enrich'],
-      responses: const <String>['8 of 50 rows are fully supported.'],
+      responses: const <String>['12 of 16 sample rows are fully supported.'],
       activityGroups: const <AutumnActivityGroup>[
         AutumnActivityGroup(
           id: 'turn-19',
@@ -386,7 +386,7 @@ void main() {
     expect(state.tasks, hasLength(1));
     final remote = state.tasks.single;
     expect(remote.id, 'srv1');
-    expect(remote.title, 'Maryland Graph Theory Mathematicians');
+    expect(remote.title, 'Cascadia Graph Theory Researchers');
     expect(remote.resultCount, 16);
     expect(remote.rows, isEmpty);
     expect(state.tasksLoading, isFalse);
@@ -400,13 +400,13 @@ void main() {
     expect(remote.resultCount, 1);
     expect(remote.schema?.fields['name']?.type, 'name');
     expect(remote.prompts, <String>[
-      'Find Maryland graph theorists',
-      'Make it 50',
+      'Build a sample graph theory table',
+      'Make it 16 people',
     ]);
-    expect(remote.lastMessage, '8 of 50 rows are fully supported.');
+    expect(remote.lastMessage, '12 of 16 sample rows are fully supported.');
     expect(remote.toolCalls, 14);
     expect(remote.toolNames, <String>['search', 'enrich']);
-    expect(remote.responses, <String>['8 of 50 rows are fully supported.']);
+    expect(remote.responses, <String>['12 of 16 sample rows are fully supported.']);
     expect(remote.activityGroups, hasLength(1));
     expect(remote.activityGroups.single.summary, 'Thought, ran commands');
     expect(remote.creditsUsed, 303);

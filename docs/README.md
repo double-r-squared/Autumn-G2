@@ -159,7 +159,7 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
    [hud-ui.md](hud-ui.md).
 10. **Dev hooks** — canned mode auto-seeds all three local fixtures together
-    when no saved task has rows: Maryland graph theory (16 rows), Paulo Barreto
+    when no saved task has rows: Cascadia graph theory (16 rows), sample
     doctoral ancestry (15 rows), and the people profile sample (12 rows).
     `?seed=1` forces that seed step explicitly; `?autostart=1` seeds on bridge
     connect and opens the HUD tasks list; `?profile=1` / `?doctoral=1` select

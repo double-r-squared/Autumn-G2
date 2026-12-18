@@ -338,20 +338,20 @@ void main() {
 
   test('rule fields humanize labels and render inline', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
-      'name': <String, dynamic>{'value': 'James Shook'},
-      'institution': <String, dynamic>{'value': 'NIST'},
+      'name': <String, dynamic>{'value': 'Avery Chen'},
+      'institution': <String, dynamic>{'value': 'Northwind Computing Center'},
       'rule_studies_graph_theory': <String, dynamic>{'value': 'match'},
-      'rule_md_tenure_over_5_years': <String, dynamic>{'value': 'unclear'},
+      'rule_region_tenure_over_5_years': <String, dynamic>{'value': 'unclear'},
       'graph_theory_focus': <String, dynamic>{'value': 'Graph theory'},
     });
 
     final pages = entryPages(row, index: 0, total: 1);
     final text = pages.single.text;
-    expect(text, startsWith('James Shook'));
-    expect(text, contains('Institution: NIST'));
+    expect(text, startsWith('Avery Chen'));
+    expect(text, contains('Institution: Northwind Computing Center'));
     expect(text, contains('Studies graph theory: match'));
     expect(text, isNot(contains('rule_')));
-    expect(text, contains('Md tenure over 5 years: unclear'));
-    expect(text, isNot(contains('Name: James Shook')));
+    expect(text, contains('Region tenure over 5 years: unclear'));
+    expect(text, isNot(contains('Name: Avery Chen')));
   });
 }

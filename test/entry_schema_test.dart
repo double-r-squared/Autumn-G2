@@ -21,7 +21,7 @@ void main() {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'profile_url': <String, dynamic>{'value': 'https://example.com/a'},
       'rule_match': <String, dynamic>{'value': 'match'},
-      'institution': <String, dynamic>{'value': 'NIST'},
+      'institution': <String, dynamic>{'value': 'Northwind Computing Center'},
       'person_name': <String, dynamic>{'value': 'Ada Lovelace'},
     });
 
@@ -47,7 +47,7 @@ void main() {
     expect(scaffold.fields.last.isRule, isTrue);
     expect(scaffold.fields.last.isRuleMatch, isTrue);
     expect(autumnFieldLabel('rule_studies_graph_theory'), 'Studies graph theory');
-    expect(autumnFieldLabel('maryland_since'), 'Maryland since');
+    expect(autumnFieldLabel('region_since'), 'Region since');
   });
 
   test('scaffold exposes title, image, summary and explicit remaining fields', () {
@@ -79,18 +79,18 @@ void main() {
     );
     final row = AutumnRow.fromJson(<String, dynamic>{
       'rule_match': <String, dynamic>{'value': 'match'},
-      'institution': <String, dynamic>{'value': 'University of Maryland'},
-      'name': <String, dynamic>{'value': 'James Shook'},
+      'institution': <String, dynamic>{'value': 'Harborlight Institute of Technology'},
+      'name': <String, dynamic>{'value': 'Avery Chen'},
     });
 
     final company = AutumnCompanySchema.parse(row, schema: schema);
-    expect(company.name, 'James Shook');
+    expect(company.name, 'Avery Chen');
     expect(company.logoUrl, isNull);
-    expect(company.subtitle, 'Institution: University of Maryland');
+    expect(company.subtitle, 'Institution: Harborlight Institute of Technology');
     expect(company.subtitleKey, 'institution');
     expect(
       company.description,
-      'Institution: University of Maryland',
+      'Institution: Harborlight Institute of Technology',
     );
   });
 }

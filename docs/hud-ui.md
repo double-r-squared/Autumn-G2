@@ -159,14 +159,15 @@ never drops an image. The phone continues to display the original images.
   most 10 lines on Results, 8 on Tasks).
 - Task preview keeps the task name to one line at 444px (cut with `...` if
   needed), puts the result count (`16 results`) on a second line underneath,
-  then shows just the first four result names (`· James Shook`, ...) plus `...`
+  then shows just the first four result names (`· Avery Chen`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research
-  schemas (no per-schema UI code). The Maryland graph theory and Paulo Barreto
-  doctoral fixtures exercise this with real API schemas; known person/company
+  schemas (no per-schema UI code). The canned Cascadia graph-theory and
+  doctoral ancestry samples exercise this with schema-shaped outputs (local
+  live references stay in gitignored `web/dev/reference/`); known person/company
   templates still layer their richer layouts on top.
 - Results preview shows `Title` (truncated to fit left of the top-right
   counter) plus the first non-title fields for text-only rows, truncated to
@@ -347,17 +348,17 @@ approximates nutshell's FK Grotesk.
 ## Dev hooks
 
 - Canned mode auto-seeds all three local fixtures together when no saved task
-  has rows: Maryland graph theory (`web/dev/autumn_response.json`, 16 rows),
-  Paulo Barreto doctoral ancestry
-  (`web/dev/autumn_doctoral_response.json`, 15 rows), and the people profile
-  sample (`web/dev/autumn_profile_response.json`, 12 rows).
+  has rows: Cascadia graph theory (`web/dev/autumn_response.json`, 16 rows),
+  sample doctoral ancestry (`web/dev/autumn_doctoral_response.json`, 15 rows),
+  and the people profile sample (`web/dev/autumn_profile_response.json`, 12
+  rows).
 - `?autostart=1` — when the bridge connects, ensure those three canned tasks
   exist and open the HUD **tasks** list with all three visible. Used by
   simulator automation.
 - `?seed=1` — explicitly run the fixture seed step in the constructor.
 - `?profile=1` — select the people profile sample initially in the seeded list;
   combine with `?demo=1` or `?autostart=1` to run it directly.
-- `?doctoral=1` — select the Paulo Barreto doctoral ancestry sample initially;
+- `?doctoral=1` — select the sample doctoral ancestry task initially;
   combine with `?demo=1` or `?autostart=1` to run it directly.
 - `?demo=1` — create one task, run the selected canned fixture immediately
   (graph theory by default), and open it in the task view even in a plain
@@ -368,7 +369,7 @@ approximates nutshell's FK Grotesk.
 
 - Pixel logo: [`assets/logo.png`](../assets/logo.png)
 - Phone Tasks (Dark, default, all three canned tasks): [`assets/screenshot.png`](../assets/screenshot.png)
-- Phone Task view (Maryland graph theory): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
+- Phone Task view (canned graph theory): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
 - Phone expanded activity groups: [`assets/screenshot-activity.png`](../assets/screenshot-activity.png)
 - Phone nested results detail: [`assets/screenshot-case-detail.png`](../assets/screenshot-case-detail.png)
 - Phone doctoral ancestry task: [`assets/screenshot-doctoral.png`](../assets/screenshot-doctoral.png)

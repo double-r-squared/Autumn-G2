@@ -61,11 +61,11 @@ void main() {
       return http.Response(
         jsonEncode(<String, dynamic>{
           'task_id': 'srv1',
-          'name': 'Maryland Graph Theory Mathematicians',
+          'name': 'Cascadia Graph Theory Researchers',
           'state': 'completed',
           'done': true,
           'message': 'Done',
-          'spec': <String, dynamic>{'brief': 'Find Maryland graph theorists'},
+          'spec': <String, dynamic>{'brief': 'Build a sample graph theory table'},
           'credits_used': 303,
           'events': <Map<String, dynamic>>[
             <String, dynamic>{'type': 'tool_result', 'tool': 'search'},
@@ -83,7 +83,7 @@ void main() {
       'https://api.autumn.ai/task/srv1?wait=0',
     );
     expect(task.message, 'Done');
-    expect(task.prompts, <String>['Find Maryland graph theorists']);
+    expect(task.prompts, <String>['Build a sample graph theory table']);
     expect(task.toolCalls, 2);
     expect(task.toolNames, <String>['search', 'enrich']);
     expect(task.creditsUsed, 303);
@@ -98,7 +98,7 @@ void main() {
         jsonEncode(<Map<String, dynamic>>[
           <String, dynamic>{
             'task_id': 'srv1',
-            'name': 'Maryland Graph Theory Mathematicians',
+            'name': 'Cascadia Graph Theory Researchers',
             'state': 'submitted',
             'done': false,
             'rows': 16,
@@ -117,7 +117,7 @@ void main() {
     expect(captured.url.toString(), 'https://api.autumn.ai/task?limit=20');
     expect(tasks, hasLength(1));
     expect(tasks.single.id, 'srv1');
-    expect(tasks.single.name, 'Maryland Graph Theory Mathematicians');
+    expect(tasks.single.name, 'Cascadia Graph Theory Researchers');
     expect(tasks.single.state, 'submitted');
     expect(tasks.single.rowCount, 16);
     expect(tasks.single.createdAt, isNotNull);
