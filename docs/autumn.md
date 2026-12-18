@@ -206,15 +206,17 @@ elsewhere):
   inline, and >4 entries add an opaque **Collapse all** / **Expand all** pill
   bottom-left and keep the glasses toggle bottom-right. Entry headers show the
   name plus one following field (the expanded body omits it), fields are
-  humanized and adaptive inline/stacked, `rule_*` matches show a right-aligned
-  check (not-match shows an X; other values pass through) on the phone, and
-  URLs are tappable links.
+  humanized and adaptive inline/stacked, `rule_*` fields sit in a divider-
+  separated section at the bottom with right-aligned checks for `match` (X for
+  not-match; other values pass through) on the phone, and URLs are tappable
+  links.
   Running a prompt updates rows/kind and saves immediately; the outer layer
   also keeps the persistent glasses toggle above the composer.
-- **Phone task visibility**: the outer chat layer shows the latest user prompt
-  bubble, a `TaskActivityCard` while a task is running (status/dots/progress/
-  message), and an assistant response bubble when saved `answer`/`message`
-  text is available. `AutumnTask` parses
+- **Phone task visibility**: the outer chat layer shows user prompts in subtle
+  surface/border bubbles (the only boxed chat messages), an unboxed
+  `TaskActivityCard` status row while a task is running, and unboxed
+  markdown-rendered assistant responses when saved `answer`/`message` text is
+  available. `AutumnTask` parses
   `message`/`answer`, `progress.rows` (falling back to `output_count`) +
   `progress.target`, `stage`/`activity`/`queue.position` for the status label,
   optional tool counts (`tool_calls`/`tool_count`/`tools_used` or tool entries

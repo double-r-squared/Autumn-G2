@@ -25,9 +25,10 @@ Enterprise mobile SDK path is intentionally stubbed for later.
 ## What it does
 
 - **Phone:** a task list and nested task view — fixed-height **Results** stub,
-  chat layer with Autumn-style expandable activity groups
-  (`Thought, ran commands, used tools, updated files`), schema-ordered entry
-  detail, and a growing composer with model picker and file attachments.
+  chat layer with unboxed markdown-rendered assistant responses and
+  Autumn-style expandable activity groups (`Thought, ran commands, used tools,
+  updated files`), schema-ordered entry detail, and a growing composer with
+  model picker and file attachments.
 - **Glasses:** tasks → results → entry split/full-screen navigation over the
   Even Hub bridge, with `TASKS` root label, windowed nav with `↑` / `↓`
   overflow arrows, image headers for people/company logos, and `i/total`

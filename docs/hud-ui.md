@@ -255,7 +255,8 @@ approximates nutshell's FK Grotesk.
     drop the value underneath the label when they wrap (or when the value has
     line breaks). Field labels are humanized (leading `rule_`/`rules_` prefix
     stripped, `_`/`-` replaced with spaces, first letter capitalized). Rule
-    fields whose value is `match` collapse to a single line with a green
+    fields are grouped into a rule section at the bottom, separated from the
+    regular fields by a divider. Matches collapse to a single line with a green
     stylized check icon on the right instead of the word `match`; values
     matching `not match`/`no match`/`mismatch` show a red X icon on the right;
     any other value (for example `unclear` or `unsure`) is passed through
@@ -272,11 +273,14 @@ approximates nutshell's FK Grotesk.
     stub card on the chat layer.
   - **Task visibility / AI responses** (phone only): in the outer chat layer
     below the Results stub, each saved prompt appears as a right-aligned user
-    bubble. While running, a `TaskActivityCard` shows live status (animated `.`
-    `..` `...` dots, progress rows/target, optional tool-call count and
-    credits, latest `message`); when idle, saved assistant responses render as
-    left-aligned assistant bubbles with optional meta lines for tool calls /
-    credits / elapsed time and tool names. Live tasks populate these from
+    bubble in the subtle surface/border style — user prompts are the only boxed
+    chat messages. While running, an unboxed `TaskActivityCard` row shows live
+    status (animated `.` `..` `...` dots, progress rows/target, optional
+    tool-call count and credits, latest markdown `message`); when idle, saved
+    assistant responses render unboxed, left-aligned, markdown-formatted
+    (headings, paragraphs, bold/italic, inline code, links, lists, code blocks,
+    tables, quotes) with optional meta lines for tool calls / credits / elapsed
+    time and tool names. Live tasks populate these from
     `GET /task/{id}`; `message` events present in the last 100 events plus the
     latest `message`/`answer` are shown (older turns outside that window are
     not exposed by the public API). Autumn-style **activity groups** sit

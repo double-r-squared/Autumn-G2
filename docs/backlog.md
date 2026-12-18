@@ -235,6 +235,22 @@ names to layout roles, choose a layout, preview the mapping), and optionally
 send a structured `output.schema` / `schema_order` to `POST /task`. Keep the
 built-in company/person/research templates and generic fallback as defaults.
 
+## BL-005 — Map toolkit icons to common result fields
+
+**Status:** Backlog / needs design discussion
+**Area:** schema → scaffold → phone/HUD layout mapping, `lib/widgets/autumn_widgets.dart`
+icons (`assets/icons/`), `AutumnEntryScaffold`
+
+Idea: map a small, tractable set of semantic field roles to even-toolkit pixel
+icons instead of showing only humanized text labels — for example `location`
+→ map pin, `school`/`institution` → graduation cap or building, `profile_url`/
+`website` → link, `date`/`year` → calendar, `id` → badge. This should be a
+role/semantic mapping layer rather than per-schema UI code, and it needs design
+discussion around where that mapping lives between the result model/schema,
+the scaffold/view, and the HUD controller ("DOM" equivalent), how fallbacks
+behave for unknown fields, and how icons fit the phone detail rows and HUD
+text constraints.
+
 ## Working agreements
 
 - **README screenshots stay current:** whenever phone or HUD UI changes,

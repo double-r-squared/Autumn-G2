@@ -80,8 +80,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    and the expanded body omits anything already shown in the header. Field
    rows stay inline when they fit on one line and fall back to label-above-value
    when they wrap; field labels are humanized (`rule_` stripped, underscores as
-   spaces), `rule_*` `match` rows collapse to a right-aligned green check icon,
-   `not match` shows a red X, and other values pass through as text.
+   spaces), `rule_*` fields render in a section at the bottom after a divider:
+   `match` rows collapse to a right-aligned green check icon, `not match` shows
+   a red X, and other values pass through as text.
    URLs in field values, sources, and profile sections are underlined and open
    externally on tap. Company rows use a contained logo thumbnail with
    initials fallback; people rows use a headshot/initials fallback with name +
@@ -90,9 +91,11 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    and extras. Entry headers show only the collapse chevron; >4 entries add an
    opaque **Collapse all** / **Expand all** pill bottom-left and keep the glasses
    toggle bottom-right). The outer chat layer below the
-   stub holds the latest prompt bubble, the assistant response bubble (or live
-   task visibility card while running), error card, and the rounded composer
-   that floats over scrolling chat content without an opaque footer. Standby is
+   stub holds user prompt bubbles (the only boxed chat messages, using the
+   subtle surface/border style), unboxed markdown-rendered assistant responses
+   (or an unboxed live task status row while running), error card, and the
+   rounded composer that floats over scrolling chat content without an opaque
+   footer. Standby is
    one line: **+** inline with `Message Autumn...`; focusing/typing/attaching
    expands upward (up to 6 lines) with model picker + **↑** send in the footer
    and file-stub attachment tiles above. A persistent glasses toggle sits above
@@ -105,9 +108,11 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    below the results stub shows live status while running with animated `.`
    `..` `...` dots (nutshell-G2 style), progress rows/target, optional
    tool-call count and credits, and latest message. When idle, assistant
-   response bubbles (message events in the last 100 events + latest
-   `message`/`answer`) render left-aligned with tool/credit/elapsed meta.
-   Autumn-style **activity groups** appear directly in the chat (plain
+   responses (message events in the last 100 events + latest
+   `message`/`answer`) render unboxed, left-aligned, markdown-formatted, with
+   tool/credit/elapsed meta. User prompts are right-aligned in subtle
+   surface/border bubbles. Autumn-style **activity groups** appear directly in
+   the chat (plain
    collapsible summary rows like `Thought, ran commands, used tools, updated
    files`); expanding shows indented thought/command/file/plan/tool rows with
    icons, and tapping an entry reveals raw args/result detail. The public API

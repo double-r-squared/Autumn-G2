@@ -17,6 +17,7 @@ import '../services/autumn/entry_scaffold.dart';
 import '../services/autumn/profile_schema.dart';
 import '../theme/autumn_theme.dart';
 import '../widgets/autumn_widgets.dart';
+import '../widgets/markdown_text.dart';
 import '../widgets/model_picker.dart';
 import '../widgets/profile_headshot.dart';
 
@@ -441,6 +442,7 @@ class _TaskViewState extends State<TaskView> {
           status: state.statusLine,
           task: liveTask,
           message: liveText,
+          onOpenLink: (url) => unawaited(_openExternalLink(context, url)),
         ),
       );
       children.add(const SizedBox(height: 12));
@@ -903,12 +905,14 @@ class _TaskActivityCard extends StatelessWidget {
   final String status;
   final AutumnTask? task;
   final String? message;
+  final void Function(String url)? onOpenLink;
 
   const _TaskActivityCard({
     required this.busy,
     required this.status,
     required this.task,
     required this.message,
+    this.onOpenLink,
   });
 
   @override
@@ -932,66 +936,65 @@ class _TaskActivityCard extends StatelessWidget {
         meta.add('${live.creditsUsed} credits');
       }
     }
-    return AutumnCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: AutumnStatusDot(
-              connected: true,
-              color: busy ? p.accent : p.positive,
-            ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: AutumnStatusDot(
+            connected: true,
+            color: busy ? p.accent : p.positive,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        busy ? status : 'Autumn',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: autumnText(p, size: 15, letterSpacing: -0.15),
-                      ),
-                    ),
-                    if (busy) const _BusyDots(),
-                  ],
-                ),
-                if (meta.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
                     child: Text(
-                      meta.join(' · '),
-                      style: autumnText(
-                        p,
-                        size: 12,
-                        letterSpacing: -0.12,
-                        color: p.textDim,
-                      ),
+                      busy ? status : 'Autumn',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: autumnText(p, size: 15, letterSpacing: -0.15),
                     ),
                   ),
-                if (text != null && text.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: SelectableText(
-                      text,
-                      style: autumnText(
-                        p,
-                        size: 13,
-                        letterSpacing: -0.13,
-                        height: 1.35,
-                      ),
+                  if (busy) const _BusyDots(),
+                ],
+              ),
+              if (meta.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    meta.join(' · '),
+                    style: autumnText(
+                      p,
+                      size: 12,
+                      letterSpacing: -0.12,
+                      color: p.textDim,
                     ),
                   ),
-              ],
-            ),
+                ),
+              if (text != null && text.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: MarkdownText(
+                    data: text,
+                    onOpenLink: onOpenLink,
+                    style: autumnText(
+                      p,
+                      size: 13,
+                      letterSpacing: -0.13,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1257,7 +1260,8 @@ class _UserMessageBubble extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: p.accent,
+            color: p.surface,
+            border: Border.all(color: p.border),
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(16),
               topRight: Radius.circular(16),
@@ -1271,7 +1275,7 @@ class _UserMessageBubble extends StatelessWidget {
               p,
               size: 14,
               letterSpacing: -0.14,
-              color: p.textHighlight,
+              color: p.text,
               height: 1.35,
             ),
           ),
@@ -1291,53 +1295,33 @@ class _AssistantMessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final metaText = meta;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.88,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MarkdownText(
+          data: text,
+          onOpenLink: (url) => unawaited(_openExternalLink(context, url)),
+          style: autumnText(
+            p,
+            size: 14,
+            letterSpacing: -0.14,
+            height: 1.4,
+          ),
         ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: p.surface,
-            border: Border.all(color: p.border),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(16),
-              topRight: Radius.circular(16),
-              bottomLeft: Radius.circular(4),
-              bottomRight: Radius.circular(16),
+        if (metaText != null && metaText.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            metaText,
+            style: autumnText(
+              p,
+              size: 11,
+              letterSpacing: -0.11,
+              color: p.textDim,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SelectableText(
-                text,
-                style: autumnText(
-                  p,
-                  size: 14,
-                  letterSpacing: -0.14,
-                  height: 1.35,
-                ),
-              ),
-              if (metaText != null && metaText.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  metaText,
-                  style: autumnText(
-                    p,
-                    size: 11,
-                    letterSpacing: -0.11,
-                    color: p.textDim,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 }
@@ -2150,13 +2134,25 @@ class _EntryExpandedDetails extends StatelessWidget {
       final fields = scaffold.fields
           .where((field) => field.key != headerKey)
           .toList();
+      final regularFields = fields.where((field) => !field.isRule).toList();
+      final ruleFields = fields.where((field) => field.isRule).toList();
       if (fields.isNotEmpty) {
         children.add(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              for (final field in fields)
+              for (final field in regularFields)
+                _ExpandedFieldRow(
+                  field: field,
+                  source: field.source,
+                ),
+              if (regularFields.isNotEmpty && ruleFields.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 2),
+                  child: AutumnDivider(),
+                ),
+              for (final field in ruleFields)
                 _ExpandedFieldRow(
                   field: field,
                   source: field.source,
