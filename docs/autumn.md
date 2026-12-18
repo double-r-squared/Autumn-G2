@@ -47,8 +47,15 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
    (loads `spec.brief`, `queued_messages`, `message`/`answer`, `toolCalls`/
    `toolNames` from tool events, `credits_used`, `elapsed_s`) and
    `GET /task/{task_id}/output` (rows, `output.kind`, and optional
-   `output.schema`/`schema_order`). The chat then shows each ask bubble, the
-   latest assistant response, and a compact tool/credit/duration meta line.
+   `output.schema`/`schema_order`). The chat then shows each ask bubble,
+   assistant responses (unique `message` events present in the returned
+   events plus the latest `message`/`answer`), an expandable **Tool calls**
+   section grouping tool-ish events by `code_event_id`/`run_id`, and a compact
+   tool/credit/duration meta line. Note: the public API returns only the last
+   100 events and latest `message`; earlier assistant turns that have fallen
+   outside that event window are not available through the public endpoints
+   (the dashboard's internal chat history would need a dedicated history
+   route).
 2. `POST /task` with body
    `{"prompt": "...", "clarify": false, "version": "ranger"}`.
    `version` is `ranger`, `scout`, or `magpie`. With attachments the body also
@@ -157,9 +164,11 @@ elsewhere):
 - Each `SavedTask` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
   user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
   list values), `outputKind`, `schema` (optional parsed `AutumnSchema`),
-  `error`, `lastMessage`, `answer`, `toolCalls`, `toolNames`, `creditsUsed`,
-  `elapsedSeconds`, `remoteRowCount` (server row-count hint for unopened live
-  tasks), and timestamps. `resultCount` prefers loaded `rows.length` and falls
+  `error`, `lastMessage`, `answer`, `responses` (assistant bubbles),
+  `toolCalls`, `toolNames`, `toolGroups` (expandable batches of
+  `AutumnToolCall` events), `creditsUsed`, `elapsedSeconds`,
+  `remoteRowCount` (server row-count hint for unopened live tasks), and
+  timestamps. `resultCount` prefers loaded `rows.length` and falls
   back to `remoteRowCount`. The chat renders every saved prompt bubble, the
   assistant response bubble, and a compact tool/credit/duration meta line
   (plus tool names) when present.

@@ -260,11 +260,16 @@ approximates nutshell's FK Grotesk.
     below the Results stub, each saved prompt appears as a right-aligned user
     bubble. While running, a `TaskActivityCard` shows live status (animated `.`
     `..` `...` dots, progress rows/target, optional tool-call count and
-    credits, latest `message`); when idle, the saved assistant `answer` or
-    latest `message` renders as a left-aligned assistant bubble with optional
-    meta lines for tool calls / credits / elapsed time and tool names (live
-    tasks populate these from `GET /task/{id}`). This mirrors nutshell-G2's
-    busy-dot signifier; the HUD stays focused on entries/results.
+    credits, latest `message`); when idle, saved assistant responses render as
+    left-aligned assistant bubbles with optional meta lines for tool calls /
+    credits / elapsed time and tool names. Live tasks populate these from
+    `GET /task/{id}`; `message` events present in the last 100 events plus the
+    latest `message`/`answer` are shown (older turns outside that window are
+    not exposed by the public API). An expandable **Tool calls** card groups
+    tool events by `code_event_id`/`run_id`; tapping a batch reveals each
+    tool event's name/type, summary (results/duration/count), and raw args or
+    result JSON. This mirrors nutshell-G2's busy-dot signifier; the HUD stays
+    focused on entries/results.
   - **Chat composer** floats over the scrolling chat content (Stack overlay)
     with no opaque footer bar or top border; chat messages remain visible
     behind the transparent surround and can scroll underneath. In standby it is one

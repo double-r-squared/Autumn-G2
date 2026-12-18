@@ -110,6 +110,75 @@ class AutumnRow {
   }
 }
 
+class AutumnToolCall {
+  final String type;
+  final String tool;
+  final String summary;
+  final String details;
+
+  const AutumnToolCall({
+    required this.type,
+    required this.tool,
+    this.summary = '',
+    this.details = '',
+  });
+
+  factory AutumnToolCall.fromJson(Map<String, dynamic> json) {
+    return AutumnToolCall(
+      type: (json['type'] ?? '').toString(),
+      tool: (json['tool'] ?? json['type'] ?? '').toString(),
+      summary: (json['summary'] ?? '').toString(),
+      details: (json['details'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'type': type,
+      'tool': tool,
+      'summary': summary,
+      'details': details,
+    };
+  }
+}
+
+class AutumnToolCallGroup {
+  final String id;
+  final List<AutumnToolCall> calls;
+
+  const AutumnToolCallGroup({required this.id, required this.calls});
+
+  factory AutumnToolCallGroup.fromJson(Map<String, dynamic> json) {
+    final raw = json['calls'];
+    return AutumnToolCallGroup(
+      id: (json['id'] ?? '').toString(),
+      calls: raw is List
+          ? raw
+              .whereType<Map>()
+              .map((call) => AutumnToolCall.fromJson(call.cast<String, dynamic>()))
+              .toList()
+          : const <AutumnToolCall>[],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'calls': calls.map((call) => call.toJson()).toList(),
+    };
+  }
+
+  List<String> get toolNames {
+    final names = <String>[];
+    for (final call in calls) {
+      if (call.tool.isNotEmpty && !names.contains(call.tool)) {
+        names.add(call.tool);
+      }
+    }
+    return names;
+  }
+}
+
 class AutumnTask {
   final String id;
   final String? name;
@@ -127,7 +196,9 @@ class AutumnTask {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<String> prompts;
+  final List<String> responses;
   final List<String> toolNames;
+  final List<AutumnToolCallGroup> toolGroups;
   final int? elapsedSeconds;
 
   const AutumnTask({
@@ -147,7 +218,9 @@ class AutumnTask {
     this.createdAt,
     this.updatedAt,
     this.prompts = const <String>[],
+    this.responses = const <String>[],
     this.toolNames = const <String>[],
+    this.toolGroups = const <AutumnToolCallGroup>[],
     this.elapsedSeconds,
   });
 
@@ -161,6 +234,23 @@ class AutumnTask {
     }
 
     final toolNames = <String>[];
+    final toolGroups = <AutumnToolCallGroup>[];
+    final responseTexts = <String>[];
+    void addResponse(String? raw) {
+      final text = raw?.trim();
+      if (text == null || text.isEmpty) return;
+      if (responseTexts.any((existing) => existing == text)) return;
+      responseTexts.add(text);
+    }
+
+    bool isToolEvent(String type, String? tool) {
+      if (tool != null && tool.trim().isNotEmpty) return true;
+      return type.contains('tool');
+    }
+
+    String shorten(String value, int max) =>
+        value.length <= max ? value : '${value.substring(0, max)}...';
+
     int? toolCount() {
       for (final key in const <String>[
         'tool_calls',
@@ -179,13 +269,13 @@ class AutumnTask {
         var count = 0;
         for (final event in events) {
           if (event is! Map) continue;
-          final type =
-              (event['type'] ?? event['kind'] ?? event['event'] ?? '')
-                  .toString()
-                  .toLowerCase();
+          final type = (event['type'] ?? event['kind'] ?? event['event'] ?? '')
+              .toString()
+              .toLowerCase();
+          final tool = event['tool']?.toString().trim();
+          if (!isToolEvent(type, tool)) continue;
           if (!type.contains('tool')) continue;
           count++;
-          final tool = event['tool']?.toString().trim();
           if (tool != null && tool.isNotEmpty && !toolNames.contains(tool)) {
             toolNames.add(tool);
           }
@@ -193,6 +283,85 @@ class AutumnTask {
         return count;
       }
       return null;
+    }
+
+    final events = json['events'];
+    if (events is List) {
+      final grouped = <String, List<AutumnToolCall>>{};
+      for (final raw in events) {
+        if (raw is! Map) continue;
+        final event = raw.cast<String, dynamic>();
+        final type =
+            (event['type'] ?? event['kind'] ?? event['event'] ?? '').toString();
+        final lowerType = type.toLowerCase();
+        final tool = event['tool']?.toString().trim();
+        if (lowerType == 'message') {
+          addResponse(
+            (event['message'] ?? event['text'] ?? event['content'])?.toString(),
+          );
+        }
+        if (!isToolEvent(lowerType, tool)) continue;
+        final toolName = (tool != null && tool.isNotEmpty) ? tool : type;
+        final durationMs = asInt(event['duration_ms']);
+        final count = asInt(event['count']);
+        final total = asInt(event['total']);
+        final settled = asInt(event['settled']);
+        final credits = event['credits'];
+        final error = event['error']?.toString().trim();
+        final parts = <String>[];
+        if (count != null) {
+          if (lowerType == 'rows_saved') {
+            parts.add('$count ${count == 1 ? 'row' : 'rows'}');
+          } else {
+            parts.add('$count ${count == 1 ? 'result' : 'results'}');
+          }
+        }
+        if (total != null && settled != null) {
+          parts.add('$settled/$total settled');
+        }
+        if (durationMs != null) {
+          if (durationMs >= 1000) {
+            parts.add('${(durationMs / 1000).toStringAsFixed(1)}s');
+          } else {
+            parts.add('${durationMs}ms');
+          }
+        }
+        if (credits is num && credits != 0) {
+          parts.add('${credits.toStringAsFixed(credits == credits.roundToDouble() ? 0 : 1)} credits');
+        }
+        if (error != null && error.isNotEmpty && error != 'null') {
+          parts.add('error: $error');
+        }
+        final detailMap = <String, dynamic>{
+          for (final entry in event.entries)
+            if (entry.key != 'seq' && entry.key != 'id') entry.key: entry.value,
+        };
+        String detailText;
+        try {
+          detailText = shorten(
+            const JsonEncoder.withIndent('  ').convert(detailMap),
+            1800,
+          );
+        } catch (_) {
+          detailText = shorten(detailMap.toString(), 1800);
+        }
+        final key =
+            (event['code_event_id'] ?? event['run_id'] ?? 'tool-calls')
+                .toString();
+        grouped.putIfAbsent(key, () => <AutumnToolCall>[]).add(
+              AutumnToolCall(
+                type: type,
+                tool: toolName,
+                summary: parts.join(' · '),
+                details: detailText,
+              ),
+            );
+      }
+      for (final entry in grouped.entries) {
+        toolGroups.add(
+          AutumnToolCallGroup(id: entry.key, calls: entry.value),
+        );
+      }
     }
 
     final parsedPrompts = <String>[];
@@ -209,6 +378,28 @@ class AutumnTask {
         if (state == 'dropped') continue;
         final text = item['text']?.toString().trim();
         if (text != null && text.isNotEmpty) parsedPrompts.add(text);
+      }
+    }
+
+    final answerText = json['answer']?.toString();
+    final messageText = json['message']?.toString();
+    final finalResponse = (answerText != null && answerText.trim().isNotEmpty)
+        ? answerText
+        : messageText;
+    addResponse(finalResponse);
+    if (responseTexts.isEmpty && events is List) {
+      for (final raw in events) {
+        if (raw is! Map) continue;
+        final event = raw.cast<String, dynamic>();
+        final type = (event['type'] ?? '').toString().toLowerCase();
+        final detail = event['detail'] ?? event['reason'];
+        if (type == 'run_finished' || type == 'phase_changed') {
+          final text = detail?.toString().trim();
+          if (text != null && text.isNotEmpty) {
+            addResponse(text);
+            break;
+          }
+        }
       }
     }
 
@@ -241,7 +432,9 @@ class AutumnTask {
       createdAt: parseDate(json['created_at']),
       updatedAt: parseDate(json['updated_at']),
       prompts: parsedPrompts,
+      responses: responseTexts,
       toolNames: toolNames,
+      toolGroups: toolGroups,
       elapsedSeconds: asInt(json['elapsed_s']),
     );
   }

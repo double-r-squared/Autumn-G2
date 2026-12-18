@@ -108,14 +108,30 @@ void main() {
       'task_id': 'srv1',
       'state': 'completed',
       'done': true,
+      'message': 'Later final reply',
       'spec': <String, dynamic>{'brief': 'Find Maryland graph theorists'},
       'queued_messages': <Map<String, dynamic>>[
         <String, dynamic>{'text': 'Make it 50', 'state': 'sent'},
         <String, dynamic>{'text': 'Dropped ask', 'state': 'dropped'},
       ],
       'events': <Map<String, dynamic>>[
-        <String, dynamic>{'type': 'tool_result', 'tool': 'search'},
-        <String, dynamic>{'type': 'execute_tool_called', 'tool': 'enrich'},
+        <String, dynamic>{
+          'type': 'message',
+          'text': 'Earlier reply',
+          'run_id': 'run-1',
+        },
+        <String, dynamic>{
+          'type': 'tool_result',
+          'tool': 'search',
+          'duration_ms': 5900,
+          'count': 2,
+          'code_event_id': 'evt-1',
+        },
+        <String, dynamic>{
+          'type': 'execute_tool_called',
+          'tool': 'enrich',
+          'code_event_id': 'evt-1',
+        },
       ],
       'credits_used': 303,
       'elapsed_s': 488,
@@ -124,8 +140,14 @@ void main() {
       'Find Maryland graph theorists',
       'Make it 50',
     ]);
+    expect(detailed.responses, <String>['Earlier reply', 'Later final reply']);
     expect(detailed.toolCalls, 2);
     expect(detailed.toolNames, <String>['search', 'enrich']);
+    expect(detailed.toolGroups, hasLength(1));
+    expect(detailed.toolGroups.single.id, 'evt-1');
+    expect(detailed.toolGroups.single.calls, hasLength(2));
+    expect(detailed.toolGroups.single.calls.first.summary, contains('2 results'));
+    expect(detailed.toolGroups.single.calls.first.summary, contains('5.9s'));
     expect(detailed.creditsUsed, 303);
     expect(detailed.elapsedSeconds, 488);
   });

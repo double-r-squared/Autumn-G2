@@ -93,11 +93,18 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    the HUD page without disconnecting (tapping again shows it). A
    clear-to-blurred bottom fade scrim reduces visual noise behind the composer.
 3. **Task visibility + AI responses (phone only)** — in the outer chat layer,
-   `TaskActivityCard` below the results stub shows live status while running
-   with animated `.` `..` `...` dots (nutshell-G2 style), progress rows/target,
-   optional tool-call count and credits, and latest message; when idle it
-   renders saved `answer`/`lastMessage` as a left-aligned assistant bubble.
-   `HttpAutumnApi.wait` reports status updates through an `onUpdate` callback.
+   every saved prompt renders as a right-aligned bubble; `TaskActivityCard`
+   below the results stub shows live status while running with animated `.`
+   `..` `...` dots (nutshell-G2 style), progress rows/target, optional
+   tool-call count and credits, and latest message. When idle, assistant
+   response bubbles (message events in the last 100 events + latest
+   `message`/`answer`) render left-aligned with tool/credit/elapsed meta, and a
+   **Tool calls** card groups tool events by `code_event_id`/`run_id`; tapping
+   a group expands each tool call's summary and raw args/result JSON. The
+   public API exposes only the last 100 events and latest status message, so
+   turns outside that window cannot be reconstructed. `HttpAutumnApi.wait`
+   reports status updates through an `onUpdate` callback; `getTask` fetches the
+   status/events/prompts for live tasks.
 4. **Composer model picker + attachments** — Ranger/Scout/Magpie with the
    selected tier first and accent-highlighted in a compact dropdown sized to
    the largest label, persisted selection, removable file-stub tiles for

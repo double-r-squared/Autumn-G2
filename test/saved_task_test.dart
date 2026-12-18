@@ -27,6 +27,15 @@ void main() {
       answer: 'Full answer text',
       toolCalls: 3,
       toolNames: const <String>['search', 'enrich'],
+      responses: const <String>['First reply', 'Second reply'],
+      toolGroups: const <AutumnToolCallGroup>[
+        AutumnToolCallGroup(
+          id: 'evt-1',
+          calls: <AutumnToolCall>[
+            AutumnToolCall(type: 'tool_result', tool: 'search'),
+          ],
+        ),
+      ],
       creditsUsed: 7,
       elapsedSeconds: 12,
       remoteRowCount: 12,
@@ -55,6 +64,8 @@ void main() {
     expect(decoded.answer, 'Full answer text');
     expect(decoded.toolCalls, 3);
     expect(decoded.toolNames, <String>['search', 'enrich']);
+    expect(decoded.responses, <String>['First reply', 'Second reply']);
+    expect(decoded.toolGroups.single.calls.single.tool, 'search');
     expect(decoded.creditsUsed, 7);
     expect(decoded.elapsedSeconds, 12);
     expect(decoded.remoteRowCount, 12);

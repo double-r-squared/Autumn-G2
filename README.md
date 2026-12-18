@@ -123,8 +123,12 @@ and shows both photo and fallback representations.
   Refresh action and error/retry state), shows cached row counts, and lazily
   fetches `GET /task/{id}` + `GET /task/{id}/output` when a task is opened.
   Opening a live task populates the chat with the ask(s) from `spec.brief` +
-  `queued_messages`, the latest `message`/`answer` response, and saved
-  tool-call/credit/elapsed visibility (tool count + tool names from events).
+  `queued_messages`, assistant responses (any `message` events present plus
+  the latest `message`/`answer`), an expandable **Tool calls** card grouping
+  event batches by `code_event_id`/`run_id` (tool names, event count, summary,
+  and expandable raw args/results JSON), plus saved tool-call/credit/elapsed
+  meta. The public task API exposes only the latest status message and the
+  last 100 events; older assistant turns are not returned by the API.
   Live runs adopt the server task ID and follow-up prompts pass `task_id`; the
   canned/live choice persists under `autumn:use-fixture`. In live mode, server
   tasks are the canonical list (with an unsynced active New task preserved

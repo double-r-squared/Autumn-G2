@@ -533,6 +533,8 @@ class AppState extends ChangeNotifier {
       if (answer != null && answer.isNotEmpty) item.answer = answer;
       item.toolCalls = info.toolCalls;
       item.toolNames = List<String>.from(info.toolNames);
+      item.responses = List<String>.from(info.responses);
+      item.toolGroups = List<AutumnToolCallGroup>.from(info.toolGroups);
       item.creditsUsed = info.creditsUsed;
       item.elapsedSeconds = info.elapsedSeconds;
       item.rows = output.rows;
@@ -603,6 +605,8 @@ class AppState extends ChangeNotifier {
         answer: info.answer,
         toolCalls: info.toolCalls,
         toolNames: info.toolNames,
+        responses: info.responses,
+        toolGroups: info.toolGroups,
         creditsUsed: info.creditsUsed,
         elapsedSeconds: info.elapsedSeconds,
         schema: output.schema,
@@ -645,6 +649,12 @@ class AppState extends ChangeNotifier {
     target.error = null;
     target.lastMessage = null;
     target.answer = null;
+    target.responses = <String>[];
+    target.toolGroups = <AutumnToolCallGroup>[];
+    target.toolCalls = null;
+    target.toolNames = <String>[];
+    target.creditsUsed = null;
+    target.elapsedSeconds = null;
     target.updatedAt = DateTime.now();
     busy = true;
     task = null;
@@ -719,6 +729,12 @@ class AppState extends ChangeNotifier {
         if (update.toolCalls != null) target.toolCalls = update.toolCalls;
         if (update.toolNames.isNotEmpty) {
           target.toolNames = List<String>.from(update.toolNames);
+        }
+        if (update.responses.isNotEmpty) {
+          target.responses = List<String>.from(update.responses);
+        }
+        if (update.toolGroups.isNotEmpty) {
+          target.toolGroups = List<AutumnToolCallGroup>.from(update.toolGroups);
         }
         if (update.creditsUsed != null) target.creditsUsed = update.creditsUsed;
         if (update.elapsedSeconds != null) {

@@ -421,6 +421,11 @@ class _TaskViewState extends State<TaskView> {
     }
     if (hasPrompt) children.add(const SizedBox(height: 4));
 
+    if (item.toolGroups.isNotEmpty) {
+      children.add(_ToolCallsSection(groups: item.toolGroups));
+      children.add(const SizedBox(height: 12));
+    }
+
     final busy = state.busy;
     final liveTask = busy ? state.task : null;
     final liveAnswer = liveTask?.answer?.trim();
@@ -449,19 +454,26 @@ class _TaskViewState extends State<TaskView> {
       );
       children.add(const SizedBox(height: 12));
     } else if (item.error == null) {
-      final savedAnswer = item.answer?.trim();
-      final savedMessage = item.lastMessage?.trim();
-      final response = (savedAnswer != null && savedAnswer.isNotEmpty)
-          ? savedAnswer
-          : (savedMessage != null && savedMessage.isNotEmpty
-              ? savedMessage
-              : null);
-      if (response != null) {
+      final responses = <String>[
+        for (final response in item.responses)
+          if (response.trim().isNotEmpty) response.trim(),
+      ];
+      if (responses.isEmpty) {
+        final savedAnswer = item.answer?.trim();
+        final savedMessage = item.lastMessage?.trim();
+        if (savedAnswer != null && savedAnswer.isNotEmpty) {
+          responses.add(savedAnswer);
+        } else if (savedMessage != null && savedMessage.isNotEmpty) {
+          responses.add(savedMessage);
+        }
+      }
+      for (var i = 0; i < responses.length; i++) {
+        final last = i == responses.length - 1;
         children.add(
           _AssistantMessageBubble(
-            text: response,
-            meta: _taskMetaLine(item),
-            tools: _taskToolsLine(item),
+            text: responses[i],
+            meta: last ? _taskMetaLine(item) : null,
+            tools: last ? _taskToolsLine(item) : null,
           ),
         );
         children.add(const SizedBox(height: 12));
@@ -1371,6 +1383,207 @@ String _formatElapsed(int seconds) {
   final minutes = seconds ~/ 60;
   final remaining = seconds % 60;
   return remaining == 0 ? '${minutes}m' : '${minutes}m ${remaining}s';
+}
+
+class _ToolCallsSection extends StatelessWidget {
+  final List<AutumnToolCallGroup> groups;
+
+  const _ToolCallsSection({required this.groups});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final total = groups.fold<int>(0, (sum, group) => sum + group.calls.length);
+    return AutumnCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: Row(
+              children: [
+                Text(
+                  'Tool calls',
+                  style: autumnText(p, size: 15, letterSpacing: -0.15),
+                ),
+                const Spacer(),
+                Text(
+                  '$total ${total == 1 ? 'event' : 'events'}',
+                  style: autumnText(
+                    p,
+                    size: 12,
+                    letterSpacing: -0.12,
+                    color: p.textDim,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const AutumnDivider(),
+          for (var i = 0; i < groups.length; i++) ...[
+            _ToolCallGroupTile(group: groups[i]),
+            if (i < groups.length - 1) const AutumnDivider(),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolCallGroupTile extends StatefulWidget {
+  final AutumnToolCallGroup group;
+
+  const _ToolCallGroupTile({required this.group});
+
+  @override
+  State<_ToolCallGroupTile> createState() => _ToolCallGroupTileState();
+}
+
+class _ToolCallGroupTileState extends State<_ToolCallGroupTile> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final group = widget.group;
+    final names = group.toolNames;
+    final label = names.isEmpty
+        ? 'Tool events'
+        : names.take(3).join(', ') +
+            (names.length > 3 ? ' +${names.length - 3}' : '');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          hoverColor: p.surfaceLight,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: autumnText(p, size: 14, letterSpacing: -0.14),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '${group.calls.length} ${group.calls.length == 1 ? 'event' : 'events'}',
+                        style: autumnText(
+                          p,
+                          size: 12,
+                          letterSpacing: -0.12,
+                          color: p.textDim,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AutumnIcon(
+                  _expanded
+                      ? AutumnIcons.chevronUp
+                      : AutumnIcons.chevronDown,
+                  size: 14,
+                  color: p.textDim,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                for (final call in group.calls) _ToolCallDetail(call: call),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ToolCallDetail extends StatelessWidget {
+  final AutumnToolCall call;
+
+  const _ToolCallDetail({required this.call});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final detail = call.details.trim();
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: p.surfaceLight,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  call.tool,
+                  style: autumnText(p, size: 13, letterSpacing: -0.13),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                call.type,
+                style: autumnText(
+                  p,
+                  size: 10,
+                  letterSpacing: -0.1,
+                  color: p.textDim,
+                ),
+              ),
+            ],
+          ),
+          if (call.summary.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                call.summary,
+                style: autumnText(
+                  p,
+                  size: 12,
+                  letterSpacing: -0.12,
+                  color: p.textDim,
+                ),
+              ),
+            ),
+          if (detail.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: SelectableText(
+                detail,
+                style: autumnText(
+                  p,
+                  size: 10,
+                  letterSpacing: -0.1,
+                  color: p.textDim,
+                  height: 1.25,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BusyDots extends StatefulWidget {
