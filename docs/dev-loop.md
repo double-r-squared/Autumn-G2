@@ -180,19 +180,26 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 - Glasses: `GET /api/screenshot/glasses` returns 576×288 RGBA with green RGB
   and alpha carrying intensity. Composite alpha onto black when saving docs
   screenshots (`assets/glasses-cases.png`, `assets/glasses-results.png`,
-  `assets/glasses-entry.png`, `assets/glasses-profile.png`).
-- Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
-  minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
-  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (tasks root;
-  `?reset=1` auto-seeds all three canned tasks), `assets/screenshot-autumn.png`
-  (Autumn theme), `assets/screenshot-case.png` (`?demo=1`), expanded activity
-  groups, nested results detail, `assets/screenshot-doctoral.png`
-  (`?demo=1&doctoral=1`), `assets/screenshot-settings.png`,
-  `assets/screenshot-people-list.png`, and `assets/screenshot-people.png`
-  (`?demo=1&profile=1` for the people views). `?reset=1` clears persisted tasks
-  in dev hook sessions.
-- Refresh the README image embeds in `assets/` (including `assets/demo.gif`)
-  as the phone/HUD UI evolves so the docs never show an outdated iteration.
+  `assets/glasses-entry.png`, `assets/glasses-profile.png`). Capture sequences
+  of composited frames while navigating with automation input, then assemble
+  them with ffmpeg palettegen/paletteuse into `assets/glasses-demo.gif` and
+  `assets/glasses-profile.gif`.
+- Phone: Flutter web debug serves `?demo=1`; default theme is Dark. Headless
+  Chrome enforces a 500 px minimum window, so use CDP
+  `Emulation.setDeviceMetricsOverride` at 390×844 (`deviceScaleFactor: 2`) to
+  capture `assets/screenshot.png` (tasks root; `?reset=1` auto-seeds all three
+  canned tasks), `assets/screenshot-autumn.png` (toggle to Autumn theme),
+  `assets/screenshot-case.png` (`?demo=1`), `assets/screenshot-activity.png`
+  (expanded activity groups), `assets/screenshot-case-detail.png` (nested
+  results detail), `assets/screenshot-doctoral.png` (`?demo=1&doctoral=1`),
+  `assets/screenshot-settings.png`, `assets/screenshot-people-list.png`, and
+  `assets/screenshot-people.png` (`?demo=1&profile=1` for the people views).
+  Assemble the phone flow into `assets/demo.gif`; `?reset=1` clears persisted
+  tasks in dev hook sessions.
+- All README captures use canned fixtures (`?reset=1` / `?demo=1`) rather than
+  live account data. Refresh `assets/logo.png`, all screenshots, and both
+  glasses GIFs (plus `assets/demo.gif`) as the phone/HUD UI evolves so the docs
+  never show an outdated iteration.
 
 ## Real G2 hardware
 

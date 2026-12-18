@@ -126,7 +126,7 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    persisted Glasses layout controls (menu width default 128 px + preview
    chars default 330), and fixture reload.
 6. **Header** — compact nutshell-style bar on the Tasks root only, with a
-   theme toggle cycling Light → Dark → Autumn → System (default Light) and a
+   theme toggle cycling Light → Dark → Autumn → System (default Dark) and a
    Settings gear. Task view and Settings hide these icons for extra space;
    Task has its own back/rename header and Settings has its own back header.
    The Autumn palette uses autumn.ai's cream/espresso/orange tokens.

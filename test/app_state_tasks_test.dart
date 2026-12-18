@@ -12,6 +12,7 @@ import 'package:autumn_g2/services/autumn/autumn_schema.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
 import 'package:autumn_g2/services/storage/settings_store.dart';
 import 'package:autumn_g2/services/storage/settings_store_stub.dart';
+import 'package:autumn_g2/theme/autumn_theme.dart';
 
 class _FakeGlasses implements GlassesService {
   final _states = StreamController<GlassesConnectionState>.broadcast();
@@ -244,6 +245,18 @@ void main() {
 
     state.removeApiKey();
     expect(state.credits, isNull);
+    state.dispose();
+  });
+
+  test('theme defaults to dark and cycles through palettes', () {
+    final state = AppState(
+      settingsStore: MemorySettingsStore(),
+      glassesService: _FakeGlasses(),
+      autoSeedFixtures: false,
+    );
+    expect(state.themePreference, AutumnThemePreference.dark);
+    state.cycleTheme();
+    expect(state.themePreference, AutumnThemePreference.autumn);
     state.dispose();
   });
 

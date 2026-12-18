@@ -223,7 +223,7 @@ see `assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
 approximates nutshell's FK Grotesk.
 
 - **Header** (compact, `px-3 pt-2 pb-1`, **root screen only**): theme toggle
-  on the left cycling Light → Dark → Autumn → System (default Light, sun/moon
+  on the left cycling Light → Dark → Autumn → System (default Dark, sun/moon
   icon reflecting the effective theme); Settings gear on the right. These
   icons are hidden on the Task screen and Settings screen to give them more
   vertical space. The Task header owns back/rename; Settings has its own back
@@ -366,7 +366,8 @@ approximates nutshell's FK Grotesk.
 
 ## Screenshots
 
-- Phone Tasks (Light, all three canned tasks): [`assets/screenshot.png`](../assets/screenshot.png)
+- Pixel logo: [`assets/logo.png`](../assets/logo.png)
+- Phone Tasks (Dark, default, all three canned tasks): [`assets/screenshot.png`](../assets/screenshot.png)
 - Phone Task view (Maryland graph theory): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
 - Phone expanded activity groups: [`assets/screenshot-activity.png`](../assets/screenshot-activity.png)
 - Phone nested results detail: [`assets/screenshot-case-detail.png`](../assets/screenshot-case-detail.png)
@@ -376,6 +377,8 @@ approximates nutshell's FK Grotesk.
 - Phone People task: [`assets/screenshot-people-list.png`](../assets/screenshot-people-list.png)
 - Phone People profile: [`assets/screenshot-people.png`](../assets/screenshot-people.png)
 - Demo GIF (phone flow): [`assets/demo.gif`](../assets/demo.gif)
+- Glasses graph-theory flow GIF: [`assets/glasses-demo.gif`](../assets/glasses-demo.gif)
+- Glasses people profile flow GIF: [`assets/glasses-profile.gif`](../assets/glasses-profile.gif)
 - Glasses tasks split view: [`assets/glasses-cases.png`](../assets/glasses-cases.png)
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
 - Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)

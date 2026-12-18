@@ -78,7 +78,7 @@ class AppState extends ChangeNotifier {
 
   AppTab tab = AppTab.assistant;
   final ValueNotifier<AutumnThemePreference> themeNotifier =
-      ValueNotifier<AutumnThemePreference>(AutumnThemePreference.light);
+      ValueNotifier<AutumnThemePreference>(AutumnThemePreference.dark);
   GlassesConnectionState bridge = GlassesConnectionState.disconnected;
   String apiKey = '';
   bool useFixture = true;
@@ -239,7 +239,7 @@ class AppState extends ChangeNotifier {
     for (final pref in AutumnThemePreference.values) {
       if (pref.name == raw) return pref;
     }
-    return AutumnThemePreference.light;
+    return AutumnThemePreference.dark;
   }
 
   int _readStoredInt(

@@ -1,4 +1,20 @@
-# Autumn-G2
+<p align="center">
+  <img src="assets/logo.png" width="112" alt="Autumn-G2 pixel logo">
+</p>
+
+<h1 align="center">Autumn-G2</h1>
+
+<p align="center">
+  <strong>Autumn research, at a glance on your Even G2 glasses.</strong><br>
+  Ask from your phone. Browse cited results on a 576 × 288 HUD.
+</p>
+
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#on-the-glasses">Glasses UI</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/README.md">Docs</a>
+</p>
 
 Autumn-G2 turns Even G2 glasses into a research results viewer. A Flutter Web
 app runs inside the Even Realities app (Consumer Even Hub WebView), drives the
@@ -6,7 +22,9 @@ app runs inside the Even Realities app (Consumer Even Hub WebView), drives the
 AI API — or to local canned fixtures for token-free development. The
 Enterprise mobile SDK path is intentionally stubbed for later.
 
-![Autumn-G2 demo](assets/demo.gif)
+<p align="center">
+  <img src="assets/demo.gif" width="195" alt="Autumn-G2 phone demo">
+</p>
 
 ## What it does
 
@@ -25,11 +43,11 @@ Enterprise mobile SDK path is intentionally stubbed for later.
 - **Canned mode:** three local fixtures seeded together for development and
   screenshots — the real **Maryland Graph Theory Mathematicians** and **Paulo
   Barreto doctoral ancestry** research outputs plus a 12-person profile sample.
-- **Theming:** Light, Dark, Autumn (autumn.ai palette), and System; persisted
-  HUD layout sliders for menu width and preview characters.
+- **Theming:** Light, Dark (default), Autumn (autumn.ai palette), and System;
+  persisted HUD layout sliders for menu width and preview characters.
 
-The demo and screenshots below use the local canned fixtures built from actual
-Autumn task outputs.
+All screenshots and GIFs below are captured in canned mode from the local
+fixtures in `web/dev/` — no live account data.
 
 ## Screenshots
 
@@ -41,17 +59,25 @@ Autumn task outputs.
 | --- | --- |
 | ![Schema-ordered results detail view](assets/screenshot-case-detail.png) | ![People profile with clickable links](assets/screenshot-people.png) |
 
-| Tasks (Light) | Tasks (Autumn) | Settings |
+| Tasks (Dark, default) | Tasks (Autumn) | Settings |
 | --- | --- | --- |
 | ![Tasks list with all canned tasks](assets/screenshot.png) | ![Tasks in the Autumn theme](assets/screenshot-autumn.png) | ![Settings with API key, plan, credits, and Connect](assets/screenshot-settings.png) |
 
-**On the glasses** — root tasks list, results split view, and full entry:
+## On the glasses
 
-| Tasks | Results | Entry |
-| --- | --- | --- |
-| ![Glasses tasks list](assets/glasses-cases.png) | ![Glasses results list](assets/glasses-results.png) | ![Glasses entry page](assets/glasses-entry.png) |
+Canned Maryland graph-theory and people profile flows:
 
-More assets (including people list and profile HUD frames) are in
+| Tasks → results → entry | People profile flow |
+| --- | --- |
+| ![Glasses HUD navigating tasks, results, and entry](assets/glasses-demo.gif) | ![Glasses HUD browsing people profiles with headshots](assets/glasses-profile.gif) |
+
+Still frames:
+
+| Tasks | Results | Entry | Profile |
+| --- | --- | --- | --- |
+| ![Glasses tasks list](assets/glasses-cases.png) | ![Glasses results list](assets/glasses-results.png) | ![Glasses entry page](assets/glasses-entry.png) | ![Glasses profile page](assets/glasses-profile.png) |
+
+More assets (including the doctoral task and people list) are in
 [`assets/`](assets/) and embedded in [`docs/hud-ui.md`](docs/hud-ui.md).
 
 ## Quick start
