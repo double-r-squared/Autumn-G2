@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -14,39 +16,31 @@ class GlassesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final connected = state.bridge == GlassesConnectionState.connected;
+    final connecting = state.bridge == GlassesConnectionState.connecting;
 
     return AutumnCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              AutumnStatusDot(connected: connected),
-              const SizedBox(width: 8),
-              Text(
-                'Glasses',
-                style: autumnText(p, size: 17, letterSpacing: -0.17),
-              ),
-              const Spacer(),
-              AutumnYellowButton(
-                label: state.hudOpen ? 'Close HUD' : 'Open HUD',
-                iconPath: AutumnIcons.glasses,
-                tone: state.hudOpen
-                    ? AutumnButtonTone.muted
-                    : AutumnButtonTone.yellow,
-                onTap: state.hudOpen ? state.closeHud : state.openHud,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+          AutumnStatusDot(connected: connected),
+          const SizedBox(width: 8),
           Text(
-            'Bridge: ${state.bridge.name}\nLast input: ${state.lastInput}',
-            style: autumnText(
-              p,
-              size: 13,
-              letterSpacing: -0.13,
-              color: p.textDim,
-            ),
+            'Glasses',
+            style: autumnText(p, size: 17, letterSpacing: -0.17),
+          ),
+          const Spacer(),
+          AutumnYellowButton(
+            label: connected
+                ? 'Connected'
+                : connecting
+                    ? 'Connecting'
+                    : 'Connect',
+            iconPath: AutumnIcons.glasses,
+            tone: connected || connecting
+                ? AutumnButtonTone.muted
+                : AutumnButtonTone.yellow,
+            onTap: connected || connecting
+                ? null
+                : () => unawaited(state.connectGlasses()),
           ),
         ],
       ),

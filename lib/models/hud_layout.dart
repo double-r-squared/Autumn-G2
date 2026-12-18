@@ -111,7 +111,7 @@ class HudLayoutConfig {
   int get previewWidth => HudLayout.canvasWidth - navWidth - gap;
 
   int get navMaxChars {
-    final fit = (navWidth - 40) ~/ 8;
+    final fit = (navWidth - 44) ~/ 8;
     if (fit < 4) return 4;
     if (fit > 24) return 24;
     return fit;

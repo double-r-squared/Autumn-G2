@@ -37,7 +37,10 @@ Terminal 2 — Even Hub simulator:
 evenhub-simulator http://127.0.0.1:5173
 ```
 
-With debug logging (prints every bridge call received by the simulator):
+In canned/dev mode the app auto-seeds all three local fixtures from `web/dev/`
+(Maryland graph theory, Paulo Barreto doctoral ancestry, and the people profile
+sample) when no saved task has rows; see [autumn.md](autumn.md) for the fixture
+formats. With debug logging (prints every bridge call received by the simulator):
 
 ```bash
 RUST_LOG=debug evenhub-simulator http://127.0.0.1:5173
@@ -80,19 +83,23 @@ Notes:
 ## Headless automation
 
 ```bash
-# Needs web/dev/autumn_response.json (gitignored); see autumn.md
+# Needs the local fixtures in web/dev/ (gitignored); see autumn.md
 evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
 # or: npm run sim:demo
 ```
 
-`?autostart=1` is a dev hook in `lib/app_state.dart`: once the bridge reports
-`connected`, the app seeds both canned fixture tasks (companies + profile, if
-no saved task has rows) and opens the HUD **tasks** list showing both tasks.
-Add `&profile=1` to select the canned person-profile task initially
-(`web/dev/autumn_profile_response.json`); `?demo=1` runs the selected canned
-fixture in a task view in a plain browser tab (no bridge) for phone UI
-screenshots, and `?demo=1&profile=1` does so for the people UI. `?reset=1`
-clears persisted tasks first for deterministic runs.
+Canned mode auto-seeds all three local fixture tasks together when no saved
+task has rows: Maryland graph theory (`web/dev/autumn_response.json`, 16 rows),
+Paulo Barreto doctoral ancestry
+(`web/dev/autumn_doctoral_response.json`, 15 rows), and the people profile
+sample (`web/dev/autumn_profile_response.json`, 12 rows). `?seed=1` runs that
+seed step explicitly. `?autostart=1` ensures the fixtures exist once the bridge
+reports `connected`, then opens the HUD **tasks** list showing all three tasks.
+Add `&profile=1` or `&doctoral=1` to select that sample initially; `?demo=1`
+runs the selected canned fixture in a task view in a plain browser tab (no
+bridge) for phone UI screenshots (graph theory by default;
+`?demo=1&profile=1` for people, `?demo=1&doctoral=1` for doctoral ancestry).
+`?reset=1` clears persisted tasks first for deterministic runs.
 
 Endpoints (`http://127.0.0.1:9898`):
 
@@ -118,30 +125,34 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. `?autostart=1&reset=1` → seeds both canned tasks (companies + profile) and
-   opens the **tasks** split view: `CreateStartUpPageContainer` with
-   `tasks-title` (8, 128×40 at y=0, content `TASKS`), `nav` (1, 128×248 at
-   y=40, capture 0, 6-row window when overflowed), and `preview` (2, 444×288 at
-   x=132, y=0, capture 1; no task-level counter); nav shows both task titles
-   (`> Find AI ...`, `  Build me the profiles...`), preview shows the
-   one-line task name cut with `...`, `12 results` on the next line, then a
-   short list (`· Modal Labs` ... `· Replicate` and `...`) that fits without
-   triggering a scrollbar.
+1. `?autostart=1&reset=1` → auto-seeds all three canned tasks (Maryland graph
+   theory 16 rows, doctoral ancestry 15 rows, people profile 12 rows) and opens
+   the **tasks** split view: `CreateStartUpPageContainer` with `tasks-title`
+   (8, 128×40 at y=0, content `TASKS`), `nav` (1, 128×248 at y=40, capture 0,
+   6-row window), and `preview` (2, 444×288 at x=132, y=0, capture 1; no
+   task-level counter); nav shows the three task titles (`> Marylan...`,
+   `  can you...`, `  Build m...`), preview shows `Maryland Graph Theory
+   Mathematicians`, `16 results` on the next line, then a short list
+   (`· James Shook`, `· Michael Capalbo`, `· Roldan Pozo`, `· Fern Hunt`,
+   and `...`) that fits without triggering a scrollbar.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected
-   preview + top-right `counter` 64×40 showing `1/12`; nav returns to
-   `y=0, height=288`). With 12 entries the nav windows to 8 rows and shows a
+   preview + top-right `counter` 64×40 showing `1/16`; nav returns to
+   `y=0, height=288`). With 16 entries the nav windows to 8 rows and shows a
    centered `↓` glyph at the bottom initially, `↑` above and `↓` below when
    scrolled into the middle, and `↑` at the top when at the end. Rows with a
    headshot/logo use `previewimg` (4) + `previewhdr` (7) + compact `preview`
    body (2) mirroring the entry layout, with top-level summary details; text
-   rows use full-height `preview` (2).
-3. In results, `down` / `up` updates containers 1, 2, and 6; `click` opens the
-   entry view. Company rows with `logo_url` use header `company` (id 5) + logo
-   image `logo` (id 4) + compact entry body (id 3) + `counter` (id 6); generic
-   rows use full-screen `entry` + `counter`. Titles omit the `[i/total]` prefix
-   and lines wrap at 62 columns to use the full canvas width.
+   rows (including schema-driven graph theory/doctoral rows) use full-height
+   `preview` (2) with schema-ordered fields.
+3. In results, `down` / `up` updates containers 1, 6, and the preview
+   container; `click` opens the entry view. Company rows with `logo_url` use
+   header `company` (id 5) + logo image `logo` (id 4) + compact entry body
+   (id 3) + `counter` (id 6); generic rows use full-screen `entry` +
+   `counter` (graph theory entry shows James Shook's schema fields and
+   `1/16`). Titles omit the `[i/total]` prefix and lines wrap at 62 columns to
+   use the full canvas width.
 4. `down`/`up` in entry → `TextContainerUpgrade` on container 3 (and profile
    header when present; `counter` updates when crossing entries); scrolling
    past the last page flows to the next entry's first page, and up past the
@@ -172,13 +183,16 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
   `assets/glasses-entry.png`, `assets/glasses-profile.png`).
 - Phone: Flutter web debug serves `?demo=1`; headless Chrome enforces a 500 px
   minimum window, so use CDP `Emulation.setDeviceMetricsOverride` at 390×844
-  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (tasks),
-  `assets/screenshot-case.png`, `assets/screenshot-settings.png`,
-  `assets/screenshot-autumn.png`, `assets/screenshot-people-list.png`, and
-  `assets/screenshot-people.png` (`?demo=1&profile=1` for the people views;
-  `?reset=1` clears persisted tasks in dev hook sessions).
-- Refresh the README image embeds in `assets/` as the phone/HUD UI evolves so
-  the docs never show an outdated iteration.
+  (`deviceScaleFactor: 2`) to capture `assets/screenshot.png` (tasks root;
+  `?reset=1` auto-seeds all three canned tasks), `assets/screenshot-autumn.png`
+  (Autumn theme), `assets/screenshot-case.png` (`?demo=1`), expanded activity
+  groups, nested results detail, `assets/screenshot-doctoral.png`
+  (`?demo=1&doctoral=1`), `assets/screenshot-settings.png`,
+  `assets/screenshot-people-list.png`, and `assets/screenshot-people.png`
+  (`?demo=1&profile=1` for the people views). `?reset=1` clears persisted tasks
+  in dev hook sessions.
+- Refresh the README image embeds in `assets/` (including `assets/demo.gif`)
+  as the phone/HUD UI evolves so the docs never show an outdated iteration.
 
 ## Real G2 hardware
 

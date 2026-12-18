@@ -174,7 +174,12 @@ HudPreview buildResultsPreview(
               oneLine(field.value) != oneLine(company.location!),
         )
         .take(4)
-        .map((field) => '${oneLine(field.label)}: ${oneLine(field.value)}')
+        .map(
+          (field) => truncate(
+            '${oneLine(field.label)}: ${oneLine(field.value)}',
+            48,
+          ),
+        )
         .join('\n');
     return HudPreview(
       header: header,
@@ -187,7 +192,12 @@ HudPreview buildResultsPreview(
   final lines = scaffold.fields
       .where((field) => oneLine(field.value) != displayTitle)
       .take(4)
-      .map((field) => '${oneLine(field.label)}: ${oneLine(field.value)}');
+      .map(
+        (field) => truncate(
+          '${oneLine(field.label)}: ${oneLine(field.value)}',
+          48,
+        ),
+      );
   final body = lines.isEmpty
       ? truncate(displayTitle, titleMaxChars)
       : '${truncate(displayTitle, titleMaxChars)}\n\n${lines.join('\n')}';

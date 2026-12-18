@@ -158,15 +158,16 @@ never drops an image. The phone continues to display the original images.
   24 characters per label), and use centered `↑` / `↓` overflow markers (at
   most 10 lines on Results, 8 on Tasks).
 - Task preview keeps the task name to one line at 444px (cut with `...` if
-  needed), puts the result count (`12 results`) on a second line underneath,
-  then shows just the first four result names (`· Modal Labs`, ...) plus `...`
+  needed), puts the result count (`16 results`) on a second line underneath,
+  then shows just the first four result names (`· James Shook`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research
-  schemas (no per-schema UI code). Known person/company templates still layer
-  their richer layouts on top.
+  schemas (no per-schema UI code). The Maryland graph theory and Paulo Barreto
+  doctoral fixtures exercise this with real API schemas; known person/company
+  templates still layer their richer layouts on top.
 - Results preview shows `Title` (truncated to fit left of the top-right
   counter) plus the first non-title fields for text-only rows, truncated to
   330 characters. Image rows split into a two-line header beside the image
@@ -303,23 +304,31 @@ approximates nutshell's FK Grotesk.
   card, and tappable **Reload canned response** card.
   - **Autumn API**: when no key is saved, a joined input + **Save** button
     stores the key locally (`localStorage` on web, memory fallback elsewhere)
-    and fetches usage from `GET /credits`. When saved, the card shows the masked
-    key with copy/remove actions, a **credits usage bar** (remaining/total
-    fraction, `N of M credits left`, unlimited handling, reset date when
-    present, refresh action, loading/error states), and the account plan,
-    followed by the canned-response switch (**Canned sample**: Companies /
-    Profile when enabled). In dev mode without a key the card shows a
+    and fetches usage from `GET /credits`. When saved, the card header adds
+    **Plan** + the account plan right-aligned inline with **Autumn API**, and
+    the card shows the masked key with copy/remove actions and a **credits
+    usage bar** (remaining/total fraction, `N of M credits left`, unlimited
+    handling, reset date when present, refresh action, loading/error states),
+    followed by the canned-response switch. The switch loads the graph theory,
+    doctoral tree, and people sample tasks from `web/dev/` together (no
+    single-sample picker). In dev mode without a key the card shows a
     placeholder credits bar (`Dev mode` + "Add an API key..." caption); in live
     mode without a key the credits bar is hidden until a key is saved.
+  - **Glasses**: a single row with the status dot, **Glasses** label, and one
+    **Connect** button (shows `Connecting` while connecting and `Connected`
+    when the bridge is connected; both are disabled). Connect calls
+    `GlassesService.initialize()` through `AppState.connectGlasses()`; opening
+    the HUD is handled by the glasses toggle in the task view, not Settings.
+    The old bridge/last-input debug text is removed.
   - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
     with sliders for **Menu width** (60–240 px, step 4, default 128 px) and
     **Preview chars** (60–400, step 10, default 330). Menu label truncation is
     derived from the menu width; changes persist and are pushed to an open HUD
     after a 300 ms debounce via `rebuildPageContainer` so the nav/preview
     container geometry updates.
-  - Controls shown only in dev mode: **Canned sample** selector and **Reload
-    canned response** card. Model tier is no longer in Settings; it lives in
-    the task composer picker and persists locally.
+  - Controls shown only in dev mode: **Reload canned response** card. Model
+    tier is no longer in Settings; it lives in the task composer picker and
+    persists locally.
   - Storage: saved tasks (titles, custom-title/prompted flags, prompts, rows,
     output kind, errors), theme preference, API key, and layout knobs persist
     across reloads on web through `lib/services/storage/` (memory fallback
@@ -327,25 +336,36 @@ approximates nutshell's FK Grotesk.
 
 ## Dev hooks
 
-- `?autostart=1` — when the bridge connects, seed both canned tasks (companies
-  + profile) if no saved task has rows, then open the HUD **tasks** list with
-  both tasks visible. Used by simulator automation.
-- `?profile=1` — select the profile sample initially (active task in the
-  seeded canned list); combine with `?demo=1` or `?autostart=1` to run it
-  directly.
-- `?demo=1` — create one task, run the selected canned fixture immediately,
-  and open it in the task view even in a plain browser tab with no bridge, for
-  phone UI screenshots.
+- Canned mode auto-seeds all three local fixtures together when no saved task
+  has rows: Maryland graph theory (`web/dev/autumn_response.json`, 16 rows),
+  Paulo Barreto doctoral ancestry
+  (`web/dev/autumn_doctoral_response.json`, 15 rows), and the people profile
+  sample (`web/dev/autumn_profile_response.json`, 12 rows).
+- `?autostart=1` — when the bridge connects, ensure those three canned tasks
+  exist and open the HUD **tasks** list with all three visible. Used by
+  simulator automation.
+- `?seed=1` — explicitly run the fixture seed step in the constructor.
+- `?profile=1` — select the people profile sample initially in the seeded list;
+  combine with `?demo=1` or `?autostart=1` to run it directly.
+- `?doctoral=1` — select the Paulo Barreto doctoral ancestry sample initially;
+  combine with `?demo=1` or `?autostart=1` to run it directly.
+- `?demo=1` — create one task, run the selected canned fixture immediately
+  (graph theory by default), and open it in the task view even in a plain
+  browser tab with no bridge, for phone UI screenshots.
 - `?reset=1` — clear persisted tasks before hooks run.
 
 ## Screenshots
 
-- Phone Tasks (Light): [`assets/screenshot.png`](../assets/screenshot.png)
-- Phone Task view (Light): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
-- Phone Settings + Glasses layout: [`assets/screenshot-settings.png`](../assets/screenshot-settings.png)
+- Phone Tasks (Light, all three canned tasks): [`assets/screenshot.png`](../assets/screenshot.png)
+- Phone Task view (Maryland graph theory): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
+- Phone expanded activity groups: [`assets/screenshot-activity.png`](../assets/screenshot-activity.png)
+- Phone nested results detail: [`assets/screenshot-case-detail.png`](../assets/screenshot-case-detail.png)
+- Phone doctoral ancestry task: [`assets/screenshot-doctoral.png`](../assets/screenshot-doctoral.png)
+- Phone Settings + Glasses card/layout: [`assets/screenshot-settings.png`](../assets/screenshot-settings.png)
 - Phone Autumn theme: [`assets/screenshot-autumn.png`](../assets/screenshot-autumn.png)
 - Phone People task: [`assets/screenshot-people-list.png`](../assets/screenshot-people-list.png)
 - Phone People profile: [`assets/screenshot-people.png`](../assets/screenshot-people.png)
+- Demo GIF (phone flow): [`assets/demo.gif`](../assets/demo.gif)
 - Glasses tasks split view: [`assets/glasses-cases.png`](../assets/glasses-cases.png)
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
 - Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)

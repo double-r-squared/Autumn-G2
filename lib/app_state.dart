@@ -18,7 +18,7 @@ import 'theme/autumn_theme.dart';
 
 enum AppTab { assistant, settings }
 
-enum FixtureSample { companies, profile }
+enum FixtureSample { graphTheory, doctoral, profile }
 
 class AppState extends ChangeNotifier {
   AppState({
@@ -26,6 +26,7 @@ class AppState extends ChangeNotifier {
     AutumnCreditsApi? creditsApi,
     GlassesService? glassesService,
     AutumnApi? api,
+    bool autoSeedFixtures = true,
   })  : _store = settingsStore ?? createSettingsStore(),
         _creditsApi = creditsApi ?? HttpAutumnCreditsApi(),
         _glasses = glassesService ?? createGlassesService() {
@@ -34,17 +35,28 @@ class AppState extends ChangeNotifier {
     _loadTasks();
     if (_resetHook) _resetTasks();
     if (_profileHook) fixtureSample = FixtureSample.profile;
+    if (_doctoralHook) fixtureSample = FixtureSample.doctoral;
     _hud = HudController(_glasses, layout: hudLayout);
     _connectionSub = _glasses.connectionState.listen(_onConnection);
     _inputSub = _glasses.inputEvents.listen(_onInput);
     _glasses.initialize();
+    if (autoSeedFixtures &&
+        useFixture &&
+        _api == null &&
+        !_seedHook &&
+        !_demo) {
+      unawaited(_seedCannedTasks());
+    }
+    if (_seedHook) unawaited(_seedCannedTasks());
     if (_demo) unawaited(_startDemo());
     if (hasSavedApiKey) unawaited(refreshCredits());
     if (!useFixture && hasSavedApiKey) unawaited(refreshTasks());
   }
 
   static const String demoPrompt =
-      'Find AI infrastructure startups hiring founding engineers.';
+      'can you give me a list of mathematicians in Maryland specifically ones that studied graph theory and that have been working there for more than 5 years. if it exists can you also give me there LinkedIn? User confirmed: 50 people; defaults accepted. Follow-up: drop the academic title column; the list should NOT include active professors - people just must have research in graph theory.';
+  static const String doctoralDemoPrompt =
+      'can you give me the doctoral tree with a leaf (starting point, you will go backwards) at Dr. Paulo Barreto. Build the academic ancestry chain: Paulo Barreto -> his doctoral advisor -> that advisor\'s advisor, and so on, as far back as sources allow.';
   static const String profileDemoPrompt =
       'Build me the profiles of important scientists.';
 
@@ -61,6 +73,7 @@ class AppState extends ChangeNotifier {
   int _navWidth = HudLayoutConfig.defaultNavWidth;
   int _previewChars = HudLayoutConfig.defaultPreviewChars;
   int _taskSequence = 0;
+  Future<void>? _cannedSeedFuture;
   bool _disposed = false;
 
   AppTab tab = AppTab.assistant;
@@ -72,7 +85,7 @@ class AppState extends ChangeNotifier {
   String version = 'ranger';
   String lastInput = 'None yet';
   AutumnTask? task;
-  FixtureSample fixtureSample = FixtureSample.companies;
+  FixtureSample fixtureSample = FixtureSample.graphTheory;
   bool busy = false;
   String? _busyLabel;
   AutumnCredits? credits;
@@ -97,21 +110,27 @@ class AppState extends ChangeNotifier {
   String? get error => activeTask?.error;
 
   bool get _autostart => Uri.base.queryParameters['autostart'] == '1';
+  bool get _seedHook => Uri.base.queryParameters['seed'] == '1';
   bool get _demo => Uri.base.queryParameters['demo'] == '1';
   bool get _profileHook => Uri.base.queryParameters['profile'] == '1';
+  bool get _doctoralHook => Uri.base.queryParameters['doctoral'] == '1';
   bool get _resetHook => Uri.base.queryParameters['reset'] == '1';
   bool get hudOpen => _hud.isOpen;
   bool get hasSavedApiKey => apiKey.trim().isNotEmpty;
   String get demoPromptForSample => _promptForSample(fixtureSample);
   String get fixturePath => _fixturePathFor(fixtureSample);
 
-  static String _promptForSample(FixtureSample sample) =>
-      sample == FixtureSample.profile ? profileDemoPrompt : demoPrompt;
+  static String _promptForSample(FixtureSample sample) => switch (sample) {
+        FixtureSample.graphTheory => demoPrompt,
+        FixtureSample.doctoral => doctoralDemoPrompt,
+        FixtureSample.profile => profileDemoPrompt,
+      };
 
-  static String _fixturePathFor(FixtureSample sample) =>
-      sample == FixtureSample.profile
-          ? 'dev/autumn_profile_response.json'
-          : 'dev/autumn_response.json';
+  static String _fixturePathFor(FixtureSample sample) => switch (sample) {
+        FixtureSample.graphTheory => 'dev/autumn_response.json',
+        FixtureSample.doctoral => 'dev/autumn_doctoral_response.json',
+        FixtureSample.profile => 'dev/autumn_profile_response.json',
+      };
 
   int get navWidth => _navWidth;
   int get previewChars => _previewChars;
@@ -165,10 +184,11 @@ class AppState extends ChangeNotifier {
       min: HudLayoutConfig.minPreviewChars,
       max: HudLayoutConfig.maxPreviewChars,
     );
-    fixtureSample = _store.getString(fixtureSampleStorageKey) ==
-            FixtureSample.profile.name
-        ? FixtureSample.profile
-        : FixtureSample.companies;
+    final storedSample = _store.getString(fixtureSampleStorageKey);
+    fixtureSample = FixtureSample.values.firstWhere(
+      (sample) => sample.name == storedSample,
+      orElse: () => FixtureSample.graphTheory,
+    );
     useFixture = _store.getString(useFixtureStorageKey) != 'false';
     final storedVersion = _store.getString(modelVersionStorageKey);
     if (storedVersion != null && isKnownAutumnModelTier(storedVersion)) {
@@ -559,6 +579,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _seedCannedTasks() async {
+    await _ensureCannedTasks();
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> _startDemo() async {
     createTask(notify: false);
     await run(demoPromptForSample);
@@ -574,12 +599,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _ensureCannedTasks() async {
-    if (!useFixture) return;
-    if (_tasks.any((item) => item.rows.isNotEmpty)) return;
-    // Seed profile first, then companies, so companies sits first in the list.
+  Future<void> _ensureCannedTasks() {
+    if (!useFixture) return Future<void>.value();
+    if (_tasks.any((item) => item.rows.isNotEmpty)) {
+      return Future<void>.value();
+    }
+    final pending = _cannedSeedFuture;
+    if (pending != null) return pending;
+    final future = _seedAllCannedTasks();
+    _cannedSeedFuture = future;
+    return future.whenComplete(() {
+      if (identical(_cannedSeedFuture, future)) _cannedSeedFuture = null;
+    });
+  }
+
+  Future<void> _seedAllCannedTasks() async {
+    // Seed in reverse display order so graph theory sits first, then doctoral,
+    // then the people profile sample.
     await _seedCannedTask(FixtureSample.profile);
-    await _seedCannedTask(FixtureSample.companies);
+    await _seedCannedTask(FixtureSample.doctoral);
+    await _seedCannedTask(FixtureSample.graphTheory);
   }
 
   Future<void> _seedCannedTask(FixtureSample sample) async {
@@ -590,12 +629,18 @@ class AppState extends ChangeNotifier {
       if (output.rows.isEmpty) return;
       _taskSequence++;
       final now = DateTime.now();
-      final prompt = _promptForSample(sample);
+      final fallbackPrompt = _promptForSample(sample);
+      final promptName = info.name?.trim();
+      final prompts = info.prompts.isNotEmpty
+          ? List<String>.from(info.prompts)
+          : <String>[fallbackPrompt];
       final item = SavedTask(
         id: 'task-${now.microsecondsSinceEpoch}-$_taskSequence',
-        title: _taskTitleFromPrompt(prompt),
+        title: (promptName != null && promptName.isNotEmpty)
+            ? promptName
+            : _taskTitleFromPrompt(fallbackPrompt),
         hasPrompted: true,
-        prompts: <String>[prompt],
+        prompts: prompts,
         rows: output.rows,
         outputKind: output.kind,
         lastMessage: info.message,
@@ -715,6 +760,17 @@ class AppState extends ChangeNotifier {
 
       void applyTaskUpdate(AutumnTask update) {
         task = update;
+        if (useFixture) {
+          final fixtureName = update.name?.trim();
+          if (fixtureName != null &&
+              fixtureName.isNotEmpty &&
+              !target.titleCustomized) {
+            target.title = fixtureName;
+          }
+          if (update.prompts.isNotEmpty) {
+            target.prompts = List<String>.from(update.prompts);
+          }
+        }
         final message = update.message?.trim();
         if (message != null && message.isNotEmpty) {
           target.lastMessage = message;
@@ -785,6 +841,11 @@ class AppState extends ChangeNotifier {
         unawaited(refreshTasks());
       }
     }
+  }
+
+  Future<void> connectGlasses() async {
+    await _glasses.initialize();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> openHud() async {

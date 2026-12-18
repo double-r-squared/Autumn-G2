@@ -49,7 +49,9 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
    `GET /task/{task_id}/output` (rows, `output.kind`, and optional
    `output.schema`/`schema_order`). The chat then shows each ask bubble,
    assistant responses (unique `message` events present in the returned
-   events plus the latest `message`/`answer`), Autumn-style **activity
+   events plus the latest `message`/`answer`; when all of those are absent it
+   falls back to the latest `phase_changed.reason`, then `run_finished.detail`),
+   Autumn-style **activity
    groups** per turn, and a compact tool/credit/duration meta line. Activity
    groups summarize the turn as `Thought, ran commands, used tools, updated
    files` (or the applicable subset) as plain collapsible header rows matching
@@ -67,10 +69,10 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
    carries the draft `task_id` and `input_files`. Continuing an already-listed
    server task sends its `task_id`; a new live task adopts the server
    `task_id` once `POST /task` returns.
-   Structured task schemas (for example company/person profiles from the API
-   docs) are not sent yet; `research` stays open-ended until those output
-   schemas are decided. The HUD entry model already supports future nested
-   sections and image rows.
+   Structured task schemas are not sent on `POST /task` yet; `research` stays
+   open-ended and the client consumes whatever `output.schema`/`schema_order`
+   comes back. The HUD entry model already supports future nested sections and
+   image rows.
 3. `GET /task/{task_id}?wait=50` in a loop until `done: true`.
    HTTP 429/503 pauses for `Retry-After` seconds (default 5) and retries.
    `state: failed` / `canceled` or `state: input-required` surfaces the task
@@ -218,13 +220,16 @@ elsewhere):
   metadata and the latest message; once finished it shows the saved `answer`
   (or latest `message`) as selectable AI response text. This task/response UI
   is intentionally phone-only for now.
-- **Canned multi-task dev state**: in canned/dev mode, `?autostart=1` and
-  `openHud()` seed both local fixtures as saved tasks when no task has rows:
-  the companies sample and the profile sample (the profile sample is selected
-  initially when `profile=1` or the Profile fixture setting is active). The
-  glasses root task list then shows both tasks, mirroring an account loaded
-  from a live API key; each seeded task also carries the fixture `task.message`
-  so the phone activity card shows AI response text.
+- **Canned multi-task dev state**: in canned/dev mode, the app auto-seeds all
+  three local fixtures together as saved tasks when no task has rows:
+  **Maryland Graph Theory Mathematicians** (16 rows), **Paulo Barreto doctoral
+  ancestry** (15 rows), and the **people profile sample** (12 rows).
+  `?seed=1` triggers seeding explicitly; `openHud()` / `?autostart=1` ensure
+  the fixtures are seeded before opening the HUD. The glasses root task list
+  then shows all three tasks, mirroring an account loaded from a live API key.
+  Each seeded task carries the fixture's name/prompts, responses, activity
+  groups, and tool/credit/elapsed metadata when present, plus schema metadata
+  when the fixture output includes it.
 
 ## Additive schema scaffold
 
@@ -314,76 +319,83 @@ grayscale) referenced as `/dev/profile_*.png`; phone images and HUD
 `image_url` and use initials fallbacks on the phone / text-only profile headers
 on the glasses.
 The 12 rows overflow the 8-row HUD results window so the centered `↑` / `↓`
-overflow arrows are visible. Select the sample in Settings → Canned sample →
-Profile or use `?profile=1`.
+overflow arrows are visible. The sample is seeded alongside the other canned
+tasks; use `?profile=1` to select it initially (for example
+`?demo=1&profile=1` or HUD profile captures).
 
-## Canned fixture (default)
+## Canned fixtures
 
 Fixtures are local-only: `/web/dev/` is gitignored, served by the Flutter dev
-server at `/dev/autumn_response.json`, and removed from release output by
-`npm run build:web`. Nothing from `web/dev/` ships in the `.ehpk`.
+server at `/dev/...`, and removed from release output by `npm run build:web`.
+Nothing from `web/dev/` ships in the `.ehpk`.
 
-Create `web/dev/autumn_response.json` with at least:
+The local fixtures contain real task data fetched from Autumn's public API
+(task record, prompts, message/events, output rows, and output schema):
+
+| File | Rows | Contents | Initial sample hook |
+| --- | --- | --- | --- |
+| `web/dev/autumn_response.json` | 16 | **Maryland Graph Theory Mathematicians** (`research`); real task name, `spec.brief` + two sent `queued_messages`, `message`, last-100 `events`, and schema fields `name`, `institution`, `graph_theory_focus`, `maryland_since`, `profile_url`, `linkedin_url` (plus per-row `rule_*` fields) | default / `?demo=1` |
+| `web/dev/autumn_doctoral_response.json` | 15 | **Paulo Barreto doctoral ancestry** (`research`); real `spec.brief`, last-100 `events`, and schema fields `name`, `generation`, `doctoral_student`, `phd_institution`, `phd_year`, `dissertation`, `doctoral_advisors`, `genealogy_url` | `?doctoral=1` |
+| `web/dev/autumn_profile_response.json` | 12 | **People profile sample** (`person`); Claude Shannon, Grace Hopper, Alan Turing, Ada Lovelace, Marie Curie, Albert Einstein, Katherine Johnson, John von Neumann, Donald Knuth, Barbara Liskov, Margaret Hamilton, Tim Berners-Lee | `?profile=1` |
+
+The doctoral fixture has no top-level `message`/`answer`; its final assistant
+response falls back to the latest `phase_changed.reason` in the events list.
+The graph theory and doctoral fixtures each return 100 events so the chat shows
+multiple Autumn-style activity groups; both outputs exceed the 8-row HUD results
+window to exercise the centered `↑` / `↓` arrows.
+
+Because the fixtures are not committed, local development needs the files in
+`web/dev/`. A minimal fixture has this shape:
 
 ```json
 {
   "task": {
     "task_id": "dev-task-001",
+    "name": "Example task title",
     "state": "completed",
     "done": true,
-    "message": "Found the requested companies.",
-    "progress": { "rows": 2 }
+    "message": "Final response summary.",
+    "spec": { "brief": "Initial prompt" },
+    "queued_messages": [
+      { "text": "Follow-up prompt", "state": "sent" }
+    ],
+    "events": [],
+    "credits_used": 12,
+    "elapsed_s": 30,
+    "output_count": 2
   },
   "output": {
+    "kind": "research",
+    "schema_order": ["name", "description"],
+    "schema": {
+      "name": { "type": "name", "description": "Primary name" },
+      "description": { "type": "str", "description": "Short summary" }
+    },
     "rows": [
       {
-        "name": { "value": "Modal Labs", "source_id": "s1" },
-        "logo_url": { "value": "/dev/logo_modal.png" },
-        "description": {
-          "value": "Serverless GPU compute for AI inference.",
-          "source_id": "s1"
-        },
-        "_sources": { "s1": "https://modal.com" }
-      },
-      {
-        "name": { "value": "Together AI", "source_id": "s1" },
-        "logo_url": { "value": "/dev/logo_together.png" },
-        "description": {
-          "value": "Open-source generative AI cloud.",
-          "source_id": "s1"
-        },
-        "_sources": { "s1": "https://together.ai" }
+        "name": { "value": "Example row", "source_id": "s1" },
+        "description": { "value": "A short description.", "source_id": "s1" },
+        "_sources": { "s1": "https://example.com" }
       }
     ]
   }
 }
 ```
 
-The local companies fixture uses 12 real AI infrastructure companies (Modal
-Labs, Together AI, Baseten, Replicate, Anyscale, Fireworks AI, RunPod, Lambda,
-CoreWeave, Groq, Cerebras, SambaNova) with their real favicons downloaded to
-gitignored `web/dev/logo_*.png` and referenced as `/dev/logo_*.png` through
-`logo_url`. Like the profile fixture, 12 rows overflow the 8-row HUD results
-window to exercise the centered `↑` / `↓` arrows.
-
 Fixture behavior:
 
 - `start` returns the fixture task marked `working` and not done.
 - `wait` pauses 600 ms, then returns the fixture task (`done` from the file).
-- `rows` returns `output.rows`.
+- `rows` returns `output.rows`, `output.kind`, and parsed
+  `output.schema`/`schema_order`.
 - If the file is missing (HTTP 404), the phone shows a clear error telling you
   to create it locally.
 - Settings → **Reload canned response** clears the cached file so edits are
-  picked up without restarting. The same card's **Canned sample** switch toggles
-  between `dev/autumn_response.json` (companies) and
-  `dev/autumn_profile_response.json` (profile); `?profile=1` selects the
-  profile sample directly. Canned runs still create/update a normal local task
-  when sent from the task composer.
+  picked up without restarting. Canned runs still create/update a normal local
+  task when sent from the task composer.
 
-The default demo prompt (used by `?demo=1` and `?autostart=1` when no results
-exist) is:
-
-> Find AI infrastructure startups hiring founding engineers.
-
-For the profile sample the demo prompt is **"Build me the profiles of
-important scientists."**, matching the fixture's 12 profiles.
+The demo prompts mirror each fixture's brief: `?demo=1` runs the Maryland
+graph-theory prompt by default (the fixture carries the initial brief plus two
+follow-up prompts), `?demo=1&doctoral=1` runs the Paulo Barreto doctoral
+ancestry prompt, and `?profile=1` uses **"Build me the profiles of important
+scientists."** for the 12-person sample.

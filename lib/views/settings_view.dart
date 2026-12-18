@@ -79,6 +79,23 @@ class _SettingsViewState extends State<SettingsView> {
                       'Autumn API',
                       style: autumnText(p, size: 17, letterSpacing: -0.17),
                     ),
+                    if (hasKey) ...[
+                      const Spacer(),
+                      Text(
+                        'Plan',
+                        style: autumnText(
+                          p,
+                          size: 13,
+                          letterSpacing: -0.13,
+                          color: p.textDim,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        state.credits?.plan ?? '—',
+                        style: autumnText(p, size: 13, letterSpacing: -0.13),
+                      ),
+                    ],
                   ],
                 ),
                 if (hasKey)
@@ -147,7 +164,7 @@ class _SettingsViewState extends State<SettingsView> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Reads ${state.fixtureSample == FixtureSample.profile ? 'dev/autumn_profile_response.json' : 'dev/autumn_response.json'}',
+                                'Loads the graph theory, doctoral tree, and people sample tasks from web/dev/.',
                                 style: autumnText(
                                   p,
                                   size: 13,
@@ -167,36 +184,6 @@ class _SettingsViewState extends State<SettingsView> {
                     ),
                   ),
                 ),
-                if (state.useFixture)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: [
-                      Text(
-                        'Canned sample',
-                        style: autumnText(
-                          p,
-                          size: 13,
-                          letterSpacing: -0.13,
-                          color: p.textDim,
-                        ),
-                      ),
-                      AutumnSegmentedControl<FixtureSample>(
-                        options: const [
-                          AutumnSegmentedOption(
-                            FixtureSample.companies,
-                            'Companies',
-                          ),
-                          AutumnSegmentedOption(
-                            FixtureSample.profile,
-                            'Profile',
-                          ),
-                        ],
-                        value: state.fixtureSample,
-                        onChanged: state.setFixtureSample,
-                      ),
-                    ],
-                  ),
               ],
             ),
           ),
@@ -307,13 +294,6 @@ class _SavedApiKeyView extends StatelessWidget {
             detail: state.creditsError ?? _resetLabel(credits?.billingResetAt),
             loading: state.creditsLoading,
             onRefresh: state.creditsLoading ? null : state.refreshCredits,
-          ),
-        ),
-        _DetailRow(
-          label: 'Plan',
-          child: Text(
-            credits?.plan ?? '—',
-            style: autumnText(p, size: 13, letterSpacing: -0.13),
           ),
         ),
       ],

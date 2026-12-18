@@ -113,9 +113,11 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    `.csv`/`.txt`/`.md`/`.markdown`; live uploads use draft → `/upload` →
    `/task` `input_files`. No model status endpoint exists, so no status bars.
 5. **Settings tab** — Autumn API key (saved locally, masked key + copy/remove,
-   usage from `GET /credits`, plan), canned-response switch, **Canned sample**
-   (Companies / Profile), Glasses card, persisted Glasses layout controls
-   (menu width default 128 px + preview chars default 330), and fixture reload.
+   usage from `GET /credits`, plan shown inline with the Autumn API header),
+   canned-response switch (loads the graph theory, doctoral tree, and people
+   sample tasks together), Glasses card with a single **Connect** control,
+   persisted Glasses layout controls (menu width default 128 px + preview
+   chars default 330), and fixture reload.
 6. **Header** — compact nutshell-style bar on the Tasks root only, with a
    theme toggle cycling Light → Dark → Autumn → System (default Light) and a
    Settings gear. Task view and Settings hide these icons for extra space;
@@ -135,8 +137,8 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
 8. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
    headshot + name/headline header, full-width `LOCATION:` line below the
    headshot, about prose, experience/education/notes sections, clickable links
-   and inline extras on phone and glasses; canned profile fixture selectable in
-   Settings or `?profile=1`.
+   and inline extras on phone and glasses; the canned profile fixture is seeded
+   alongside the other sample tasks and selectable initially with `?profile=1`.
 9. **Glasses HUD** — tasks split view → task results split view (nav + live
    preview + top-right `counter`) → full-screen entry page with its own
    top-right `counter`, paginated when needed with continuous cross-entry
@@ -148,14 +150,17 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    Person profiles/company logos use fixed image containers (rounded corners
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
    [hud-ui.md](hud-ui.md).
-10. **Dev hooks** — `?autostart=1` seeds both canned tasks (companies + profile,
-    12 rows each) on bridge connect and opens the HUD tasks list; `?profile=1`
-    selects the profile sample initially; `?demo=1` opens the selected fixture
-    in a task view in a plain browser tab; `?reset=1` clears saved tasks before
-    hooks. The HUD Tasks root labels the menu box with `TASKS` (no task-level
-    counter), keeps the preview task name to one cut line with `N results`
-    underneath and a few result names below, and both 12-row canned result
-    lists show centered `↑` / `↓` overflow arrows while scrolling.
+10. **Dev hooks** — canned mode auto-seeds all three local fixtures together
+    when no saved task has rows: Maryland graph theory (16 rows), Paulo Barreto
+    doctoral ancestry (15 rows), and the people profile sample (12 rows).
+    `?seed=1` forces that seed step explicitly; `?autostart=1` seeds on bridge
+    connect and opens the HUD tasks list; `?profile=1` / `?doctoral=1` select
+    that sample initially; `?demo=1` runs the selected fixture in a task view in
+    a plain browser tab (default graph theory); `?reset=1` clears saved tasks
+    before hooks. The HUD Tasks root labels the menu box with `TASKS` (no
+    task-level counter), keeps the preview task name to one cut line with `N
+    results` underneath and a few result names below, and the longer 16/15-row
+    result lists show centered `↑` / `↓` overflow arrows while scrolling.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.
@@ -200,15 +205,17 @@ direct-results helpers used by tests. Screens are `HudScreen.tasks`,
 | `lib/models/saved_task.dart` | Saved task model (rows, prompts, title flags) |
 | `lib/theme/autumn_theme.dart` | Nutshell + Autumn palette tokens, typography, Material/Forui themes |
 | `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
-| `lib/widgets/glasses_card.dart` | Shared Glasses bridge + HUD open/close card |
+| `lib/widgets/glasses_card.dart` | Settings Glasses card with Connect control |
 | `lib/widgets/profile_headshot.dart` | Shared phone headshot/company-logo thumbnail with initials fallback |
 | `lib/hud/hud_text.dart` | Windowed nav, task/results/profile previews, entry/profile pages |
 | `lib/hud/hud_controller.dart` | Tasks ↔ results ↔ entry navigation, profile images, HUD rendering |
 | `lib/models/hud_layout.dart` | Canvas constants, text/image containers, page payloads |
 | `lib/views/tasks_view.dart` | Top-level task list and **New task** button |
 | `lib/views/task_view.dart` | Task header, collapsible entries + inline detail, growing composer |
-| `lib/views/settings_view.dart` | API key/usage, canned sample/toggle, layout, reload |
-| `lib/services/autumn/autumn_models.dart` | Task/row/cell/upload/credits parsing |
+| `lib/views/settings_view.dart` | API key/usage/plan, canned toggle, layout, reload |
+| `lib/services/autumn/autumn_models.dart` | Task/row/cell/event/activity/upload/credits parsing |
+| `lib/services/autumn/autumn_schema.dart` | Optional `output.schema` / `schema_order` parser |
+| `lib/services/autumn/entry_scaffold.dart` | Schema-agnostic title/image/summary + ordered fields scaffold |
 | `lib/services/autumn/autumn_api.dart` | `AutumnApi`, `HttpAutumnApi`, `FixtureAutumnApi` (tasks + uploads) |
 | `lib/services/autumn/autumn_attachments.dart` | Supported upload types, 10 MB limit, pending file model |
 | `lib/services/autumn/autumn_model_tiers.dart` | Ranger/Scout/Magpie tier labels + ids |

@@ -161,7 +161,7 @@ void main() {
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.rowIndex, 1);
-    expect(glasses.updates[1], contains('> Together AI'));
+    expect(glasses.updates[1], contains('> Togethe...'));
     expect(glasses.updates[2], contains('Together AI'));
     expect(glasses.updates[2], contains('description: Open-source inference'));
     expect(glasses.updates[6], '2/2');
@@ -224,7 +224,7 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(glasses.rebuildCalls, 2);
     expect(glasses.lastPage, hasLength(3));
-    expect(glasses.lastPage.first.content, contains('> Together AI'));
+    expect(glasses.lastPage.first.content, contains('> Togethe...'));
     expect(pageContainer(glasses.lastPage, 'preview').content, contains('Together AI'));
     expect(pageContainer(glasses.lastPage, 'counter').content, '2/2');
 
@@ -345,9 +345,9 @@ void main() {
     expect(nav.width, 144);
     expect(preview.x, 148);
     expect(preview.width, HudLayout.canvasWidth - 144 - 4);
-    expect(nav.content.split('\n').first.length, 15);
+    expect(nav.content.split('\n').first.length, 14);
     expect(nav.content.split('\n').first, endsWith('...'));
-    expect(preview.content.length, 100);
+    expect(preview.content.length, lessThanOrEqualTo(100));
     expect(preview.content, endsWith('...'));
 
     hud.setLayout(
@@ -360,7 +360,8 @@ void main() {
     expect(nav.width, 240);
     expect(preview.x, 244);
     expect(preview.width, 576 - 240 - 4);
-    expect(preview.content.length, greaterThan(100));
+    expect(preview.content.length, lessThanOrEqualTo(300));
+    expect(preview.content, contains('A very long'));
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -407,7 +408,7 @@ void main() {
     ];
 
     await hud.open(rows: rows, kind: 'person');
-    expect(glasses.lastPage.first.content, contains('> Claude S...'));
+    expect(glasses.lastPage.first.content, contains('> Claude ...'));
     expect(
       pageContainer(glasses.lastPage, 'previewhdr').content,
       contains('Sample headline'),

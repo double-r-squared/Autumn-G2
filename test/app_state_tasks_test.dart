@@ -232,6 +232,7 @@ void main() {
       settingsStore: MemorySettingsStore(),
       glassesService: _FakeGlasses(),
       creditsApi: credits,
+      autoSeedFixtures: false,
     );
 
     state.saveApiKey('autumn_live_key');
@@ -251,6 +252,7 @@ void main() {
     final state = AppState(
       settingsStore: store,
       glassesService: _FakeGlasses(),
+      autoSeedFixtures: false,
     );
     expect(state.version, 'ranger');
     state.setVersion('scout');
@@ -262,6 +264,7 @@ void main() {
     final reloaded = AppState(
       settingsStore: store,
       glassesService: _FakeGlasses(),
+      autoSeedFixtures: false,
     );
     expect(reloaded.version, 'scout');
     reloaded.dispose();

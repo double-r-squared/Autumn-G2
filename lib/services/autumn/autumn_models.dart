@@ -556,18 +556,24 @@ class AutumnTask {
         : messageText;
     addResponse(finalResponse);
     if (responseTexts.isEmpty && events is List) {
+      String? fallbackDetail;
       for (final raw in events) {
         if (raw is! Map) continue;
         final event = raw.cast<String, dynamic>();
         final type = (event['type'] ?? '').toString().toLowerCase();
-        final detail = event['detail'] ?? event['reason'];
-        if (type == 'run_finished' || type == 'phase_changed') {
-          final text = detail?.toString().trim();
+        if (type == 'phase_changed') {
+          final text = event['reason']?.toString().trim();
           if (text != null && text.isNotEmpty) {
             addResponse(text);
             break;
           }
+        } else if (type == 'run_finished' && fallbackDetail == null) {
+          final text = event['detail']?.toString().trim();
+          if (text != null && text.isNotEmpty) fallbackDetail = text;
         }
+      }
+      if (responseTexts.isEmpty && fallbackDetail != null) {
+        addResponse(fallbackDetail);
       }
     }
 
