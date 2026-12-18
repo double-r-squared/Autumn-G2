@@ -113,25 +113,126 @@ class AutumnTask {
   final String state;
   final bool done;
   final String? message;
+  final String? answer;
+  final String? stage;
+  final String? activity;
   final int rowCount;
+  final int? progressTarget;
+  final int? toolCalls;
+  final int? creditsUsed;
+  final int? queuePosition;
 
   const AutumnTask({
     required this.id,
     required this.state,
     required this.done,
     this.message,
+    this.answer,
+    this.stage,
+    this.activity,
     this.rowCount = 0,
+    this.progressTarget,
+    this.toolCalls,
+    this.creditsUsed,
+    this.queuePosition,
   });
 
   factory AutumnTask.fromJson(Map<String, dynamic> json) {
     final progress = json['progress'];
+    final queue = json['queue'];
+    int? asInt(Object? value) {
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value);
+      return null;
+    }
+
+    int? toolCount() {
+      for (final key in const <String>[
+        'tool_calls',
+        'tool_count',
+        'tools_used',
+      ]) {
+        final value = asInt(json[key]);
+        if (value != null) return value;
+        if (progress is Map) {
+          final nested = asInt(progress[key]);
+          if (nested != null) return nested;
+        }
+      }
+      final events = json['events'];
+      if (events is List) {
+        var count = 0;
+        for (final event in events) {
+          if (event is! Map) continue;
+          final type =
+              (event['type'] ?? event['kind'] ?? event['event'] ?? '')
+                  .toString()
+                  .toLowerCase();
+          if (type.contains('tool')) count++;
+        }
+        return count;
+      }
+      return null;
+    }
+
+    final progressRows =
+        progress is Map ? asInt(progress['rows']) : null;
+    final queuePosition = asInt(json['queue_position']) ??
+        (queue is Map ? asInt(queue['position']) : null);
+
     return AutumnTask(
       id: (json['task_id'] ?? json['id'] ?? '').toString(),
       state: (json['state'] ?? json['status'] ?? 'unknown').toString(),
       done: json['done'] == true,
       message: json['message']?.toString(),
-      rowCount: progress is Map ? (progress['rows'] as num?)?.toInt() ?? 0 : 0,
+      answer: json['answer']?.toString(),
+      stage: json['stage']?.toString(),
+      activity: json['activity']?.toString(),
+      rowCount: progressRows ?? asInt(json['output_count']) ?? 0,
+      progressTarget:
+          progress is Map ? asInt(progress['target']) : null,
+      toolCalls: toolCount(),
+      creditsUsed: asInt(json['credits_used']),
+      queuePosition: queuePosition,
     );
+  }
+
+  String get statusLabel {
+    String? clean(String? value) {
+      final trimmed = value?.trim();
+      return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    }
+
+    String title(String value) {
+      final spaced = value.replaceAll(RegExp(r'[_-]+'), ' ').trim();
+      if (spaced.isEmpty) return value;
+      return '${spaced[0].toUpperCase()}${spaced.substring(1)}';
+    }
+
+    final position = queuePosition;
+    if (position != null && position > 0) return 'Queued · #$position';
+    final currentStage = clean(stage);
+    if (currentStage != null) return title(currentStage);
+    final currentActivity = clean(activity);
+    if (currentActivity != null) {
+      return switch (currentActivity.toLowerCase()) {
+        'queued' => 'Queued',
+        'planning' => 'Planning',
+        'executing' => 'Working',
+        'thinking' => 'Thinking',
+        'idle' => 'Done',
+        _ => title(currentActivity),
+      };
+    }
+    return switch (state) {
+      'submitted' || 'accepted' => 'Queued',
+      'working' || 'execute' => 'Working',
+      'input-required' => 'Needs input',
+      'completed' || 'plan' => 'Done',
+      'failed' => 'Failed',
+      'canceled' || 'deleted' => 'Canceled',
+      _ => 'Working: $state',
+    };
   }
 
   bool get failed => state == 'failed' || state == 'canceled';

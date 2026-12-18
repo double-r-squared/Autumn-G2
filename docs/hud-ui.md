@@ -89,7 +89,7 @@ beside a two-line header and a shorter body container.
 | --- | --- | --- | --- |
 | Image | `4` / `headshot` (person) or `logo` (company) | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
 | Header text | `5` / `profile` (person) or `company` (company) | `x=78, y=0, 430 × 68` | capture 0, padding 6; person: name + headline; company: name + location |
-| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page; company body omits logo keys |
+| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page; company body omits logo + name/title keys |
 | Entry counter | `6` / `counter` | `x=512, y=0, 64 × 40` | capture 0, padding 6; `i/total` entry position |
 
 When a profile or company has no loaded image, the header uses the width left
@@ -122,8 +122,11 @@ RGB PNG composited on black, quantized to 16 greyscale levels.
   1. Center-crop to square, resize to 64×64, flatten alpha on black.
   2. Red-biased grayscale `0.40 R + 0.50 G + 0.10 B`.
   3. Gentle 3×3 Gaussian smoothing (`[1, 2, 1]`) to suppress pore/JPEG noise.
-  4. Mild 2%–98% percentile contrast stretch + gamma lift (γ≈1.15).
-  5. Subtle 4×4 Bayer ordered dithering to 16 levels to avoid contour rings.
+  4. Mild contrast stretch (55% blend toward a 2%–98% percentile stretch) +
+     gamma lift (γ≈1.15) to preserve facial shading without blowing highlights,
+     plus a soft 40% radial edge vignette that fades from 25% to 80% radius.
+  5. Subtle 4×4 Bayer ordered dithering (0.8-step strength) to 16 levels to
+     avoid contour rings.
 - **Logos / graphics** (`GlassesImageKind.logo`):
   1. Flatten alpha on black and fit inside 64×64 with a 4px margin.
   2. Stronger red/blue separation grayscale `0.50 R + 0.40 G + 0.10 B`.
@@ -223,10 +226,17 @@ approximates nutshell's FK Grotesk.
     profile view inline:
     64px headshot, name + headline, `LOCATION:` on its own full-width line
     below the headshot row, about prose, Experience / Education / Notes
-    bullets, Links, and extras. A single-entry
+    bullets, clickable Links (underlined with a chevron, opened externally),
+    and extras. A single-entry
     task therefore opens directly as that expanded view/list. With more than 4
     entries a small slightly translucent **Collapse all** / **Expand all** pill
     floats above the composer on the left.
+  - **Task visibility / AI responses** (phone only): above the entries, a card
+    shows live task activity while running (status line + animated `.` `..`
+    `...` dots, progress rows/target, optional tool-call count and credits,
+    latest `message`) and, when idle, the saved assistant `answer` or latest
+    `message` as selectable text. This mirrors nutshell-G2's busy-dot
+    signifier; the HUD stays focused on entries/results.
   - **Chat composer** floats over the scrolling entry content (Stack overlay)
     with no opaque footer bar or top border; entries remain visible behind the
     transparent surround and can scroll underneath. In standby it is one
@@ -280,13 +290,15 @@ approximates nutshell's FK Grotesk.
 
 ## Dev hooks
 
-- `?autostart=1` — when the bridge connects, run the canned fixture if needed
-  and open the HUD **tasks** list. Used by simulator automation.
-- `?profile=1` — select the canned person-profile sample; combine with
-  `?demo=1` or `?autostart=1` to run it directly.
-- `?demo=1` — create a task, run the canned fixture immediately, and open it
-  in the task view even in a plain browser tab with no bridge, for phone UI
-  screenshots.
+- `?autostart=1` — when the bridge connects, seed both canned tasks (companies
+  + profile) if no saved task has rows, then open the HUD **tasks** list with
+  both tasks visible. Used by simulator automation.
+- `?profile=1` — select the profile sample initially (active task in the
+  seeded canned list); combine with `?demo=1` or `?autostart=1` to run it
+  directly.
+- `?demo=1` — create one task, run the selected canned fixture immediately,
+  and open it in the task view even in a plain browser tab with no bridge, for
+  phone UI screenshots.
 - `?reset=1` — clear persisted tasks before hooks run.
 
 ## Screenshots

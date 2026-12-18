@@ -64,9 +64,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
 2. **Task view** — back/rename header, inline accordion entries in one card
    (first expanded by default; company rows with contained logo thumbnail,
    location right + description; people rows with headshot/name/headline;
-   expanded rows show every field +
-   source or the full profile view; entry headers show only the collapse
-   chevron. >4 entries add a slightly translucent left **Collapse all** /
+   expanded rows show every field (company name/logo keys omitted since they
+   are in the header) + source or the full profile view with clickable profile
+   links that open externally; entry headers show only the collapse chevron. >4 entries add a slightly translucent left **Collapse all** /
    **Expand all** pill floating above the composer), error card, and the
    rounded chat composer that floats over scrolling content without an opaque
    footer. Standby is one line: **+** inline with `Message Autumn...`;
@@ -78,29 +78,36 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    (tapping again shows it). A clear-to-blurred bottom fade scrim reduces
    visual noise behind the composer. No separate result page, old prompt card,
    or Results heading.
-3. **Composer model picker + attachments** — Ranger/Scout/Magpie with the
+3. **Task visibility + AI responses (phone only)** — `TaskActivityCard` above
+   entries shows live status while running with animated `.` `..` `...` dots
+   (nutshell-G2 style), progress rows/target, optional tool-call count and
+   credits, and latest message; when idle shows saved `answer`/`lastMessage`
+   as selectable text. `HttpAutumnApi.wait` reports status updates through an
+   `onUpdate` callback.
+4. **Composer model picker + attachments** — Ranger/Scout/Magpie with the
    selected tier first and accent-highlighted in a compact dropdown sized to
    the largest label, persisted selection, removable file-stub tiles for
    `.csv`/`.txt`/`.md`/`.markdown`; live uploads use draft → `/upload` →
    `/task` `input_files`. No model status endpoint exists, so no status bars.
-4. **Settings tab** — Autumn API key (saved locally, masked key + copy/remove,
+5. **Settings tab** — Autumn API key (saved locally, masked key + copy/remove,
    usage from `GET /credits`, plan), canned-response switch, **Canned sample**
    (Companies / Profile), Glasses card, persisted Glasses layout controls
    (menu width default 128 px + preview chars default 330), and fixture reload.
-5. **Header** — compact nutshell-style bar on the Tasks root only, with a
+6. **Header** — compact nutshell-style bar on the Tasks root only, with a
    theme toggle cycling Light → Dark → Autumn → System (default Light) and a
    Settings gear. Task view and Settings hide these icons for extra space;
    Task has its own back/rename header and Settings has its own back header.
    The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
-6. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
+7. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
    `GET /task/{id}/output?limit=100`; rows are parsed into dynamic fields with
    `_sources` URLs and `output.kind` (`research` / `person` / `company`). See
    [autumn.md](autumn.md).
-7. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
-   headshot + name/headline header, full-width `LOCATION:` line below the headshot, about prose,
-   experience/education/notes sections, links and inline extras on phone and
-   glasses; canned profile fixture selectable in Settings or `?profile=1`.
-8. **Glasses HUD** — tasks split view → task results split view (nav + live
+8. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
+   headshot + name/headline header, full-width `LOCATION:` line below the
+   headshot, about prose, experience/education/notes sections, clickable links
+   and inline extras on phone and glasses; canned profile fixture selectable in
+   Settings or `?profile=1`.
+9. **Glasses HUD** — tasks split view → task results split view (nav + live
    preview + top-right `counter`) → full-screen entry page with its own
    top-right `counter`, paginated when needed with continuous cross-entry
    scrolling. Results rows with images use the same image+header+body layout
@@ -111,10 +118,10 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    Person profiles/company logos use fixed image containers (rounded corners
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
    [hud-ui.md](hud-ui.md).
-9. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
-   opens the HUD tasks list; `?profile=1` selects the profile sample;
-   `?demo=1` opens the fixture in a task view in a plain browser tab;
-   `?reset=1` clears saved tasks before hooks.
+10. **Dev hooks** — `?autostart=1` seeds both canned tasks (companies + profile)
+    on bridge connect and opens the HUD tasks list; `?profile=1` selects the
+    profile sample initially; `?demo=1` opens the selected fixture in a task
+    view in a plain browser tab; `?reset=1` clears saved tasks before hooks.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.

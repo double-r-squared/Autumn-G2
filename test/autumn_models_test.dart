@@ -27,17 +27,67 @@ void main() {
     expect(row.title, 'First value');
   });
 
-  test('task reads status, progress, and terminal states', () {
+  test('task reads status, progress, response text, and terminal states', () {
     final task = AutumnTask.fromJson(<String, dynamic>{
       'task_id': 'abc',
       'state': 'failed',
       'done': true,
-      'progress': <String, dynamic>{'rows': 4},
+      'message': 'Working on it',
+      'answer': 'Final answer',
+      'progress': <String, dynamic>{'rows': 4, 'target': 10},
+      'tool_calls': 3,
+      'credits_used': 7,
     });
 
     expect(task.id, 'abc');
     expect(task.rowCount, 4);
+    expect(task.progressTarget, 10);
+    expect(task.message, 'Working on it');
+    expect(task.answer, 'Final answer');
+    expect(task.toolCalls, 3);
+    expect(task.creditsUsed, 7);
     expect(task.failed, isTrue);
     expect(task.needsInput, isFalse);
+
+    final queued = AutumnTask.fromJson(<String, dynamic>{
+      'task_id': 'queued',
+      'state': 'submitted',
+      'done': false,
+      'stage': 'searching_web',
+      'queue': <String, dynamic>{'position': 2, 'eta_s': 12},
+    });
+    expect(queued.queuePosition, 2);
+    expect(queued.statusLabel, 'Queued · #2');
+
+    final eventsTask = AutumnTask.fromJson(<String, dynamic>{
+      'task_id': 'ev',
+      'state': 'working',
+      'done': false,
+      'events': <Map<String, dynamic>>[
+        <String, dynamic>{'type': 'tool_start'},
+        <String, dynamic>{'type': 'text_delta'},
+        <String, dynamic>{'type': 'tool_result'},
+      ],
+    });
+    expect(eventsTask.toolCalls, 2);
+    expect(eventsTask.statusLabel, 'Working');
+
+    final staged = AutumnTask.fromJson(<String, dynamic>{
+      'task_id': 'stage',
+      'state': 'working',
+      'done': false,
+      'stage': 'collecting_sources',
+      'output_count': 5,
+    });
+    expect(staged.statusLabel, 'Collecting sources');
+    expect(staged.rowCount, 5);
+
+    final legacy = AutumnTask.fromJson(<String, dynamic>{
+      'task_id': 'legacy',
+      'status': 'accepted',
+      'activity': 'planning',
+      'done': false,
+    });
+    expect(legacy.statusLabel, 'Planning');
   });
 }

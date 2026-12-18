@@ -22,6 +22,8 @@ void main() {
       prompts: <String>['Find people'],
       rows: <AutumnRow>[row],
       outputKind: 'person',
+      lastMessage: 'Found 3 profiles',
+      answer: 'Full answer text',
       createdAt: DateTime.utc(2026, 12, 17),
       updatedAt: DateTime.utc(2026, 12, 18),
     );
@@ -37,6 +39,8 @@ void main() {
     expect(decoded.hasPrompted, isTrue);
     expect(decoded.prompts, <String>['Find people']);
     expect(decoded.outputKind, 'person');
+    expect(decoded.lastMessage, 'Found 3 profiles');
+    expect(decoded.answer, 'Full answer text');
     expect(decoded.createdAt, DateTime.utc(2026, 12, 17));
     expect(decoded.updatedAt, DateTime.utc(2026, 12, 18));
     expect(decoded.rows, hasLength(1));

@@ -100,6 +100,13 @@ with local, lightly preprocessed grayscale headshots.
   `rows`; dynamic cells with `_sources` URLs and `_`-metadata filtering.
   Attachments use `POST /tasks/draft` → `POST /upload` → `POST /task`
   (`task_id` + `input_files`).
+- Phone task visibility + AI responses: an activity card above entries shows
+  live status with animated `.` `..` `...` dots (nutshell-G2 style), progress
+  rows/target, optional tool-call count/credits, and latest message; idle
+  cards show saved assistant `answer`/`lastMessage` as selectable text.
+- Canned multi-task dev state: `?autostart=1` / **Open HUD** in canned mode
+  seed both the companies and profile fixture tasks (with fixture messages) so
+  the glasses root task list exercises multiple tasks like an API key would.
 - Composer model picker and attachments: Ranger/Scout/Magpie selection from
   the composer (persisted), compact selected-first highlighted dropdown sized
   to the largest label, and removable file-stub tiles for Autumn's supported
@@ -110,19 +117,23 @@ with local, lightly preprocessed grayscale headshots.
   credits left as a bar with plan/reset detail and refresh, and surface errors;
   key-gated forms stay hidden in live mode until a key is saved (dev canned
   mode keeps them visible).
-- Profile layout for `person` schemas: headshot + name/headline header, inline
-  metadata, prose and sections, links; glasses image container via
-  `updateImageRawData`; alias-based template in `AutumnProfileSchema`.
+- Profile layout for `person` schemas: headshot + name/headline header,
+  full-width `LOCATION:`, prose and sections, clickable Links (open externally
+  on phone); glasses image container via `updateImageRawData`; alias-based
+  template in `AutumnProfileSchema`. Glasses profile bodies omit links/sources/
+  website by design.
 - Company logo support: `logo_url` aliases (plus shared `image_url` when
   `output.kind` is `company`) map through `AutumnCompanySchema`; phone company
   rows/headers show contained logo thumbnails and glasses company entries use
   the `company` header + `logo` image containers.
 - Glasses image preprocessing (`MonotoneGlassesImageFilter`): 64×64 monotone
   PNGs cached per URL+kind with rounded corners baked in. Faces get red-biased
-  grayscale, gentle Gaussian smoothing, mild contrast stretch + γ=1.15 gamma
-  lift, and subtle 4×4 ordered dithering to 16 levels. Logos get stronger
-  red/blue grayscale separation, <20 black-level crush, unsharp masking, and
-  clean quantization without dithering. Phone views keep the original images.
+  grayscale, gentle Gaussian smoothing, a 55%-blended contrast stretch +
+  γ=1.15 gamma lift, a soft 40% radial edge vignette, and 0.8-strength 4×4
+  ordered dithering to 16 levels.
+  Logos get stronger red/blue grayscale separation, <20 black-level crush,
+  unsharp masking, and clean quantization without dithering. Phone views keep
+  the original images.
 - Canned samples: companies (`web/dev/autumn_response.json`) and profile
   (`web/dev/autumn_profile_response.json`) switchable in Settings; both
   gitignored and stripped from release output.
@@ -211,7 +222,7 @@ docs/                             # System documentation
    turn off **Use canned response** in Settings and enter an API key (or pass
    `--dart-define=AUTUMN_API_KEY=...`).
 
-Headless demo (`?autostart=1` runs the canned fixture on connect and opens the
+Headless demo (`?autostart=1` seeds both canned tasks on connect and opens the
 HUD tasks list):
 
 ```bash

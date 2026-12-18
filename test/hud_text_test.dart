@@ -120,7 +120,7 @@ void main() {
     }
   });
 
-  test('company logo rows build a header, logo image, and skip the logo field', () {
+  test('company logo rows build a header, logo image, and skip header fields', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Modal Labs'},
       'logo_url': <String, dynamic>{'value': '/dev/logo_modal.png'},
@@ -139,6 +139,7 @@ void main() {
     expect(pages.first.images.single.url, '/dev/logo_modal.png');
     final allText = pages.map((page) => page.text).join('\n');
     expect(allText, isNot(contains('logo_url')));
+    expect(allText, isNot(contains('name\nModal Labs')));
     expect(allText, contains('description\nServerless'));
     expect(allText, contains('website\nhttps://modal.com'));
     for (final page in pages) {

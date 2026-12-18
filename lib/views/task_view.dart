@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../models/saved_task.dart';
@@ -337,6 +338,36 @@ class _TaskViewState extends State<TaskView> {
   ) {
     final rows = item.rows;
     final children = <Widget>[];
+    final busy = state.busy;
+    final liveTask = busy ? state.task : null;
+    final liveAnswer = liveTask?.answer?.trim();
+    final liveMessage = liveTask?.message?.trim();
+    final savedAnswer = item.answer?.trim();
+    final savedMessage = item.lastMessage?.trim();
+    final activityMessage = busy
+        ? ((liveAnswer != null && liveAnswer.isNotEmpty)
+            ? liveAnswer
+            : (liveMessage != null && liveMessage.isNotEmpty
+                ? liveMessage
+                : null))
+        : (item.error == null
+            ? ((savedAnswer != null && savedAnswer.isNotEmpty)
+                ? savedAnswer
+                : (savedMessage != null && savedMessage.isNotEmpty
+                    ? savedMessage
+                    : null))
+            : null);
+    if (busy || activityMessage != null) {
+      children.add(
+        _TaskActivityCard(
+          busy: busy,
+          status: state.statusLine,
+          task: liveTask,
+          message: activityMessage,
+        ),
+      );
+      children.add(const SizedBox(height: 12));
+    }
     if (item.error != null) {
       children.add(
         AutumnCard(
@@ -723,6 +754,142 @@ class _SendButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TaskActivityCard extends StatelessWidget {
+  final bool busy;
+  final String status;
+  final AutumnTask? task;
+  final String? message;
+
+  const _TaskActivityCard({
+    required this.busy,
+    required this.status,
+    required this.task,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    final meta = <String>[];
+    final live = task;
+    final text = message;
+    if (busy && live != null) {
+      if (live.rowCount > 0 || live.progressTarget != null) {
+        final target = live.progressTarget;
+        meta.add(
+          target == null ? '${live.rowCount} rows' : '${live.rowCount}/$target rows',
+        );
+      }
+      if (live.toolCalls != null) {
+        final count = live.toolCalls!;
+        meta.add('$count ${count == 1 ? 'tool call' : 'tool calls'}');
+      }
+      if (live.creditsUsed != null) {
+        meta.add('${live.creditsUsed} credits');
+      }
+    }
+    return AutumnCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: AutumnStatusDot(
+              connected: true,
+              color: busy ? p.accent : p.positive,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        busy ? status : 'Autumn',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: autumnText(p, size: 15, letterSpacing: -0.15),
+                      ),
+                    ),
+                    if (busy) const _BusyDots(),
+                  ],
+                ),
+                if (meta.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      meta.join(' · '),
+                      style: autumnText(
+                        p,
+                        size: 12,
+                        letterSpacing: -0.12,
+                        color: p.textDim,
+                      ),
+                    ),
+                  ),
+                if (text != null && text.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: SelectableText(
+                      text,
+                      style: autumnText(
+                        p,
+                        size: 13,
+                        letterSpacing: -0.13,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BusyDots extends StatefulWidget {
+  const _BusyDots();
+
+  @override
+  State<_BusyDots> createState() => _BusyDotsState();
+}
+
+class _BusyDotsState extends State<_BusyDots> {
+  Timer? _timer;
+  int _tick = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 400), (_) {
+      if (mounted) setState(() => _tick = (_tick + 1) % 3);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return SizedBox(
+      width: 20,
+      child: Text(
+        '.' * (_tick + 1),
+        style: autumnText(p, size: 15, color: p.textDim),
       ),
     );
   }
@@ -1236,13 +1403,39 @@ class _EntryExpandedDetails extends StatelessWidget {
                 style: autumnText(p, size: 15, letterSpacing: -0.15),
               ),
               for (final link in profile.links)
-                SelectableText(
-                  link,
-                  style: autumnText(
-                    p,
-                    size: 13,
-                    letterSpacing: -0.13,
-                    color: p.textDim,
+                InkWell(
+                  onTap: () => unawaited(_openExternalLink(context, link)),
+                  borderRadius: BorderRadius.circular(4),
+                  hoverColor: p.surfaceLight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            link,
+                            style: autumnText(
+                              p,
+                              size: 13,
+                              letterSpacing: -0.13,
+                            ).copyWith(
+                              decoration: TextDecoration.underline,
+                              decorationColor: p.textDim,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: AutumnIcon(
+                            AutumnIcons.chevronRight,
+                            size: 12,
+                            color: p.textDim,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -1286,6 +1479,7 @@ class _EntryExpandedDetails extends StatelessWidget {
     } else {
       final fields = row.columns
           .where((field) => !AutumnCompanySchema.isLogoKey(field.key))
+          .where((field) => !AutumnCompanySchema.isNameKey(field.key))
           .toList();
       if (fields.isNotEmpty) {
         children.add(
@@ -1453,6 +1647,29 @@ class _ExpandedFieldBlock extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+Future<void> _openExternalLink(BuildContext context, String raw) async {
+  final text = raw.trim();
+  if (text.isEmpty) return;
+  final parsed = Uri.tryParse(text);
+  final uri = parsed == null
+      ? null
+      : parsed.hasScheme
+          ? parsed
+          : Uri.tryParse('https://$text');
+  if (uri == null) return;
+  var launched = false;
+  try {
+    launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on Object {
+    launched = false;
+  }
+  if (!launched && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not open $raw')),
     );
   }
 }

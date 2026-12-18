@@ -529,7 +529,8 @@ void main() {
     expect(body.y, 72);
     expect(body.height, 216);
     expect(body.capture, isTrue);
-    expect(body.content, contains('name\nModal Labs'));
+    expect(body.content, contains('description\nAI infrastructure.'));
+    expect(body.content, isNot(contains('name\nModal Labs')));
     expect(body.content, isNot(contains('logo_url')));
     expect(page.textContainers.firstWhere((c) => c.id == 6).content, '1/2');
 
@@ -542,7 +543,8 @@ void main() {
     }
     expect(hud.rowIndex, 1);
     expect(glasses.updates[5], contains('Together AI'));
-    expect(glasses.updates[3], contains('name\nTogether AI'));
+    expect(glasses.updates[3], contains('location\nSan Francisco, CA'));
+    expect(glasses.updates[3], isNot(contains('name\nTogether AI')));
     expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
     expect(glasses.imageUpdates.last.containerName, 'logo');

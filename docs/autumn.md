@@ -105,11 +105,15 @@ header layout with person profiles:
 
 Phone company headers show the logo as a contained thumbnail (32px collapsed,
 64px expanded) with company-initials fallback, inline with the title and
-location just like person headshots. Expanded fields omit raw logo keys.
-On the glasses, company rows with a logo use the compact header layout with
-containers `5`/`company` and `4`/`logo` plus the body and counter; profiles use
-`5`/`profile` and `4`/`headshot`. Both entity types therefore share the same
-image + header + body structure.
+location just like person headshots. Expanded fields omit raw logo and
+name/title keys since the name is already in the header. On the glasses,
+company rows with a logo use the compact header layout with containers
+`5`/`company` (name + location) and `4`/`logo` plus the body and counter;
+profiles use `5`/`profile` and `4`/`headshot`. Company bodies omit logo and
+name/title keys so the name is not repeated. Both entity types therefore share
+the same image + header + body structure. Person profile links are clickable on
+the phone (open externally in a new tab/window) but are omitted from the
+glasses profile body along with sources and website.
 
 ## Local tasks
 
@@ -120,20 +124,37 @@ elsewhere):
 
 - Each `SavedTask` stores `id`, `title`, `titleCustomized`, `hasPrompted`,
   user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
-  list values), `outputKind`, `error`, and timestamps.
+  list values), `outputKind`, `error`, `lastMessage`, `answer`, and timestamps.
 - New tasks get a default `task-n (YYYY-MM-DD)` title. The first submitted
   prompt becomes the title unless the user renamed the task first
   (`titleCustomized`); later prompts never override a custom or first-prompt
   title. Renaming always works from the task header.
 - The task view shows entries as an inline accordion in one card: the first
   entry is expanded by default and each header toggles its details (fields +
-  sources or the full person profile) inline with **Show on glasses**; no
-  separate result page is needed. Expanded headers put an icon-only glasses
-  button left of the collapse chevron to show that entry on the glasses. With a
-  single entry the expanded profile is the whole view. With more than 4 entries
-  a small slightly translucent **Collapse all** / **Expand all** pill floats
-  above the composer on the left. Running a prompt updates that task's
-  rows/kind and saves immediately.
+  sources or the full person profile) inline; no separate result page is
+  needed. With a single entry the expanded profile is the whole view. With
+  more than 4 entries a small slightly translucent **Collapse all** /
+  **Expand all** pill floats above the composer on the left. Running a prompt
+  updates that task's rows/kind and saves immediately. Glasses display is
+  controlled by the persistent glasses toggle above the composer.
+- **Phone task visibility**: the task body shows a `TaskActivityCard` while a
+  task is running and when AI response text is available. `AutumnTask` parses
+  `message`/`answer`, `progress.rows` (falling back to `output_count`) +
+  `progress.target`, `stage`/`activity`/`queue.position` for the status label,
+  optional tool counts (`tool_calls`/`tool_count`/`tools_used` or tool entries
+  in an `events` list), and `credits_used`; `HttpAutumnApi.wait` calls an
+  `onUpdate` callback on each status poll so the card updates live. While busy the card shows the animated
+  `.` `..` `...` ellipsis (nutshell-G2 style) plus progress rows/tool/credit
+  metadata and the latest message; once finished it shows the saved `answer`
+  (or latest `message`) as selectable AI response text. This task/response UI
+  is intentionally phone-only for now.
+- **Canned multi-task dev state**: in canned/dev mode, `?autostart=1` and
+  `openHud()` seed both local fixtures as saved tasks when no task has rows:
+  the companies sample and the profile sample (the profile sample is selected
+  initially when `profile=1` or the Profile fixture setting is active). The
+  glasses root task list then shows both tasks, mirroring an account loaded
+  from a live API key; each seeded task also carries the fixture `task.message`
+  so the phone activity card shows AI response text.
 
 ## Output rows
 
@@ -208,6 +229,7 @@ Create `web/dev/autumn_response.json` with at least:
     "task_id": "dev-task-001",
     "state": "completed",
     "done": true,
+    "message": "Found the requested companies.",
     "progress": { "rows": 2 }
   },
   "output": {

@@ -172,11 +172,22 @@ class MonotoneGlassesImageFilter implements GlassesImageFilter {
     );
     final stretched = _contrastStretch(smoothed);
     final lifted = Float64List(stretched.length);
-    for (var i = 0; i < stretched.length; i++) {
-      final normalized = (stretched[i] / 255).clamp(0.0, 1.0);
-      lifted[i] = math.pow(normalized, 1 / 1.15) * 255;
+    for (var y = 0; y < outputSize; y++) {
+      for (var x = 0; x < outputSize; x++) {
+        final i = y * outputSize + x;
+        final blended = smoothed[i] + 0.55 * (stretched[i] - smoothed[i]);
+        final normalized = (blended / 255).clamp(0.0, 1.0);
+        final dx = (x + 0.5 - outputSize / 2) / (outputSize / 2);
+        final dy = (y + 0.5 - outputSize / 2) / (outputSize / 2);
+        final distance = math.sqrt(dx * dx + dy * dy) / math.sqrt2;
+        final t = ((distance - 0.25) / 0.55).clamp(0.0, 1.0);
+        final smooth = t * t * (3 - 2 * t);
+        final fade = 1 - 0.40 * smooth;
+        lifted[i] =
+            math.pow(normalized, 1 / 1.15) * 255 * fade;
+      }
     }
-    return _orderedDither(lifted);
+    return _orderedDither(lifted, strength: 0.8);
   }
 
   Float64List _processLogo(Float64List gray) {
@@ -234,12 +245,12 @@ class MonotoneGlassesImageFilter implements GlassesImageFilter {
     return out;
   }
 
-  Float64List _orderedDither(Float64List values) {
+  Float64List _orderedDither(Float64List values, {double strength = 1}) {
     final out = Float64List(values.length);
     for (var y = 0; y < outputSize; y++) {
       for (var x = 0; x < outputSize; x++) {
         final threshold =
-            ((_bayer4[y & 3][x & 3] + 0.5) / 16 - 0.5) * _quantStep;
+            ((_bayer4[y & 3][x & 3] + 0.5) / 16 - 0.5) * _quantStep * strength;
         final adjusted =
             (values[y * outputSize + x] + threshold).clamp(0.0, 255.0);
         final quantized = (adjusted / _quantStep).round().clamp(0, 15);

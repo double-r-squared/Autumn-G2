@@ -116,4 +116,30 @@ void main() {
     expect(request.bodyBytes, <int>[1, 2, 3]);
     api.dispose();
   });
+
+  test('HttpAutumnApi waits with progress callbacks', () async {
+    var calls = 0;
+    final updates = <String>[];
+    final client = MockClient((request) async {
+      calls++;
+      return http.Response(
+        jsonEncode(<String, dynamic>{
+          'task_id': 'task-1',
+          'state': calls == 1 ? 'working' : 'completed',
+          'done': calls > 1,
+          'message': calls == 1 ? 'Working' : 'Done',
+          'progress': <String, dynamic>{'rows': calls},
+        }),
+        200,
+      );
+    });
+    final api = HttpAutumnApi('test_key', client: client);
+    final task = await api.wait(
+      'task-1',
+      onUpdate: (update) => updates.add('${update.state}:${update.rowCount}'),
+    );
+    expect(task.done, isTrue);
+    expect(updates, <String>['working:1', 'completed:2']);
+    api.dispose();
+  });
 }

@@ -94,11 +94,16 @@ class AppState extends ChangeNotifier {
   bool get _resetHook => Uri.base.queryParameters['reset'] == '1';
   bool get hudOpen => _hud.isOpen;
   bool get hasSavedApiKey => apiKey.trim().isNotEmpty;
-  String get demoPromptForSample =>
-      fixtureSample == FixtureSample.profile ? profileDemoPrompt : demoPrompt;
-  String get fixturePath => fixtureSample == FixtureSample.profile
-      ? 'dev/autumn_profile_response.json'
-      : 'dev/autumn_response.json';
+  String get demoPromptForSample => _promptForSample(fixtureSample);
+  String get fixturePath => _fixturePathFor(fixtureSample);
+
+  static String _promptForSample(FixtureSample sample) =>
+      sample == FixtureSample.profile ? profileDemoPrompt : demoPrompt;
+
+  static String _fixturePathFor(FixtureSample sample) =>
+      sample == FixtureSample.profile
+          ? 'dev/autumn_profile_response.json'
+          : 'dev/autumn_response.json';
 
   int get navWidth => _navWidth;
   int get previewChars => _previewChars;
@@ -110,7 +115,8 @@ class AppState extends ChangeNotifier {
   String get statusLine {
     if (busy) {
       if (_busyLabel != null) return _busyLabel!;
-      return task == null ? 'Starting task...' : 'Working: ${task!.state}';
+      if (task == null) return 'Starting task...';
+      return task!.statusLabel;
     }
     final current = activeTask;
     if (current != null) {
@@ -398,11 +404,59 @@ class AppState extends ChangeNotifier {
 
   Future<void> _runAutostart() async {
     if (useFixture && (_tasks.isEmpty || _tasks.every((c) => c.rows.isEmpty))) {
-      createTask(notify: false);
-      await run(demoPromptForSample);
+      await _ensureCannedTasks();
     }
-    await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
+    final activeId =
+        _activeTaskId ?? _taskIdForPrompt(_promptForSample(fixtureSample));
+    await _hud.openTasks(_tasks, activeTaskId: activeId);
     notifyListeners();
+  }
+
+  Future<void> _ensureCannedTasks() async {
+    if (!useFixture) return;
+    if (_tasks.any((item) => item.rows.isNotEmpty)) return;
+    // Seed profile first, then companies, so companies sits first in the list.
+    await _seedCannedTask(FixtureSample.profile);
+    await _seedCannedTask(FixtureSample.companies);
+  }
+
+  Future<void> _seedCannedTask(FixtureSample sample) async {
+    final api = FixtureAutumnApi(path: _fixturePathFor(sample));
+    try {
+      final info = await api.completedTask();
+      final output = await api.rows('fixture');
+      if (output.rows.isEmpty) return;
+      _taskSequence++;
+      final now = DateTime.now();
+      final prompt = _promptForSample(sample);
+      final item = SavedTask(
+        id: 'task-${now.microsecondsSinceEpoch}-$_taskSequence',
+        title: _taskTitleFromPrompt(prompt),
+        hasPrompted: true,
+        prompts: <String>[prompt],
+        rows: output.rows,
+        outputKind: output.kind,
+        lastMessage: info.message,
+        answer: info.answer,
+        createdAt: now,
+        updatedAt: now,
+      );
+      _tasks.insert(0, item);
+      _saveTasks();
+    } on Object {
+      // A missing local fixture should not block the HUD from opening.
+    } finally {
+      api.dispose();
+    }
+  }
+
+  String? _taskIdForPrompt(String prompt) {
+    for (final item in _tasks) {
+      if (item.prompts.isNotEmpty && item.prompts.first == prompt) {
+        return item.id;
+      }
+    }
+    return null;
   }
 
   Future<void> run(
@@ -421,6 +475,8 @@ class AppState extends ChangeNotifier {
     target.hasPrompted = true;
     target.prompts.add(input);
     target.error = null;
+    target.lastMessage = null;
+    target.answer = null;
     target.updatedAt = DateTime.now();
     busy = true;
     task = null;
@@ -465,8 +521,28 @@ class AppState extends ChangeNotifier {
       _busyLabel = null;
       notifyListeners();
 
-      final finished = await api.wait(task!.id);
-      task = finished;
+      void applyTaskUpdate(AutumnTask update) {
+        task = update;
+        final message = update.message?.trim();
+        if (message != null && message.isNotEmpty) {
+          target.lastMessage = message;
+        }
+        final answer = update.answer?.trim();
+        if (answer != null && answer.isNotEmpty) {
+          target.answer = answer;
+        }
+        target.updatedAt = DateTime.now();
+      }
+
+      final finished = await api.wait(
+        task!.id,
+        onUpdate: (update) {
+          if (_disposed || busy == false) return;
+          applyTaskUpdate(update);
+          notifyListeners();
+        },
+      );
+      applyTaskUpdate(finished);
       notifyListeners();
 
       if (finished.failed) {
@@ -483,7 +559,9 @@ class AppState extends ChangeNotifier {
       target.updatedAt = DateTime.now();
       _saveTasks();
       if (_hud.isOpen) {
-        await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
+        final activeId =
+            _activeTaskId ?? _taskIdForPrompt(_promptForSample(fixtureSample));
+        await _hud.openTasks(_tasks, activeTaskId: activeId);
       }
     } on Object catch (e) {
       target.error = e.toString();
@@ -496,7 +574,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> openHud() async {
-    await _hud.openTasks(_tasks, activeTaskId: _activeTaskId);
+    if (useFixture && _tasks.every((item) => item.rows.isEmpty)) {
+      await _ensureCannedTasks();
+    }
+    final activeId =
+        _activeTaskId ?? _taskIdForPrompt(_promptForSample(fixtureSample));
+    await _hud.openTasks(_tasks, activeTaskId: activeId);
     notifyListeners();
   }
 

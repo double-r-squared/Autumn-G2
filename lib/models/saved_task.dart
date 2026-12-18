@@ -9,6 +9,8 @@ class SavedTask {
   List<AutumnRow> rows;
   String? outputKind;
   String? error;
+  String? lastMessage;
+  String? answer;
   final DateTime createdAt;
   DateTime updatedAt;
 
@@ -21,6 +23,8 @@ class SavedTask {
     List<AutumnRow>? rows,
     this.outputKind,
     this.error,
+    this.lastMessage,
+    this.answer,
     required this.createdAt,
     DateTime? updatedAt,
   })  : prompts = prompts ?? <String>[],
@@ -52,6 +56,8 @@ class SavedTask {
       rows: rows,
       outputKind: json['output_kind']?.toString(),
       error: json['error']?.toString(),
+      lastMessage: json['last_message']?.toString(),
+      answer: json['answer']?.toString(),
       createdAt: created,
       updatedAt: updated,
     );
@@ -67,6 +73,8 @@ class SavedTask {
       'rows': rows.map((row) => row.toJson()).toList(),
       'output_kind': outputKind,
       'error': error,
+      'last_message': lastMessage,
+      'answer': answer,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

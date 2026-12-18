@@ -62,10 +62,11 @@ evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
 ```
 
 `?autostart=1` is a dev hook in `lib/app_state.dart`: once the bridge reports
-`connected`, the app runs the canned fixture (if no saved tasks have rows) and
-opens the HUD **tasks** list. Add `&profile=1` to use the canned person-profile
-sample (`web/dev/autumn_profile_response.json`); `?demo=1` runs the selected
-canned fixture in a task view in a plain browser tab (no bridge) for phone UI
+`connected`, the app seeds both canned fixture tasks (companies + profile, if
+no saved task has rows) and opens the HUD **tasks** list showing both tasks.
+Add `&profile=1` to select the canned person-profile task initially
+(`web/dev/autumn_profile_response.json`); `?demo=1` runs the selected canned
+fixture in a task view in a plain browser tab (no bridge) for phone UI
 screenshots, and `?demo=1&profile=1` does so for the people UI. `?reset=1`
 clears persisted tasks first for deterministic runs.
 
@@ -93,11 +94,12 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. `?autostart=1&reset=1` → fixture task completes and opens the **tasks** split
-   view: `CreateStartUpPageContainer` with `nav` (128×288 capture 0) and
-   `preview` (444×288 capture 1); nav shows `> Find AI ...`,
-   preview shows `[1/1] Find AI ...`, `8 entries`, and no duplicate last
-   prompt when it equals the title.
+1. `?autostart=1&reset=1` → seeds both canned tasks (companies + profile) and
+   opens the **tasks** split view: `CreateStartUpPageContainer` with `nav`
+   (128×288 capture 0) and `preview` (444×288 capture 1); nav shows both task
+   titles (`> Find AI ...`, `  Build me the profiles...`), preview shows
+   `[1/1] Find AI ...`, `8 entries`, and no duplicate last prompt when it
+   equals the title.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected

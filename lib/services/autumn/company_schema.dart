@@ -22,6 +22,15 @@ class AutumnCompany {
 class AutumnCompanySchema {
   AutumnCompanySchema._();
 
+  static const List<String> nameKeys = <String>[
+    'name',
+    'title',
+    'company',
+    'person',
+    'company_name',
+    'full_name',
+  ];
+
   static const List<String> logoKeys = <String>[
     'logo_url',
     'logo',
@@ -54,6 +63,9 @@ class AutumnCompanySchema {
 
   static bool isLogoKey(String key) =>
       logoKeys.map(_normalize).contains(_normalize(key));
+
+  static bool isNameKey(String key) =>
+      nameKeys.map(_normalize).contains(_normalize(key));
 
   static AutumnCompany parse(AutumnRow row, {String? outputKind}) {
     final name = row.title.trim().isEmpty ? 'Untitled' : row.title.trim();

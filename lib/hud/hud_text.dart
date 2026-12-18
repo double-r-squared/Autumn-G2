@@ -288,10 +288,12 @@ class HudEntryPage {
 HudEntryDocument entryDocumentForRow(
   AutumnRow row, {
   bool skipLogoFields = false,
+  bool skipNameFields = false,
 }) {
   final blocks = <HudEntryBlock>[];
   for (final entry in row.columns) {
     if (skipLogoFields && AutumnCompanySchema.isLogoKey(entry.key)) continue;
+    if (skipNameFields && AutumnCompanySchema.isNameKey(entry.key)) continue;
     final cell = entry.value;
     final source = cell.sourceId == null ? null : row.sources[cell.sourceId];
     blocks.add(
@@ -356,7 +358,11 @@ List<HudEntryPage> companyEntryPages(
   final headerReserve = utf8ByteLength(header) + 4;
   final bodyBudget = maxBytes - headerReserve;
   final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
-  final document = entryDocumentForRow(row, skipLogoFields: true);
+  final document = entryDocumentForRow(
+    row,
+    skipLogoFields: true,
+    skipNameFields: true,
+  );
   final segments = _entrySegments(document);
   final bodyPages = segments.isEmpty
       ? const <List<String>>[

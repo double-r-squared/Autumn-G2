@@ -27,6 +27,9 @@ void main() {
     expect(AutumnCompanySchema.isLogoKey('logo_url'), isTrue);
     expect(AutumnCompanySchema.isLogoKey('logoUrl'), isTrue);
     expect(AutumnCompanySchema.isLogoKey('description'), isFalse);
+    expect(AutumnCompanySchema.isNameKey('name'), isTrue);
+    expect(AutumnCompanySchema.isNameKey('company_name'), isTrue);
+    expect(AutumnCompanySchema.isNameKey('description'), isFalse);
   });
 
   test('accepts shared image aliases and falls back for description', () {

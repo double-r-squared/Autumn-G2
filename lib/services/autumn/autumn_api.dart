@@ -14,7 +14,10 @@ abstract class AutumnApi {
   });
   Future<String> createDraft({String? name});
   Future<AutumnUpload> upload(String taskId, String filename, List<int> bytes);
-  Future<AutumnTask> wait(String taskId);
+  Future<AutumnTask> wait(
+    String taskId, {
+    void Function(AutumnTask task)? onUpdate,
+  });
   Future<AutumnOutput> rows(String taskId);
   void dispose();
 }
@@ -101,7 +104,10 @@ class HttpAutumnApi implements AutumnApi {
   }
 
   @override
-  Future<AutumnTask> wait(String taskId) async {
+  Future<AutumnTask> wait(
+    String taskId, {
+    void Function(AutumnTask task)? onUpdate,
+  }) async {
     while (true) {
       final response = await _client.get(
         Uri.parse('$_base/task/$taskId?wait=50'),
@@ -115,6 +121,7 @@ class HttpAutumnApi implements AutumnApi {
       }
 
       final task = AutumnTask.fromJson(_decode(response));
+      onUpdate?.call(task);
       if (task.done) return task;
     }
   }
@@ -231,8 +238,18 @@ class FixtureAutumnApi implements AutumnApi {
   }
 
   @override
-  Future<AutumnTask> wait(String taskId) async {
+  Future<AutumnTask> wait(
+    String taskId, {
+    void Function(AutumnTask task)? onUpdate,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
+    final fixture = await _load();
+    final task = AutumnTask.fromJson(_taskJson(fixture));
+    onUpdate?.call(task);
+    return task;
+  }
+
+  Future<AutumnTask> completedTask() async {
     final fixture = await _load();
     return AutumnTask.fromJson(_taskJson(fixture));
   }

@@ -92,8 +92,13 @@ class _FakeAutumnApi implements AutumnApi {
   }
 
   @override
-  Future<AutumnTask> wait(String taskId) async {
-    return AutumnTask(id: taskId, state: 'completed', done: true);
+  Future<AutumnTask> wait(
+    String taskId, {
+    void Function(AutumnTask task)? onUpdate,
+  }) async {
+    final task = AutumnTask(id: taskId, state: 'completed', done: true);
+    onUpdate?.call(task);
+    return task;
   }
 
   @override
