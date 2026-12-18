@@ -43,7 +43,8 @@ void main() {
     final company = AutumnCompanySchema.parse(row);
     expect(company.logoUrl, '/dev/logo_together.png');
     expect(company.location, isNull);
-    expect(company.description, contains('stage: Series B'));
+    expect(company.subtitle, 'Stage: Series B');
+    expect(company.description, 'Stage: Series B');
     expect(company.description, isNot(contains('company_logo')));
     expect(company.initials, 'TA');
   });

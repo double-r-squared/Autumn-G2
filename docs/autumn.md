@@ -203,8 +203,11 @@ elsewhere):
   chat UI/composer there),
   where entries render as an inline accordion in one card: first expanded by
   default, each header toggles fields/sources or the full person profile
-  inline, and >4 entries add a slightly translucent **Collapse all** /
-  **Expand all** pill bottom-left and keep the glasses toggle bottom-right.
+  inline, and >4 entries add an opaque **Collapse all** / **Expand all** pill
+  bottom-left and keep the glasses toggle bottom-right. Entry headers show the
+  name plus one following field (the expanded body omits it), fields are
+  humanized and adaptive inline/stacked, `rule_*` matches show a check icon on
+  the phone, and URLs are tappable links.
   Running a prompt updates rows/kind and saves immediately; the outer layer
   also keeps the persistent glasses toggle above the composer.
 - **Phone task visibility**: the outer chat layer shows the latest user prompt
@@ -247,8 +250,11 @@ presentation:
 - **Summary** (optional): `description`, `summary`, `about`, `bio`,
   `headline`, `subtitle`, `tagline`, `role`, or `product`.
 - **Explicit fields**: every remaining non-empty field in schema order (schema
-  keys first, then unmapped row keys), with its label, value, source URL, and
-  optional schema description preserved for explicit display.
+  keys first, then unmapped row keys), with its humanized label (`rule_` /
+  `rules_` prefix stripped, `_`/`-` replaced with spaces, first letter
+  capitalized), value, source URL, and optional schema description preserved
+  for explicit display. Rule fields with a `match` value are flagged for the
+  phone's check-icon row treatment.
 
 Higher-level UI (header thumbnails, result rows, previews) only consumes the
 title/image/summary roles; the detail views show the explicit fields. Existing

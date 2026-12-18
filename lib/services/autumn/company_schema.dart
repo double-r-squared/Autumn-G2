@@ -6,13 +6,19 @@ class AutumnCompany {
   final String name;
   final String? logoUrl;
   final String? location;
+  final String? locationKey;
   final String? description;
+  final String? subtitle;
+  final String? subtitleKey;
 
   const AutumnCompany({
     required this.name,
     this.logoUrl,
     this.location,
+    this.locationKey,
     this.description,
+    this.subtitle,
+    this.subtitleKey,
   });
 
   String get initials => initialsForName(name);
@@ -80,22 +86,43 @@ class AutumnCompanySchema {
       schema: schema,
     );
     final name = scaffold.title.trim().isEmpty ? 'Untitled' : scaffold.title.trim();
+    AutumnScaffoldField? headerField;
+    for (final field in scaffold.fields) {
+      if (isLogoKey(field.key)) continue;
+      final value = field.value.trim();
+      if (value.isEmpty || value == name) continue;
+      headerField = field;
+      break;
+    }
+    final subtitle = headerField == null
+        ? null
+        : '${headerField.label}: ${oneLineText(headerField.value)}';
+    final locationEntry = _lookupEntry(row, locationKeys);
     return AutumnCompany(
       name: name,
       logoUrl: _clean(scaffold.imageUrl ?? _lookup(row, logoKeys)),
-      location: _clean(_lookup(row, locationKeys)),
+      location: _clean(locationEntry?.value.value),
+      locationKey: locationEntry?.key,
       description: _clean(_lookup(row, descriptionKeys)) ??
           _clean(scaffold.summary?.value) ??
           _fallbackDescription(scaffold, name),
+      subtitle: subtitle,
+      subtitleKey: headerField?.key,
     );
   }
 
-  static String? _lookup(AutumnRow row, List<String> keys) {
+  static String? _lookup(AutumnRow row, List<String> keys) =>
+      _clean(_lookupEntry(row, keys)?.value.value);
+
+  static MapEntry<String, AutumnCell>? _lookupEntry(
+    AutumnRow row,
+    List<String> keys,
+  ) {
     final wanted = keys.map(_normalize).toSet();
     for (final entry in row.fields.entries) {
       if (!wanted.contains(_normalize(entry.key))) continue;
       final value = entry.value.value.trim();
-      if (value.isNotEmpty) return value;
+      if (value.isNotEmpty) return entry;
     }
     return null;
   }
@@ -104,15 +131,13 @@ class AutumnCompanySchema {
     AutumnEntryScaffold scaffold,
     String title,
   ) {
-    final parts = <String>[];
     for (final field in scaffold.fields) {
+      if (isLogoKey(field.key)) continue;
       final value = field.value.trim();
       if (value.isEmpty || value == title) continue;
-      parts.add('${field.label}: ${oneLineText(value)}');
-      if (parts.length == 2) break;
+      return '${field.label}: ${oneLineText(value)}';
     }
-    if (parts.isEmpty) return null;
-    return parts.join('  ·  ');
+    return null;
   }
 
   static String oneLineText(String value) =>

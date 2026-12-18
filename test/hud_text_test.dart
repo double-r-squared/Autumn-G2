@@ -86,7 +86,7 @@ void main() {
     final preview = resultsPreview(row, 0, 3);
     expect(preview, startsWith('Modal Labs'));
     expect(preview, isNot(contains('[1/3]')));
-    expect(preview, contains('stage: Series B'));
+    expect(preview, contains('Stage: Series B'));
   });
 
   test('results preview truncates long titles before the counter container', () {
@@ -102,8 +102,8 @@ void main() {
 
   test('short entry fits one flat page with all fields and sources', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
-      'name': <String, dynamic>{'value': 'Modal Labs', 'source_id': 's1'},
-      'stage': <String, dynamic>{'value': 'Series B'},
+      'name': <String, dynamic>{'value': 'Modal Labs'},
+      'stage': <String, dynamic>{'value': 'Series B', 'source_id': 's1'},
       '_sources': <String, dynamic>{'s1': 'https://modal.com'},
     });
 
@@ -112,9 +112,9 @@ void main() {
     final text = pages.single.text;
     expect(text, startsWith('Modal Labs'));
     expect(text, isNot(contains('[1/3]')));
-    expect(text, contains('name\nModal Labs'));
+    expect(text, isNot(contains('name\nModal Labs')));
+    expect(text, contains('Stage: Series B'));
     expect(text, contains('Source: https://modal.com'));
-    expect(text, contains('stage\nSeries B'));
     expect(text.split('\n').length, lessThanOrEqualTo(entryPageMaxLines));
     expect(pages.single.images, isEmpty);
   });
@@ -124,7 +124,7 @@ void main() {
       'name': <String, dynamic>{'value': 'Modal Labs'},
       'description': <String, dynamic>{
         'value': List<String>.filled(
-          4,
+          16,
           'Serverless GPU compute for AI inference and training.',
         ).join(' '),
       },
@@ -135,10 +135,10 @@ void main() {
     expect(pages.length, greaterThan(1));
 
     final joined = pages.map((page) => page.text).join('\n');
-    expect(joined, contains('name\nModal Labs'));
-    expect(joined, contains('description'));
+    expect(joined, isNot(contains('name\nModal Labs')));
+    expect(joined, contains('Description:'));
     expect(joined, contains('training.'));
-    expect(joined, contains('stage\nSeries B'));
+    expect(joined, contains('Stage: Series B'));
 
     for (var i = 0; i < pages.length; i++) {
       final text = pages[i].text;
@@ -163,7 +163,7 @@ void main() {
     final pages = entryPages(row, index: 0, total: 2);
     expect(pages.length, greaterThan(1));
     final joined = pages.map((page) => page.text).join('\n');
-    expect(joined, contains('stage\nSeed'));
+    expect(joined, contains('Stage: Seed'));
 
     for (var i = 0; i < pages.length; i++) {
       final text = pages[i].text;
@@ -192,10 +192,11 @@ void main() {
     expect(pages.first.images, hasLength(1));
     expect(pages.first.images.single.url, '/dev/logo_modal.png');
     final allText = pages.map((page) => page.text).join('\n');
-    expect(allText, isNot(contains('logo_url')));
+    expect(allText, isNot(contains('Logo url')));
     expect(allText, isNot(contains('name\nModal Labs')));
-    expect(allText, contains('description\nServerless'));
-    expect(allText, contains('website\nhttps://modal.com'));
+    expect(allText, isNot(contains('New York, NY')));
+    expect(allText, contains('Description: Serverless'));
+    expect(allText, contains('Website: https://modal.com'));
     for (final page in pages) {
       expect(page.isCompany, isTrue);
       expect(page.images, hasLength(1));
@@ -236,9 +237,9 @@ void main() {
     final joined = pages.map((page) => page.text).join('\n');
     expect(joined, startsWith('Research Brief'));
     expect(joined, contains('Overview'));
-    expect(joined, contains('Summary\nLine one\nLine two'));
+    expect(joined, contains('Summary: Line one\nLine two'));
     expect(joined, contains('People'));
-    expect(joined, contains('Founder\nAda Lovelace'));
+    expect(joined, contains('Founder: Ada Lovelace'));
     expect(joined, contains('Source: https://example.com/ada'));
     expect(pages.first.images, hasLength(1));
     expect(pages.first.images.single.name, 'Chart');
@@ -333,5 +334,24 @@ void main() {
     expect(preview, contains('Mathematician & engineer'));
     expect(preview, contains('LOCATION: Cambridge, Massachusetts'));
     expect(rowSubtitle(row), contains('Mathematician & engineer'));
+  });
+
+  test('rule fields humanize labels and render inline', () {
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'James Shook'},
+      'institution': <String, dynamic>{'value': 'NIST'},
+      'rule_studies_graph_theory': <String, dynamic>{'value': 'match'},
+      'rule_md_tenure_over_5_years': <String, dynamic>{'value': 'unclear'},
+      'graph_theory_focus': <String, dynamic>{'value': 'Graph theory'},
+    });
+
+    final pages = entryPages(row, index: 0, total: 1);
+    final text = pages.single.text;
+    expect(text, startsWith('James Shook'));
+    expect(text, contains('Institution: NIST'));
+    expect(text, contains('Studies graph theory: match'));
+    expect(text, isNot(contains('rule_')));
+    expect(text, contains('Md tenure over 5 years: unclear'));
+    expect(text, isNot(contains('Name: James Shook')));
   });
 }

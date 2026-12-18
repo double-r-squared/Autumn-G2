@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -1699,43 +1700,40 @@ class _CollapseAllButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
-    return Opacity(
-      opacity: 0.84,
-      child: Material(
-        color: p.surface,
+    return Material(
+      color: p.surface,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
-          hoverColor: p.surfaceLight,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: p.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: autumnText(
-                    p,
-                    size: 12,
-                    letterSpacing: -0.12,
-                    color: p.textDim,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                AutumnIcon(
-                  expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+        hoverColor: p.surfaceLight,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: p.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: autumnText(
+                  p,
                   size: 12,
-                  color: p.textDim,
+                  letterSpacing: -0.12,
+                  color: p.text,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 3),
+              AutumnIcon(
+                expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+                size: 12,
+                color: p.textDim,
+              ),
+            ],
           ),
         ),
       ),
@@ -1762,6 +1760,13 @@ class _EntryAccordion extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final profile = AutumnProfileSchema.tryParse(row, outputKind: outputKind);
+    final company = profile == null
+        ? AutumnCompanySchema.parse(
+            row,
+            outputKind: outputKind,
+            schema: schema,
+          )
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1775,18 +1780,19 @@ class _EntryAccordion extends StatelessWidget {
             child: profile != null
                 ? _ProfileEntryHeader(profile: profile, expanded: expanded)
                 : _GenericEntryHeader(
-                    company: AutumnCompanySchema.parse(
-                      row,
-                      outputKind: outputKind,
-                      schema: schema,
-                    ),
+                    company: company!,
                     expanded: expanded,
                   ),
           ),
         ),
         if (expanded) ...[
           const AutumnDivider(),
-          _EntryExpandedDetails(row: row, profile: profile, schema: schema),
+          _EntryExpandedDetails(
+            row: row,
+            profile: profile,
+            company: company,
+            schema: schema,
+          ),
         ],
       ],
     );
@@ -1808,7 +1814,6 @@ class _ProfileEntryHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final subtitle = _profileSubtitle(profile);
-    final location = profile.location;
     Widget actions() {
       if (!showChevron) return const SizedBox.shrink();
       return Padding(
@@ -1870,73 +1875,46 @@ class _ProfileEntryHeader extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ProfileHeadshot(
-                imageUrl: profile.imageUrl,
-                initials: profile.initials,
-                size: 64,
-                radius: 6,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: autumnText(p, size: 20, letterSpacing: -0.6),
-                    ),
-                    if (profile.headline != null) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        profile.headline!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: autumnText(
-                          p,
-                          size: 13,
-                          letterSpacing: -0.13,
-                          color: p.textDim,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              actions(),
-            ],
+          ProfileHeadshot(
+            imageUrl: profile.imageUrl,
+            initials: profile.initials,
+            size: 64,
+            radius: 6,
           ),
-          if (location != null) ...[
-            const SizedBox(height: 8),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'LOCATION: ',
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: autumnText(p, size: 20, letterSpacing: -0.6),
+                ),
+                if (profile.headline != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    profile.headline!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: autumnText(
                       p,
-                      size: 11,
-                      letterSpacing: -0.11,
+                      size: 13,
+                      letterSpacing: -0.13,
                       color: p.textDim,
+                      height: 1.3,
                     ),
                   ),
-                  TextSpan(
-                    text: location,
-                    style: autumnText(p, size: 13, letterSpacing: -0.13),
-                  ),
                 ],
-              ),
+              ],
             ),
-          ],
+          ),
+          const SizedBox(width: 4),
+          actions(),
         ],
       ),
     );
@@ -1957,8 +1935,7 @@ class _GenericEntryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
-    final location = company.location ?? '';
-    final description = company.description ?? '';
+    final subtitle = company.subtitle ?? '';
     return Padding(
       padding: EdgeInsets.fromLTRB(16, expanded ? 12 : 8, 12, expanded ? 12 : 8),
       child: Row(
@@ -1978,49 +1955,21 @@ class _GenericEntryHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        company.name,
-                        maxLines: expanded ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: autumnText(
-                          p,
-                          size: expanded ? 20 : 15,
-                          letterSpacing: expanded ? -0.6 : -0.15,
-                        ),
-                      ),
-                    ),
-                    if (location.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 118),
-                        child: Padding(
-                          padding: EdgeInsets.only(top: expanded ? 4 : 0),
-                          child: Text(
-                            location,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: autumnText(
-                              p,
-                              size: 13,
-                              letterSpacing: -0.13,
-                              color: p.textDim,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                Text(
+                  company.name,
+                  maxLines: expanded ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: autumnText(
+                    p,
+                    size: expanded ? 20 : 15,
+                    letterSpacing: expanded ? -0.6 : -0.15,
+                  ),
                 ),
-                if (description.isNotEmpty) ...[
+                if (subtitle.isNotEmpty) ...[
                   SizedBox(height: expanded ? 3 : 1),
                   Text(
-                    description,
-                    maxLines: expanded ? 4 : 1,
+                    subtitle,
+                    maxLines: expanded ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: autumnText(
                       p,
@@ -2054,11 +2003,13 @@ class _GenericEntryHeader extends StatelessWidget {
 class _EntryExpandedDetails extends StatelessWidget {
   final AutumnRow row;
   final AutumnProfile? profile;
+  final AutumnCompany? company;
   final AutumnSchema? schema;
 
   const _EntryExpandedDetails({
     required this.row,
     required this.profile,
+    this.company,
     this.schema,
   });
 
@@ -2068,10 +2019,33 @@ class _EntryExpandedDetails extends StatelessWidget {
     final children = <Widget>[];
     final profile = this.profile;
     if (profile != null) {
+      if (profile.location != null) {
+        children.add(
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'LOCATION: ',
+                  style: autumnText(
+                    p,
+                    size: 11,
+                    letterSpacing: -0.11,
+                    color: p.textDim,
+                  ),
+                ),
+                TextSpan(
+                  text: profile.location!,
+                  style: autumnText(p, size: 15, letterSpacing: -0.15),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
       if (profile.about != null) {
         children.add(
-          SelectableText(
-            profile.about!,
+          _LinkifiedText(
+            text: profile.about!,
             style: autumnText(
               p,
               size: 15,
@@ -2155,31 +2129,15 @@ class _EntryExpandedDetails extends StatelessWidget {
       if (profile.extras.isNotEmpty) {
         children.add(
           Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
               for (final extra in profile.extras)
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '${extra.label.toUpperCase()}: ',
-                        style: autumnText(
-                          p,
-                          size: 11,
-                          letterSpacing: -0.11,
-                          color: p.textDim,
-                        ),
-                      ),
-                      TextSpan(
-                        text: extra.value,
-                        style: autumnText(
-                          p,
-                          size: 13,
-                          letterSpacing: -0.13,
-                        ),
-                      ),
-                    ],
+                _ExpandedFieldRow(
+                  field: AutumnScaffoldField(
+                    key: extra.label,
+                    label: extra.label,
+                    value: extra.value,
                   ),
                 ),
             ],
@@ -2188,24 +2146,20 @@ class _EntryExpandedDetails extends StatelessWidget {
       }
     } else {
       final scaffold = AutumnEntryScaffold.fromRow(row, schema: schema);
+      final headerKey = company?.subtitleKey;
       final fields = scaffold.fields
-          .map(
-            (field) => MapEntry<String, AutumnCell>(
-              field.key,
-              row.fields[field.key]!,
-            ),
-          )
+          .where((field) => field.key != headerKey)
           .toList();
       if (fields.isNotEmpty) {
         children.add(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
+            spacing: 8,
             children: [
               for (final field in fields)
-                _ExpandedFieldBlock(
+                _ExpandedFieldRow(
                   field: field,
-                  source: row.sources[field.value.sourceId],
+                  source: field.source,
                 ),
             ],
           ),
@@ -2238,8 +2192,8 @@ class _EntryExpandedDetails extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: SelectableText(
-                        source.value,
+                      child: _LinkifiedText(
+                        text: source.value,
                         style: autumnText(
                           p,
                           size: 13,
@@ -2305,8 +2259,8 @@ class _ExpandedProfileSection extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  item,
+                child: _LinkifiedText(
+                  text: item,
                   style: autumnText(
                     p,
                     size: 15,
@@ -2322,47 +2276,276 @@ class _ExpandedProfileSection extends StatelessWidget {
   }
 }
 
-class _ExpandedFieldBlock extends StatelessWidget {
-  final MapEntry<String, AutumnCell> field;
+class _ExpandedFieldRow extends StatefulWidget {
+  final AutumnScaffoldField field;
   final String? source;
 
-  const _ExpandedFieldBlock({required this.field, this.source});
+  const _ExpandedFieldRow({required this.field, this.source});
+
+  @override
+  State<_ExpandedFieldRow> createState() => _ExpandedFieldRowState();
+}
+
+class _ExpandedFieldRowState extends State<_ExpandedFieldRow> {
+  final List<TapGestureRecognizer> _recognizers = <TapGestureRecognizer>[];
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    super.dispose();
+  }
+
+  void _disposeRecognizers() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
+    _disposeRecognizers();
     final p = AutumnPalette.of(context);
-    final value = field.value.value.isEmpty ? '(empty)' : field.value.value;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          field.key,
-          style: autumnText(
-            p,
-            size: 13,
-            letterSpacing: -0.13,
-            color: p.textDim,
+    final field = widget.field;
+    final source = widget.source;
+    final labelStyle = autumnText(
+      p,
+      size: 13,
+      letterSpacing: -0.13,
+      color: p.textDim,
+      height: 1.35,
+    );
+    final valueStyle = autumnText(
+      p,
+      size: 15,
+      letterSpacing: -0.15,
+      height: 1.35,
+    );
+    final value = field.value.isEmpty ? '(empty)' : field.value;
+
+    Widget content;
+    if (field.isRuleMatch) {
+      content = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: AutumnIcon(
+              AutumnIcons.check,
+              size: 15,
+              color: p.positive,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        SelectableText(
-          value,
-          style: autumnText(p, size: 15, letterSpacing: -0.15),
-        ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: SelectableText(
+              field.label,
+              style: autumnText(p, size: 15, letterSpacing: -0.15, height: 1.3),
+            ),
+          ),
+        ],
+      );
+    } else {
+      content = LayoutBuilder(
+        builder: (context, constraints) {
+          final fitsInline = !value.contains('\n') &&
+              _fitsOnOneLine(
+                context,
+                label: '${field.label}: ',
+                value: value,
+                labelStyle: labelStyle,
+                valueStyle: valueStyle,
+                maxWidth: constraints.maxWidth,
+              );
+          final linkStyle = _linkStyle(p, valueStyle);
+          final valueSpans = _buildLinkSpans(
+            value,
+            style: valueStyle,
+            linkStyle: linkStyle,
+            onOpen: (url) => unawaited(_openExternalLink(context, url)),
+            track: _recognizers.add,
+          );
+          if (fitsInline) {
+            return SelectableText.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '${field.label}: ', style: labelStyle),
+                  ...valueSpans,
+                ],
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(field.label, style: labelStyle),
+              const SizedBox(height: 2),
+              SelectableText.rich(TextSpan(children: valueSpans)),
+            ],
+          );
+        },
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        content,
         if (source != null) ...[
-          const SizedBox(height: 6),
-          SelectableText(
-            'Source: $source',
+          const SizedBox(height: 3),
+          _LinkifiedText(
+            text: 'Source: $source',
             style: autumnText(
               p,
               size: 11,
               letterSpacing: -0.11,
               color: p.textDim,
+              height: 1.3,
             ),
           ),
         ],
       ],
     );
+  }
+}
+
+bool _fitsOnOneLine(
+  BuildContext context, {
+  required String label,
+  required String value,
+  required TextStyle labelStyle,
+  required TextStyle valueStyle,
+  required double maxWidth,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      children: [
+        TextSpan(text: label, style: labelStyle),
+        TextSpan(text: value, style: valueStyle),
+      ],
+    ),
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+  )..layout(maxWidth: maxWidth);
+  final fits = !painter.didExceedMaxLines && painter.width <= maxWidth;
+  painter.dispose();
+  return fits;
+}
+
+TextStyle _linkStyle(AutumnPalette p, TextStyle base) => base.copyWith(
+      decoration: TextDecoration.underline,
+      decorationColor: p.textDim,
+      decorationThickness: 1.2,
+    );
+
+class _LinkedTextSegment {
+  final String text;
+  final String? url;
+
+  const _LinkedTextSegment(this.text, {this.url});
+}
+
+final RegExp _urlPattern = RegExp(
+  r'(?:https?://|www\.)[^\s<>"]+|mailto:[^\s<>"]+',
+  caseSensitive: false,
+);
+
+String _trimLinkTail(String raw) {
+  var end = raw.length;
+  while (end > 0 && '.,;:!?)]}'.contains(raw[end - 1])) {
+    end--;
+  }
+  if (end <= 0) return raw;
+  return raw.substring(0, end);
+}
+
+List<_LinkedTextSegment> _splitLinkSegments(String text) {
+  final segments = <_LinkedTextSegment>[];
+  var cursor = 0;
+  for (final match in _urlPattern.allMatches(text)) {
+    if (match.start > cursor) {
+      segments.add(
+        _LinkedTextSegment(text.substring(cursor, match.start)),
+      );
+    }
+    final raw = match.group(0)!;
+    final link = _trimLinkTail(raw);
+    segments.add(_LinkedTextSegment(link, url: link));
+    if (link.length < raw.length) {
+      segments.add(_LinkedTextSegment(raw.substring(link.length)));
+    }
+    cursor = match.end;
+  }
+  if (cursor < text.length) {
+    segments.add(_LinkedTextSegment(text.substring(cursor)));
+  }
+  return segments;
+}
+
+List<InlineSpan> _buildLinkSpans(
+  String text, {
+  required TextStyle style,
+  required TextStyle linkStyle,
+  required void Function(String url) onOpen,
+  required void Function(TapGestureRecognizer recognizer) track,
+}) {
+  final spans = <InlineSpan>[];
+  for (final segment in _splitLinkSegments(text)) {
+    final url = segment.url;
+    if (url == null) {
+      spans.add(TextSpan(text: segment.text, style: style));
+      continue;
+    }
+    final recognizer = TapGestureRecognizer()
+      ..onTap = () => onOpen(url);
+    track(recognizer);
+    spans.add(
+      TextSpan(
+        text: segment.text,
+        style: linkStyle,
+        recognizer: recognizer,
+      ),
+    );
+  }
+  return spans;
+}
+
+class _LinkifiedText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+
+  const _LinkifiedText({required this.text, required this.style});
+
+  @override
+  State<_LinkifiedText> createState() => _LinkifiedTextState();
+}
+
+class _LinkifiedTextState extends State<_LinkifiedText> {
+  final List<TapGestureRecognizer> _recognizers = <TapGestureRecognizer>[];
+
+  @override
+  void dispose() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+    final p = AutumnPalette.of(context);
+    final spans = _buildLinkSpans(
+      widget.text,
+      style: widget.style,
+      linkStyle: _linkStyle(p, widget.style),
+      onOpen: (url) => unawaited(_openExternalLink(context, url)),
+      track: _recognizers.add,
+    );
+    return SelectableText.rich(TextSpan(children: spans));
   }
 }
 
@@ -2378,7 +2561,10 @@ Future<void> _openExternalLink(BuildContext context, String raw) async {
   if (uri == null) return;
   var launched = false;
   try {
-    launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
+    if (!launched) {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   } on Object {
     launched = false;
   }
@@ -2389,11 +2575,6 @@ Future<void> _openExternalLink(BuildContext context, String raw) async {
   }
 }
 
-String _profileSubtitle(AutumnProfile profile) {
-  final parts = <String>[
-    if (profile.headline != null) profile.headline!,
-    if (profile.location != null) profile.location!,
-  ];
-  return parts.join('  ·  ');
-}
+String _profileSubtitle(AutumnProfile profile) =>
+    profile.headline ?? profile.location ?? '';
 

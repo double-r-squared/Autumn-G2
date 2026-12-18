@@ -1,6 +1,29 @@
 import 'autumn_models.dart';
 import 'autumn_schema.dart';
 
+String autumnFieldLabel(String key) {
+  final trimmed = key.trim();
+  if (trimmed.isEmpty) return key;
+  var label = trimmed.replaceFirst(
+    RegExp(r'^(?:rule|rules)[_-]+', caseSensitive: false),
+    '',
+  );
+  label = label
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (label.isEmpty) return trimmed;
+  return '${label[0].toUpperCase()}${label.substring(1)}';
+}
+
+bool isRuleFieldKey(String key) =>
+    RegExp(r'^rule[_-]', caseSensitive: false).hasMatch(key.trim());
+
+bool isRuleMatchValue(String value) {
+  final normalized = value.trim().toLowerCase();
+  return normalized == 'match' || normalized == 'matched' || normalized == 'true';
+}
+
 class AutumnScaffoldField {
   final String key;
   final String label;
@@ -15,6 +38,9 @@ class AutumnScaffoldField {
     this.source,
     this.description,
   });
+
+  bool get isRule => isRuleFieldKey(key);
+  bool get isRuleMatch => isRule && isRuleMatchValue(value);
 }
 
 /// Minimal presentation scaffold for any result row. High-level UI only needs
@@ -68,7 +94,7 @@ class AutumnEntryScaffold {
       if (value.isEmpty) continue;
       final field = AutumnScaffoldField(
         key: key,
-        label: key,
+        label: autumnFieldLabel(key),
         value: value,
         source: cell.sourceId == null ? null : row.sources[cell.sourceId],
         description: schema?.fields[key]?.description,

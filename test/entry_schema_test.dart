@@ -40,6 +40,14 @@ void main() {
       'profile_url',
       'rule_match',
     ]);
+    expect(
+      scaffold.fields.map((field) => field.label),
+      <String>['Institution', 'Profile url', 'Match'],
+    );
+    expect(scaffold.fields.last.isRule, isTrue);
+    expect(scaffold.fields.last.isRuleMatch, isTrue);
+    expect(autumnFieldLabel('rule_studies_graph_theory'), 'Studies graph theory');
+    expect(autumnFieldLabel('maryland_since'), 'Maryland since');
   });
 
   test('scaffold exposes title, image, summary and explicit remaining fields', () {
@@ -78,9 +86,11 @@ void main() {
     final company = AutumnCompanySchema.parse(row, schema: schema);
     expect(company.name, 'James Shook');
     expect(company.logoUrl, isNull);
+    expect(company.subtitle, 'Institution: University of Maryland');
+    expect(company.subtitleKey, 'institution');
     expect(
       company.description,
-      'institution: University of Maryland  ·  rule_match: match',
+      'Institution: University of Maryland',
     );
   });
 }

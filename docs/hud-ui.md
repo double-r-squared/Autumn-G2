@@ -173,14 +173,16 @@ never drops an image. The phone continues to display the original images.
   330 characters. Image rows split into a two-line header beside the image
   (name + headline, or name + location) and a body with the top-level summary
   fields; both are truncated to the preview budget.
-- Entry pages keep every field (including title/name, description, location,
-  stage, hiring signal, website) and its `Source: <url>` line on one flat page
-  when they fit. Pages are capped at 10 rendered lines (header + blank + up to
-  8 body lines) and 960 bytes, with a plain `Title` header (truncated to 50
-  chars) and no entry page count. The entry counter `i/total` is in the
-  separate top-right `counter` container. Long lines word-wrap at 62 columns to use the
-  full 576px width and field blocks stay together on a page unless a single
-  block is taller than a page.
+- Entry pages render each field inline as `Label: value` (humanized labels,
+  e.g. `Studies graph theory: match`), dropping the title field from the body
+  so the name is not repeated under the page title, and keeping each
+  `Source: <url>` line with its field on one flat page when they fit. Pages
+  are capped at 10 rendered lines (header + blank + up to 8 body lines) and 960
+  bytes, with a plain `Title` header (truncated to 50 chars) and no entry page
+  count. The entry counter `i/total` is in the separate top-right `counter`
+  container. Long lines word-wrap at 62 columns to use the full 576px width
+  and field blocks stay together on a page unless a single block is taller
+  than a page.
 - Profile body pages are capped at 7 rendered lines and stay within the
   960-byte total together with the two-line profile header. Profile formatting
   uses inline all-caps labels (`LOCATION: ...`), dissolves about prose (no
@@ -206,8 +208,8 @@ bullet sections. Future nested `research` responses can add sections/entries
 without rewriting navigation. Headshot images render through
 `HudImageRenderer` with the name/headline header beside them.
 
-Generic field formatting (`label\nvalue\nSource: ...` row order) is still used
-for non-profile rows; broader schema-driven company formatting remains in
+Generic field formatting uses inline `Label: value` rows with humanized labels
+and `Source: ...` lines; broader schema-driven company formatting remains in
 [`backlog.md`](backlog.md) (BL-001).
 
 ## Phone UI
@@ -242,21 +244,29 @@ approximates nutshell's FK Grotesk.
     edges instead of hard-cutting. Tapping opens the nested detail view.
   - The nested **results detail view** has its own header with a back arrow to
     chat and `Results · N` as the subtitle, plus the full inline **accordion**
-    in one card: company rows show a contained logo thumbnail (32px collapsed /
-    64px expanded, initials
-    fallback), name + location right, and a one-line description; people rows
-    show a headshot or initials fallback + name/headline, chevron. Tap a row to
-    collapse/expand it; the first entry is expanded by default. Expanded
-    company/research rows show every field + `Source:` line and a Sources
-    block. Expanded people rows become the full profile view inline: 64px
-    headshot (or initials), name + headline, `LOCATION:` on its own full-width
-    line below the headshot row, about prose, Experience / Education / Notes
-    bullets, clickable Links (underlined with a chevron, opened externally),
-    and extras. With more than 4 entries a small slightly translucent
-    **Collapse all** / **Expand all** pill floats bottom-left; the glasses
-    toggle floats bottom-right. The nested detail view keeps no chat/composer;
-    its back arrow collapses the list back into the stub card on the chat
-    layer.
+    in one card. Collapsed/expanded entry headers show only the first two
+    elements: name plus the first following field (e.g. `Institution: ...` or
+    `Generation: 0`), with a contained logo thumbnail / initials fallback for
+    generic research and company rows, or a headshot/initials fallback + name
+    and headline for people rows. The expanded body skips fields already shown
+    in the header so nothing is reiterated. Tap a row to collapse/expand it;
+    the first entry is expanded by default. Generic/company fields render one
+    row per field: label + value stay inline when they fit on one line and
+    drop the value underneath the label when they wrap (or when the value has
+    line breaks). Field labels are humanized (leading `rule_`/`rules_` prefix
+    stripped, `_`/`-` replaced with spaces, first letter capitalized). Rule
+    fields whose value is `match` collapse to a single line with a green
+    stylized check icon instead of the word `match`; other values stay inline
+    as `Label: value`. Every URL in field values, `Source:` lines, Sources,
+    profile sections, and Links is underlined and tappable to open externally.
+    Expanded people rows become the full profile view inline: 64px headshot
+    (or initials), name + headline, then body starting with `LOCATION:` (no
+    longer repeated in the header), about prose, Experience / Education / Notes
+    bullets, clickable Links (underlined with a chevron), and extras. With more
+    than 4 entries an opaque **Collapse all** / **Expand all** pill floats
+    bottom-left; the glasses toggle floats bottom-right. The nested detail view
+    keeps no chat/composer; its back arrow collapses the list back into the
+    stub card on the chat layer.
   - **Task visibility / AI responses** (phone only): in the outer chat layer
     below the Results stub, each saved prompt appears as a right-aligned user
     bubble. While running, a `TaskActivityCard` shows live status (animated `.`

@@ -1,4 +1,5 @@
 import 'autumn_models.dart';
+import 'entry_scaffold.dart';
 
 class AutumnProfileField {
   final String label;
@@ -256,16 +257,5 @@ class AutumnProfileSchema {
   static String _normalize(String key) =>
       key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
-  static String _humanize(String key) {
-    final spaced = key.replaceAll(RegExp(r'[_-]+'), ' ').trim();
-    if (spaced.isEmpty) return key;
-    return spaced
-        .split(RegExp(r'\s+'))
-        .map(
-          (word) => word.isEmpty
-              ? word
-              : '${word[0].toUpperCase()}${word.substring(1)}',
-        )
-        .join(' ');
-  }
+  static String _humanize(String key) => autumnFieldLabel(key);
 }

@@ -265,8 +265,11 @@ String rowSubtitle(AutumnRow row) {
   final parts = row.columns
       .where((entry) => entry.value.value.isNotEmpty)
       .skip(1)
-      .take(2)
-      .map((entry) => '${entry.key}: ${oneLine(entry.value.value)}');
+      .take(1)
+      .map(
+        (entry) =>
+            '${autumnFieldLabel(entry.key)}: ${oneLine(entry.value.value)}',
+      );
   return truncate(parts.join('  ·  '), 110);
 }
 
@@ -281,11 +284,15 @@ class HudEntryBlock {
   final String label;
   final String value;
   final String? source;
+  final bool isRule;
+  final bool isRuleMatch;
 
   const HudEntryBlock({
     required this.label,
     required this.value,
     this.source,
+    this.isRule = false,
+    this.isRuleMatch = false,
   });
 }
 
@@ -328,23 +335,27 @@ HudEntryDocument entryDocumentForRow(
   AutumnRow row, {
   bool skipLogoFields = false,
   bool skipNameFields = false,
+  Set<String> skipKeys = const <String>{},
   AutumnSchema? schema,
 }) {
+  final scaffold = AutumnEntryScaffold.fromRow(row, schema: schema);
   final blocks = <HudEntryBlock>[];
-  final orderedKeys = schema?.orderedKeys(row.fields.keys) ??
-      row.fields.keys.toList();
-  for (final key in orderedKeys) {
-    final cell = row.fields[key];
-    if (cell == null) continue;
-    if (skipLogoFields && AutumnCompanySchema.isLogoKey(key)) continue;
-    if (skipNameFields && AutumnCompanySchema.isNameKey(key)) continue;
-    final source = cell.sourceId == null ? null : row.sources[cell.sourceId];
+  for (final field in scaffold.fields) {
+    if (skipKeys.contains(field.key)) continue;
+    if (skipLogoFields && AutumnCompanySchema.isLogoKey(field.key)) continue;
+    if (skipNameFields && AutumnCompanySchema.isNameKey(field.key)) continue;
     blocks.add(
-      HudEntryBlock(label: key, value: cell.value, source: source),
+      HudEntryBlock(
+        label: field.label,
+        value: field.value,
+        source: field.source,
+        isRule: field.isRule,
+        isRuleMatch: field.isRuleMatch,
+      ),
     );
   }
   return HudEntryDocument(
-    title: row.title,
+    title: scaffold.title,
     sections: <HudEntrySection>[HudEntrySection(blocks: blocks)],
   );
 }
@@ -412,6 +423,9 @@ List<HudEntryPage> companyEntryPages(
     row,
     skipLogoFields: true,
     skipNameFields: true,
+    skipKeys: <String>{
+      if (company.locationKey != null) company.locationKey!,
+    },
     schema: schema,
   );
   final segments = _entrySegments(document);
@@ -575,9 +589,9 @@ List<List<String>> _entrySegments(HudEntryDocument document) {
     for (final block in section.blocks) {
       final lines = <String>[];
       final label = oneLine(block.label);
-      if (label.isNotEmpty) lines.addAll(_wrapText(label));
       final value = preserveLines(block.value);
-      lines.addAll(_wrapText(value.isEmpty ? '(empty)' : value));
+      final rendered = value.isEmpty ? '(empty)' : value;
+      lines.addAll(_wrapText(label.isEmpty ? rendered : '$label: $rendered'));
       final source = block.source == null ? '' : oneLine(block.source!);
       if (source.isNotEmpty) lines.addAll(_wrapText('Source: $source'));
       if (lines.isNotEmpty) segments.add(lines);

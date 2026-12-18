@@ -122,8 +122,11 @@ HudTextContainer pageContainer(
 void main() {
   AutumnRow row(String name, String description, {String? stage}) {
     return AutumnRow.fromJson(<String, dynamic>{
-      'name': <String, dynamic>{'value': name, 'source_id': 's1'},
-      'description': <String, dynamic>{'value': description},
+      'name': <String, dynamic>{'value': name},
+      'description': <String, dynamic>{
+        'value': description,
+        'source_id': 's1',
+      },
       if (stage != null) 'stage': <String, dynamic>{'value': stage},
       '_sources': <String, dynamic>{'s1': 'https://example.com/$name'},
     });
@@ -163,7 +166,7 @@ void main() {
     expect(hud.rowIndex, 1);
     expect(glasses.updates[1], contains('> Togethe...'));
     expect(glasses.updates[2], contains('Together AI'));
-    expect(glasses.updates[2], contains('description: Open-source inference'));
+    expect(glasses.updates[2], contains('Description: Open-source inference'));
     expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
@@ -187,8 +190,8 @@ void main() {
     expect(entry.capture, isTrue);
     expect(entry.content, contains('Modal Labs'));
     expect(entry.content, isNot(contains('[1/2]')));
-    expect(entry.content, contains('name\nModal Labs'));
-    expect(entry.content, contains('description\nServerless GPUs'));
+    expect(entry.content, isNot(contains('Name: Modal Labs')));
+    expect(entry.content, contains('Description: Serverless GPUs'));
     expect(entry.content, contains('Source: https://example.com/Modal Labs'));
     expect(entryCounter.content, '1/2');
     expect(entryCounter.capture, isFalse);
@@ -199,14 +202,14 @@ void main() {
     expect(hud.rowIndex, 1);
     expect(hud.pageIndex, 0);
     expect(glasses.updates[3], contains('Together AI'));
-    expect(glasses.updates[3], contains('description\nOpen-source inference'));
+    expect(glasses.updates[3], contains('Description: Open-source inference'));
     expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
     expect(hud.rowIndex, 0);
     expect(glasses.updates[3], contains('Modal Labs'));
-    expect(glasses.updates[3], contains('description\nServerless GPUs'));
+    expect(glasses.updates[3], contains('Description: Serverless GPUs'));
     expect(glasses.updates[6], '1/2');
 
     glasses.emit(GlassesEventKind.text, 2);
@@ -530,9 +533,10 @@ void main() {
     expect(body.y, 72);
     expect(body.height, 216);
     expect(body.capture, isTrue);
-    expect(body.content, contains('description\nAI infrastructure.'));
-    expect(body.content, isNot(contains('name\nModal Labs')));
-    expect(body.content, isNot(contains('logo_url')));
+    expect(body.content, contains('Description: AI infrastructure.'));
+    expect(body.content, isNot(contains('Name: Modal Labs')));
+    expect(body.content, isNot(contains('Logo url')));
+    expect(body.content, isNot(contains('New York, NY')));
     expect(page.textContainers.firstWhere((c) => c.id == 6).content, '1/2');
 
     var guard = 0;
@@ -544,8 +548,9 @@ void main() {
     }
     expect(hud.rowIndex, 1);
     expect(glasses.updates[5], contains('Together AI'));
-    expect(glasses.updates[3], contains('location\nSan Francisco, CA'));
-    expect(glasses.updates[3], isNot(contains('name\nTogether AI')));
+    expect(glasses.updates[3], contains('Description: AI infrastructure.'));
+    expect(glasses.updates[3], isNot(contains('Name: Together AI')));
+    expect(glasses.updates[3], isNot(contains('San Francisco, CA')));
     expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
     expect(glasses.imageUpdates.last.containerName, 'logo');
@@ -626,7 +631,7 @@ void main() {
     expect(hud.screen, HudScreen.entry);
     expect(
       pageContainer(glasses.lastPage, 'entry').content,
-      contains('name\nModal Labs'),
+      contains('Description: Serverless GPUs'),
     );
     expect(pageContainer(glasses.lastPage, 'counter').content, '1/1');
 

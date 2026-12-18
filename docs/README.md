@@ -75,13 +75,20 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    (single-entry fill deferred). Tapping it opens its own nested detail view
    (header subtitle shows `Results · N`; back arrow returns to chat; no chat
    UI/composer there) containing the full inline accordion in one card
-   (first expanded by default; company rows with contained logo thumbnail,
-   location right + description; people rows with headshot/initials fallback
-   + name/headline; expanded rows show every field—company name/logo keys
-   omitted since they are in the header—plus source or full profile with
-   clickable links; entry headers show only the collapse chevron; >4 entries
-   add a slightly translucent **Collapse all** / **Expand all** pill bottom-left
-   and keep the glasses toggle bottom-right). The outer chat layer below the
+   (first expanded by default). Entry headers show only two fields — the name
+   plus the first following field (or name + headline for people profiles) —
+   and the expanded body omits anything already shown in the header. Field
+   rows stay inline when they fit on one line and fall back to label-above-value
+   when they wrap; field labels are humanized (`rule_` stripped, underscores as
+   spaces), and `rule_*` `match` rows collapse to a stylized green check icon.
+   URLs in field values, sources, and profile sections are underlined and open
+   externally on tap. Company rows use a contained logo thumbnail with
+   initials fallback; people rows use a headshot/initials fallback with name +
+   headline, and expanded profiles put `LOCATION:` at the top of the body
+   followed by about prose, Experience/Education/Notes bullets, clickable Links,
+   and extras. Entry headers show only the collapse chevron; >4 entries add an
+   opaque **Collapse all** / **Expand all** pill bottom-left and keep the glasses
+   toggle bottom-right). The outer chat layer below the
    stub holds the latest prompt bubble, the assistant response bubble (or live
    task visibility card while running), error card, and the rounded composer
    that floats over scrolling chat content without an opaque footer. Standby is
@@ -135,10 +142,11 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    the local dev proxy (`npm run proxy` + `npm run dev:live`) or an allowed
    CORS origin; see [autumn.md](autumn.md).
 8. **Profile layout** — `person` rows map through `AutumnProfileSchema` to a
-   headshot + name/headline header, full-width `LOCATION:` line below the
-   headshot, about prose, experience/education/notes sections, clickable links
-   and inline extras on phone and glasses; the canned profile fixture is seeded
-   alongside the other sample tasks and selectable initially with `?profile=1`.
+   headshot + name/headline header (expanded phone body starts with the
+   `LOCATION:` line, no longer repeated in the header), about prose,
+   experience/education/notes sections, clickable links and inline extras on
+   phone and glasses; the canned profile fixture is seeded alongside the other
+   sample tasks and selectable initially with `?profile=1`.
 9. **Glasses HUD** — tasks split view → task results split view (nav + live
    preview + top-right `counter`) → full-screen entry page with its own
    top-right `counter`, paginated when needed with continuous cross-entry
