@@ -206,14 +206,19 @@ layout (glass entry adds the headshot image container beside the name; see
 ### Canned profile fixture
 
 `web/dev/autumn_profile_response.json` is a local-only fixture (gitignored,
-stripped from release builds) with `output.kind: "person"` and three example
-rows (Claude Shannon, Grace Hopper, Alan Turing). Their headshots live at
+stripped from release builds) with `output.kind: "person"` and 12 example rows
+(Claude Shannon, Grace Hopper, Alan Turing, Ada Lovelace, Marie Curie, Albert
+Einstein, Katherine Johnson, John von Neumann, Donald Knuth, Barbara Liskov,
+Margaret Hamilton, and Tim Berners-Lee). The first three have headshots at
 `web/dev/profile_claude_shannon.png`, `profile_grace_hopper.png`, and
 `profile_alan_turing.png` (downloaded public-domain Wikimedia portraits, center
 cropped to 160×160, converted to grayscale with a slight contrast/brightness
-boost). The fixture references them as `/dev/profile_*.png`; phone images and
-HUD `ImageLoader` resolve relative to the app base URL. Select the sample in
-Settings → Canned sample → Profile or use `?profile=1`.
+boost) referenced as `/dev/profile_*.png`; phone images and HUD `ImageLoader`
+resolve relative to the app base URL. The remaining nine omit `image_url` and
+use initials fallbacks on the phone / text-only profile headers on the glasses.
+The 12 rows overflow the 8-row HUD results window so the centered `↑` / `↓`
+overflow arrows are visible. Select the sample in Settings → Canned sample →
+Profile or use `?profile=1`.
 
 ## Canned fixture (default)
 
@@ -257,10 +262,12 @@ Create `web/dev/autumn_response.json` with at least:
 }
 ```
 
-The local companies fixture uses real AI infrastructure companies (Modal Labs,
-Together AI, Baseten, Replicate, Anyscale, Fireworks AI, RunPod, Lambda) with
-their real favicons downloaded to gitignored `web/dev/logo_*.png` and
-referenced as `/dev/logo_*.png` through `logo_url`.
+The local companies fixture uses 12 real AI infrastructure companies (Modal
+Labs, Together AI, Baseten, Replicate, Anyscale, Fireworks AI, RunPod, Lambda,
+CoreWeave, Groq, Cerebras, SambaNova) with their real favicons downloaded to
+gitignored `web/dev/logo_*.png` and referenced as `/dev/logo_*.png` through
+`logo_url`. Like the profile fixture, 12 rows overflow the 8-row HUD results
+window to exercise the centered `↑` / `↓` arrows.
 
 Fixture behavior:
 
@@ -282,4 +289,4 @@ exist) is:
 > Find AI infrastructure startups hiring founding engineers.
 
 For the profile sample the demo prompt is **"Build me the profiles of
-important scientists."**, matching the fixture's three profiles.
+important scientists."**, matching the fixture's 12 profiles.

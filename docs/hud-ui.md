@@ -44,7 +44,9 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Tasks & Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
+| Tasks root | `8` / `tasks-title` | `x=0, y=0, 128 × 40` default (menu width) | none, padding 6 | 0 |
+| Tasks root | `1` / `nav` | `x=0, y=40, 128 × 248` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
+| Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
 | Tasks & text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
 | Results with image | `7` / `previewhdr` | `x=210, y=0, 298 × 68` default | none, padding 6 | 0 |
@@ -52,13 +54,20 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 | Results & Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
-The top-right `counter` container shows the entry position (`i/total` for
-entries; entry headers no longer show an entry page count). It is a stable
-anchor while scrolling the results list or crossing between entries; title
-headers no longer carry a `[i/total]` prefix. Its height is 40px so the host
-does not draw a built-in scrollbar inside the counter. The results preview
-title is truncated to fit left of the counter. Tasks split view keeps
-`[i/total] Task title` in its preview.
+The Tasks root puts the static all-caps `TASKS` label container (`8` /
+`tasks-title`) above the bordered menu box so the root level is explicit; the
+Results screen removes both the label and the reduced nav height so `nav`
+fills the full 288px again. Results nav lists window to 8 rows and add centered
+`↑` / `↓` glyph rows when entries exist above or below the window (matching
+nutshell-G2), up to 10 lines; the shorter 248px Tasks nav box windows to 6 rows
+so its arrow rows fit comfortably. The top-right
+`counter` container shows the entry position (`i/total` for entries; entry
+headers no longer show an entry page count). It is a stable anchor while
+scrolling the results list or crossing between entries; title headers no
+longer carry a `[i/total]` prefix. Its height is 40px so the host does not draw
+a built-in scrollbar inside the counter. The results preview title is
+truncated to fit left of the counter. Tasks split view keeps `[i/total] Task
+title` in its preview.
 
 Results rows with a headshot or company logo use the same image + header +
 body layout as the expanded entry, just sized inside the preview pane: the
@@ -103,8 +112,9 @@ changes (image ↔ no image), the controller uses rebuild. Image sends wait
 usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
 
-`textColor` (brightness 0–4) is omitted on the active Tasks nav, preview,
-entry, header, and counter containers so the host defaults to brightness 4.
+`textColor` (brightness 0–4) is omitted on the active tasks-title, Tasks nav,
+preview, entry, header, and counter containers so the host defaults to
+brightness 4.
 The Results nav is the one exception: it is dimmed to `textColor: 2` while the
 preview is focused, then rebuilt at brightness 4 when double-clicking back to
 Tasks. SDK `0.0.16` has no container fill/shading field; the palette uses

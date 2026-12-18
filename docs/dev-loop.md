@@ -95,15 +95,19 @@ Input is silently dropped until an event-capturing container exists; allow
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
 1. `?autostart=1&reset=1` → seeds both canned tasks (companies + profile) and
-   opens the **tasks** split view: `CreateStartUpPageContainer` with `nav`
-   (128×288 capture 0) and `preview` (444×288 capture 1); nav shows both task
-   titles (`> Find AI ...`, `  Build me the profiles...`), preview shows
-   `[1/1] Find AI ...`, `8 entries`, and no duplicate last prompt when it
-   equals the title.
+   opens the **tasks** split view: `CreateStartUpPageContainer` with
+   `tasks-title` (8, 128×40 at y=0, content `TASKS`), `nav` (1, 128×248 at
+   y=40, capture 0, 6-row window when overflowed), and `preview` (2, 444×288 at
+   x=132, capture 1); nav shows both task titles (`> Find AI ...`,
+   `  Build me the profiles...`), preview shows `[1/1] Find AI ...`,
+   `12 entries`, and no duplicate last prompt when it equals the title.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected
-   preview + top-right `counter` 64×40 showing `1/8`). Rows with a
+   preview + top-right `counter` 64×40 showing `1/12`; nav returns to
+   `y=0, height=288`). With 12 entries the nav windows to 8 rows and shows a
+   centered `↓` glyph at the bottom initially, `↑` above and `↓` below when
+   scrolled into the middle, and `↑` at the top when at the end. Rows with a
    headshot/logo use `previewimg` (4) + `previewhdr` (7) + compact `preview`
    body (2) mirroring the entry layout, with top-level summary details; text
    rows use full-height `preview` (2).
@@ -124,13 +128,15 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
 7. Profile sample (`?autostart=1&profile=1&reset=1`): opens tasks with the
-   profile preview; `click` opens profile results; `click` opens entry with
-   `RebuildPageContainer` containing `profile` header text (name + headline, no
-   page count), `entry` body, top-right `counter` (`1/3`), and image object
-   `headshot` (64×64); simulator logs `update_image_raw_data container=4` with
-   PNG bytes and renders the headshot. `down` pages via `TextContainerUpgrade`
-   on `profile` + `entry`; crossing to the next person sends
-   `UpdateImageRawData` for the new headshot and updates `counter`.
+   profile preview; `click` opens profile results (12 rows with `↓` overflow
+   arrow); `click` opens entry with `RebuildPageContainer` containing `profile`
+   header text (name + headline, no page count), `entry` body, top-right
+   `counter` (`1/12`), and image object `headshot` (64×64); simulator logs
+   `update_image_raw_data container=4` with PNG bytes and renders the
+   headshot. `down` pages via `TextContainerUpgrade` on `profile` + `entry`;
+   crossing to the next person sends `UpdateImageRawData` for the new headshot
+   and updates `counter`. Profiles after the first three have no image URL and
+   use the text-only header layout with an initials fallback on the phone.
 
 ### Screenshots
 

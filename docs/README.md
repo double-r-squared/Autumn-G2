@@ -118,10 +118,12 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    Person profiles/company logos use fixed image containers (rounded corners
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
    [hud-ui.md](hud-ui.md).
-10. **Dev hooks** — `?autostart=1` seeds both canned tasks (companies + profile)
-    on bridge connect and opens the HUD tasks list; `?profile=1` selects the
-    profile sample initially; `?demo=1` opens the selected fixture in a task
-    view in a plain browser tab; `?reset=1` clears saved tasks before hooks.
+10. **Dev hooks** — `?autostart=1` seeds both canned tasks (companies + profile,
+    12 rows each) on bridge connect and opens the HUD tasks list; `?profile=1`
+    selects the profile sample initially; `?demo=1` opens the selected fixture
+    in a task view in a plain browser tab; `?reset=1` clears saved tasks before
+    hooks. The HUD Tasks root labels the menu box with `TASKS`, and both 12-row
+    canned result lists show centered `↑` / `↓` overflow arrows while scrolling.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.

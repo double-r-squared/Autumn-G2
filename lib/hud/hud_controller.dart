@@ -40,6 +40,8 @@ class HudController {
   static const int _profileHeaderId = 5;
   static const int _counterId = 6;
   static const int _previewHeaderId = 7;
+  static const int _tasksTitleId = 8;
+  static const int _tasksTitleHeight = 40;
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -711,6 +713,7 @@ class HudController {
     return windowedNav(
       _tasks.map((item) => item.title).toList(),
       _taskIndex,
+      window: taskNavWindow,
       maxChars: _layout.navMaxChars,
     );
   }
@@ -729,9 +732,23 @@ class HudController {
   }
 
   List<HudTextContainer> _taskContainers() => <HudTextContainer>[
-        _navContainer(_taskNavText()),
+        _tasksTitleContainer(),
+        _navContainer(_taskNavText(), belowTitle: true),
         _previewContainer(_taskPreviewText()),
       ];
+
+  HudTextContainer _tasksTitleContainer() {
+    return HudTextContainer(
+      id: _tasksTitleId,
+      name: 'tasks-title',
+      x: 0,
+      y: 0,
+      width: _layout.navWidth,
+      height: _tasksTitleHeight,
+      content: 'TASKS',
+      padding: 6,
+    );
+  }
 
   String _navText() {
     return windowedNav(
@@ -838,14 +855,20 @@ class HudController {
     );
   }
 
-  HudTextContainer _navContainer(String content, {int? textColor}) {
+  HudTextContainer _navContainer(
+    String content, {
+    int? textColor,
+    bool belowTitle = false,
+  }) {
     return HudTextContainer(
       id: _navId,
       name: 'nav',
       x: 0,
-      y: 0,
+      y: belowTitle ? _tasksTitleHeight : 0,
       width: _layout.navWidth,
-      height: HudLayout.canvasHeight,
+      height: belowTitle
+          ? HudLayout.canvasHeight - _tasksTitleHeight
+          : HudLayout.canvasHeight,
       content: content,
       borderWidth: 1,
       borderColor: 8,

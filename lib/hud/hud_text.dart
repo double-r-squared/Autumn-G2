@@ -7,6 +7,7 @@ import '../services/autumn/company_schema.dart';
 import '../services/autumn/profile_schema.dart';
 
 const int navWindow = 8;
+const int taskNavWindow = 6;
 const int navMaxChars = 24;
 const int entryPageMaxBytes = 960;
 const int entryPageMaxLines = 10;
@@ -60,14 +61,22 @@ String windowedNav(
   if (end == count && start > 0) start -= 1;
 
   final lines = <String>[];
-  if (start > 0) lines.add('  ^');
+  if (start > 0) lines.add(_centeredNavGlyph('↑', maxChars));
   for (var i = start; i < end; i++) {
     final prefix = i == index ? '> ' : '  ';
     lines.add('$prefix${truncate(oneLine(labels[i]), maxChars)}');
   }
-  if (end < count) lines.add('  v');
+  if (end < count) lines.add(_centeredNavGlyph('↓', maxChars));
 
   return lines.join('\n');
+}
+
+String _centeredNavGlyph(String glyph, int maxChars) {
+  final columnChars = 2 + maxChars;
+  final pad = ((columnChars - glyph.runes.length) ~/ 2)
+      .clamp(0, 999)
+      .toInt();
+  return '${' ' * (pad * 2)}$glyph';
 }
 
 class HudPreview {

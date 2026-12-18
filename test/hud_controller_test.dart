@@ -581,9 +581,19 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     expect(hud.taskIndex, 1);
     expect(glasses.createCalls, 1);
-    expect(glasses.lastPage.first.content, contains('> Task B'));
-    expect(glasses.lastPage.first.content, contains('  Task A'));
-    expect(glasses.lastPage.first.textColor, isNull);
+    expect(glasses.lastPage, hasLength(3));
+    final title = pageContainer(glasses.lastPage, 'tasks-title');
+    expect(title.id, 8);
+    expect(title.content, 'TASKS');
+    expect(title.width, 128);
+    expect(title.height, 40);
+    expect(title.capture, isFalse);
+    final taskNav = pageContainer(glasses.lastPage, 'nav');
+    expect(taskNav.y, 40);
+    expect(taskNav.height, 248);
+    expect(taskNav.content, contains('> Task B'));
+    expect(taskNav.content, contains('  Task A'));
+    expect(taskNav.textColor, isNull);
     expect(glasses.lastPage.last.content, contains('[2/2] Task B'));
     expect(glasses.lastPage.last.content, contains('1 entry · research'));
 
@@ -618,8 +628,10 @@ void main() {
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
     expect(hud.screen, HudScreen.tasks);
-    expect(glasses.lastPage.first.content, contains('> Task A'));
-    expect(glasses.lastPage.first.textColor, isNull);
+    final taskNavAgain = pageContainer(glasses.lastPage, 'nav');
+    expect(taskNavAgain.content, contains('> Task A'));
+    expect(taskNavAgain.textColor, isNull);
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
@@ -635,7 +647,8 @@ void main() {
 
     await hud.openTasks(const <SavedTask>[]);
     expect(hud.screen, HudScreen.tasks);
-    expect(glasses.lastPage.first.content, '(no tasks)');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
+    expect(pageContainer(glasses.lastPage, 'nav').content, '(no tasks)');
     expect(glasses.lastPage.last.content, contains('No tasks yet'));
 
     glasses.emit(GlassesEventKind.system, 0);
@@ -686,7 +699,34 @@ void main() {
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
     expect(hud.screen, HudScreen.tasks);
-    expect(glasses.lastPage.first.content, contains('> Task B'));
+    expect(pageContainer(glasses.lastPage, 'nav').content, contains('> Task B'));
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('task nav windows to six rows and shows overflow arrows', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+    final tasks = List<SavedTask>.generate(
+      9,
+      (i) => SavedTask(
+        id: 't$i',
+        title: 'Task $i',
+        rows: <AutumnRow>[row('Row $i', 'Details')],
+        createdAt: DateTime(2026, 12, 17),
+      ),
+    );
+
+    await hud.openTasks(tasks, activeTaskId: 't4');
+    final nav = pageContainer(glasses.lastPage, 'nav');
+    expect(nav.y, 40);
+    expect(nav.height, 248);
+    expect(nav.content, contains('> Task 4'));
+    expect(nav.content, contains('↑'));
+    expect(nav.content, contains('↓'));
+    expect(nav.content.split('\n'), hasLength(8));
 
     await hud.dispose();
     await glasses.dispose();

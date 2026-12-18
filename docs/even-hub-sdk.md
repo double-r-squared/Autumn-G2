@@ -74,7 +74,11 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
 page shape. The results split view uses three text containers (`nav` +
-`preview` + top-right `counter`; the tasks split view has the same first two):
+`preview` + top-right `counter`, shown below). The tasks split view also uses
+three text containers but swaps the counter for the root label: `tasks-title`
+(`containerID: 8`, `128 × 40` at `x=0, y=0`, content `TASKS`), `nav` below it
+(`x=0, y=40`, height `248`), and `preview` (`x=132, y=0, 444 × 288`, capture
+1). No other page uses `tasks-title`.
 
 ```json
 {

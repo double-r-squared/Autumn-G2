@@ -4,18 +4,24 @@ import 'package:autumn_g2/hud/hud_text.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 
 void main() {
-  test('windowed nav marks the active row and shows overflow', () {
+  test('windowed nav marks the active row and shows arrows for overflow', () {
     final labels = List<String>.generate(12, (i) => 'Row $i');
 
     final first = windowedNav(labels, 0);
     expect(first, contains('> Row 0'));
-    expect(first, contains('v'));
+    expect(first, contains('↓'));
+    expect(first, isNot(contains('↑')));
 
     final middle = windowedNav(labels, 6);
     expect(middle, contains('> Row 6'));
-    expect(middle, contains('^'));
-    expect(middle, contains('v'));
+    expect(middle, contains('↑'));
+    expect(middle, contains('↓'));
     expect(middle.split('\n').length, lessThanOrEqualTo(10));
+
+    for (final arrow in <String>['↑', '↓']) {
+      final line = middle.split('\n').firstWhere((line) => line.contains(arrow));
+      expect(line, startsWith(' '));
+    }
   });
 
   test('truncate keeps short strings and ellipsizes long ones', () {

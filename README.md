@@ -62,7 +62,10 @@ The HUD has three levels: the **tasks** list (nav + task preview), a task's
 **entry**. Scroll to move through tasks/rows/pages, tap to open, double-tap to
 go back one level; double-tap on the tasks screen closes the HUD. Opening the
 HUD normally lands on the task list; **Show on glasses** from a result opens
-that task's results at the chosen row.
+that task's results at the chosen row. The root tasks view puts an all-caps
+**TASKS** label above the menu box, and long task/result lists window to eight
+rows with centered **↑** / **↓** arrows showing more entries above or below
+(matching nutshell-G2).
 
 ![Glasses tasks list](assets/glasses-cases.png)
 
@@ -86,8 +89,10 @@ pinned next to the name header while the profile body pages below. Results
 rows and the split-view preview use the profile schema formatting too.
 
 Canned sample: **Settings → Canned sample → Profile** (or add `&profile=1` to
-the URL). The canned people are Claude Shannon, Grace Hopper, and Alan Turing
-with local, lightly preprocessed grayscale headshots.
+the URL). The fixture has 12 people: Claude Shannon, Grace Hopper, and Alan
+Turing use local, lightly preprocessed grayscale headshots, and nine more
+scientists/mathematicians use initials fallbacks so the list overflows and
+exercises the **↑** / **↓** arrows.
 
 ![People profile on the glasses](assets/glasses-profile.png)
 
@@ -105,8 +110,9 @@ with local, lightly preprocessed grayscale headshots.
   rows/target, optional tool-call count/credits, and latest message; idle
   cards show saved assistant `answer`/`lastMessage` as selectable text.
 - Canned multi-task dev state: `?autostart=1` / **Open HUD** in canned mode
-  seed both the companies and profile fixture tasks (with fixture messages) so
-  the glasses root task list exercises multiple tasks like an API key would.
+  seed both the companies and profile fixture tasks (12 entries each, with
+  fixture messages) so the glasses root task list exercises multiple tasks
+  like an API key would and each results list demonstrates the overflow arrows.
 - Composer model picker and attachments: Ranger/Scout/Magpie selection from
   the composer (persisted), compact selected-first highlighted dropdown sized
   to the largest label, and removable file-stub tiles for Autumn's supported
@@ -135,8 +141,8 @@ with local, lightly preprocessed grayscale headshots.
   unsharp masking, and clean quantization without dithering. Phone views keep
   the original images.
 - Canned samples: companies (`web/dev/autumn_response.json`) and profile
-  (`web/dev/autumn_profile_response.json`) switchable in Settings; both
-  gitignored and stripped from release output.
+  (`web/dev/autumn_profile_response.json`), 12 entries each and switchable in
+  Settings; both gitignored and stripped from release output.
 - Glasses layout controls in Settings: collapse/expand card with **Menu width**
   (60–240 px, default 128 px) and **Preview chars** (60–400, default 330)
   sliders, persisted locally and pushed to the open HUD after a debounce.
