@@ -263,6 +263,11 @@ class HudController {
           containerName: 'preview',
           content: _taskPreviewText(),
         ),
+        _glasses.updateText(
+          containerId: _counterId,
+          containerName: 'counter',
+          content: _taskCounterText(),
+        ),
       ]);
     } finally {
       _busy = false;
@@ -731,10 +736,15 @@ class HudController {
     );
   }
 
+  String _taskCounterText() => _tasks.isEmpty
+      ? ''
+      : '${_taskIndex.clamp(0, _tasks.length - 1) + 1}/${_tasks.length}';
+
   List<HudTextContainer> _taskContainers() => <HudTextContainer>[
         _tasksTitleContainer(),
         _navContainer(_taskNavText(), belowTitle: true),
-        _previewContainer(_taskPreviewText()),
+        _previewContainer(_taskPreviewText(), belowTitle: true),
+        _counterContainer(_taskCounterText()),
       ];
 
   HudTextContainer _tasksTitleContainer() {
@@ -878,14 +888,21 @@ class HudController {
     );
   }
 
-  HudTextContainer _previewContainer(String content, {bool compact = false}) {
+  HudTextContainer _previewContainer(
+    String content, {
+    bool compact = false,
+    bool belowTitle = false,
+  }) {
+    final belowTop = belowTitle ? _tasksTitleHeight : 0;
     return HudTextContainer(
       id: _previewId,
       name: 'preview',
       x: _layout.navWidth + HudLayoutConfig.gap,
-      y: compact ? 72 : 0,
+      y: compact ? 72 : belowTop,
       width: _layout.previewWidth,
-      height: compact ? 216 : HudLayout.canvasHeight,
+      height: compact
+          ? 216
+          : HudLayout.canvasHeight - belowTop,
       content: content,
       capture: true,
       padding: 6,

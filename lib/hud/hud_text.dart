@@ -211,23 +211,18 @@ String taskPreview(
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,
 }) {
-  final header = '[${index + 1}/$total] ${oneLine(item.title)}';
-  final kind = item.outputKind == null ? '' : oneLine(item.outputKind!);
-  final status = item.rows.isEmpty
-      ? 'No entries yet'
-      : '${item.rows.length} ${item.rows.length == 1 ? 'entry' : 'entries'}'
-          '${kind.isEmpty ? '' : ' · $kind'}';
+  final count = item.rows.length;
+  final suffix = ' ($count ${count == 1 ? 'result' : 'results'})';
+  final maxNameChars = (84 - suffix.length).clamp(12, 80).toInt();
+  final header = '${truncate(oneLine(item.title), maxNameChars)}$suffix';
   final names = item.rows
-      .map((row) => oneLine(row.title))
+      .map((row) => truncate(oneLine(row.title), 38))
       .where((name) => name.isNotEmpty)
       .toList();
-  final nameList = names.isEmpty
-      ? ''
-      : '\n\n${names.map((name) => '· $name').join('\n')}';
-  final prompt = item.prompts.isEmpty ? '' : oneLine(item.prompts.last);
-  final lastPrompt =
-      prompt.isEmpty || prompt == oneLine(item.title) ? '' : '\n\nLast prompt: $prompt';
-  return truncate('$header\n\n$status$nameList$lastPrompt', maxChars);
+  final shown = names.take(4).map((name) => '· $name').toList();
+  if (names.length > 4) shown.add('...');
+  final nameList = shown.isEmpty ? '' : '\n\n${shown.join('\n')}';
+  return truncate('$header$nameList', maxChars);
 }
 
 String rowSubtitle(AutumnRow row) {

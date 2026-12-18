@@ -129,18 +129,22 @@ elsewhere):
   prompt becomes the title unless the user renamed the task first
   (`titleCustomized`); later prompts never override a custom or first-prompt
   title. Renaming always works from the task header.
-- The task view has an outer **chat layer** and a nested **Artifact view**.
-  The chat layer pins a fixed-height **Artifact** stub card at the top in its
-  own row: a scrollable peek of compact entry headers (company/logo rows,
-  person/headshot rows) with a blurred bottom fade and a small drop shadow.
-  The card stays the same height regardless of entry count (single-entry fill
-  deferred). Tapping it opens the Artifact view (back arrow returns to chat;
-  no chat UI/composer there), where entries render as an inline accordion in
-  one card: first expanded by default, each header toggles fields/sources or
-  the full person profile inline, and >4 entries add a slightly translucent
-  **Collapse all** / **Expand all** pill bottom-left and keeps the glasses
-  toggle bottom-right. Running a prompt updates rows/kind and saves immediately;
-  the outer layer also keeps the persistent glasses toggle above the composer.
+- The task view has an outer **chat layer** and a nested **results detail
+  view**. The chat layer pins a fixed-height Results stub card at the top in
+  its own row (primary `Results` + secondary count; no "Artifact" label): a
+  scrollable peek of compact entry headers (company/logo rows, person/headshot
+  rows) with an opaque-to-blurred gradient header overlay, blurred bottom fade,
+  and small drop shadow. List top/bottom padding keeps the first row clear on
+  open and lets rows fade under the card edges. The card stays the same height
+  regardless of result count (single-entry fill deferred). Tapping it opens the
+  detail view (back arrow returns to chat; subtitle shows `Results · N`; no
+  chat UI/composer there),
+  where entries render as an inline accordion in one card: first expanded by
+  default, each header toggles fields/sources or the full person profile
+  inline, and >4 entries add a slightly translucent **Collapse all** /
+  **Expand all** pill bottom-left and keep the glasses toggle bottom-right.
+  Running a prompt updates rows/kind and saves immediately; the outer layer
+  also keeps the persistent glasses toggle above the composer.
 - **Phone task visibility**: the outer chat layer shows the latest user prompt
   bubble, a `TaskActivityCard` while a task is running (status/dots/progress/
   message), and an assistant response bubble when saved `answer`/`message`

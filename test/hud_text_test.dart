@@ -30,7 +30,7 @@ void main() {
     expect(truncate('a very long label', 10), 'a very ...');
   });
 
-  test('task preview lists entry names under the count', () {
+  test('task preview appends result count and lists a few names', () {
     AutumnRow row(String name) =>
         AutumnRow.fromJson(<String, dynamic>{
           'name': <String, dynamic>{'value': name},
@@ -39,17 +39,44 @@ void main() {
       id: 't1',
       title: 'Find AI infrastructure startups',
       prompts: const <String>['Find AI infrastructure startups'],
-      rows: <AutumnRow>[row('Modal Labs'), row('Together AI'), row('Groq')],
+      rows: <AutumnRow>[
+        row('Modal Labs'),
+        row('Together AI'),
+        row('Groq'),
+        row('Cerebras'),
+        row('CoreWeave'),
+      ],
       createdAt: DateTime(2026, 12, 17),
     );
 
     final preview = taskPreview(task, 0, 2);
-    expect(preview, contains('[1/2] Find AI infrastructure startups'));
-    expect(preview, contains('3 entries'));
+    expect(
+      preview,
+      startsWith('Find AI infrastructure startups (5 results)'),
+    );
+    expect(preview, isNot(contains('[1/2]')));
+    expect(preview.split('\n'), isNot(contains('5 results')));
     expect(preview, contains('· Modal Labs'));
     expect(preview, contains('· Together AI'));
     expect(preview, contains('· Groq'));
+    expect(preview, contains('· Cerebras'));
+    expect(preview, isNot(contains('· CoreWeave')));
+    expect(preview, contains('...'));
     expect(preview, isNot(contains('Last prompt')));
+  });
+
+  test('task preview cuts long names to keep count within two lines', () {
+    final task = SavedTask(
+      id: 't1',
+      title: 'A very long task name ' * 5,
+      rows: const <AutumnRow>[],
+      createdAt: DateTime(2026, 12, 17),
+    );
+    final preview = taskPreview(task, 0, 1);
+    final header = preview.split('\n').first;
+    expect(header, endsWith(' (0 results)'));
+    expect(header.length, lessThanOrEqualTo(84));
+    expect(header, contains('...'));
   });
 
   test('results preview includes title without the entry counter', () {

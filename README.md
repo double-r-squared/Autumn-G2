@@ -13,7 +13,7 @@ bottom (attachments, model picker, send). Tasks, results, prompts, theme, API
 key, and layout knobs persist locally. A third warm **Autumn** theme adds
 autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
 
-| Tasks (Light) | Task chat layer with Artifact stub + composer |
+| Tasks (Light) | Task chat layer with results stub + composer |
 | --- | --- |
 | ![Autumn G2 tasks list](assets/screenshot.png) | ![Autumn G2 task chat with artifact stub](assets/screenshot-case.png) |
 
@@ -24,22 +24,27 @@ autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
   `task-1 (2026-12-17)`.
 - The first prompt names the task; renaming any time sets a custom name that
   later prompts never override. The task header has back and rename controls.
-- Each task opens on a **chat layer**: a fixed-height **Artifact** stub card
-  sits at the top in its own row and contains a scrollable peek of the compact
-  entry rows (company logo/name/location/description or person
-  headshot/name/headline) with a blurred bottom fade and a small drop shadow.
-  The card stays the same height regardless of entry count (even with one
-  entry; a special single-entry fill is deferred). Below it, the chat area
-  fills the remaining column with the latest user prompt bubble and Autumn's
-  chat thread: task visibility card while running, then an assistant response
-  bubble when idle.
-- Tapping the Artifact card opens a nested **Artifact view** with the full
-  expandable entry accordion (company/person rows expand inline to fields,
-  sources, or the complete profile) and no chat composer. Its header back arrow
-  collapses the list back into the stub card on the outer chat layer; with more
-  than 4 entries a small translucent **Collapse all** / **Expand all** pill
-  floats at the bottom-left and the glasses toggle floats at the bottom-right.
-  Entry headers show only the collapse chevron.
+- Each task opens on a **chat layer**: a fixed-height **Results** stub card
+  sits at the top in its own row, headed by `Results` with the result count in
+  a smaller secondary font (and no "Artifact" label). It contains a scrollable
+  peek of the compact entry rows (company logo/name/location/description or
+  person headshot/name/headline) with a small drop shadow. The header overlays
+  the rows as an opaque-to-blurred gradient, while the list starts with top
+  padding (and ends with bottom padding) so the first row is clear on open and
+  rows blur/fade under the top and bottom edges instead of hard-cutting. The
+  card stays the same height regardless of result count (even with one result;
+  a special single-entry fill is deferred). Below it, the chat area fills the
+  remaining column with the latest user prompt bubble and Autumn's chat thread:
+  task visibility card while running, then an assistant response bubble when
+  idle.
+- Tapping the Results stub opens a nested detail view (header subtitle shows
+  `Results · N`) with the full expandable entry accordion (company/person rows
+  expand inline to fields, sources, or the complete profile) and no chat
+  composer. Its header back arrow collapses the list back into the stub card
+  on the outer chat layer; with more than 4 entries a small translucent
+  **Collapse all** / **Expand all** pill floats at the bottom-left and the
+  glasses toggle floats at the bottom-right. Entry headers show only the
+  collapse chevron.
 - The rounded chat composer floats over the scrolling entries with a
   transparent surround and a clear-to-blurred fade scrim underneath. In standby
   it is one line: **+** inline with `Message Autumn...`; focusing/typing or
@@ -55,9 +60,9 @@ autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
 - Theme toggle and Settings gear appear only on the Tasks root screen; task
   view and Settings use their own headers for more vertical space.
 
-| People artifact (photos + initials fallback) | People profile in nested Artifact view |
+| People results (photos + initials fallback) | People profile in nested detail view |
 | --- | --- |
-| ![People artifact with headshots and initials](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
+| ![People results with headshots and initials](assets/screenshot-people-list.png) | ![People profile on the phone](assets/screenshot-people.png) |
 
 | Settings, credits & layout | Autumn theme |
 | --- | --- |
@@ -71,9 +76,11 @@ The HUD has three levels: the **tasks** list (nav + task preview), a task's
 go back one level; double-tap on the tasks screen closes the HUD. Opening the
 HUD normally lands on the task list; **Show on glasses** from a result opens
 that task's results at the chosen row. The root tasks view puts an all-caps
-**TASKS** label above the menu box, and long task/result lists window to eight
-rows with centered **↑** / **↓** arrows showing more entries above or below
-(matching nutshell-G2).
+**TASKS** label above the menu box and `i/total` in a separate top-right
+counter container; the right preview appends `(N results)` to the task name
+and lists just a few result names so it never overflows or shows a scrollbar.
+Long task/result lists window with centered **↑** / **↓** arrows showing more
+entries above or below (matching nutshell-G2).
 
 ![Glasses tasks list](assets/glasses-cases.png)
 
@@ -115,11 +122,11 @@ and shows both photo and fallback representations.
   Attachments use `POST /tasks/draft` → `POST /upload` → `POST /task`
   (`task_id` + `input_files`).
 - Phone task visibility + AI responses: in the outer chat layer below the
-  Artifact stub, a card shows live status with animated `.` `..` `...` dots
+  results stub, a card shows live status with animated `.` `..` `...` dots
   (nutshell-G2 style), progress rows/target, optional tool-call count/credits,
-  and latest message; idle cards show saved assistant `answer`/`lastMessage`
-  as selectable text. The user's latest prompt appears above it as a right-
-  aligned bubble.
+  and latest message; idle responses render as a left-aligned assistant bubble
+  with saved `answer`/`lastMessage` selectable text. The user's latest prompt
+  appears above it as a right-aligned bubble.
 - Canned multi-task dev state: `?autostart=1` / **Open HUD** in canned mode
   seed both the companies and profile fixture tasks (12 entries each, with
   fixture messages) so the glasses root task list exercises multiple tasks
@@ -235,8 +242,8 @@ docs/                             # System documentation
    (or load the Profile sample from Settings; its canned demo prompt asks for
    the profiles of important scientists), pick a model tier from the composer
    dropdown, attach files with **+** when using the live API, tap the
-   **Artifact** card to inspect entries, then use the persistent glasses toggle
-   above the composer (or bottom-right in the Artifact view) to show the first
+   **Results** card to inspect entries, then use the persistent glasses toggle
+   above the composer (or bottom-right in the detail view) to show the first
    entry on the glasses. To use the live API instead,
    turn off **Use canned response** in Settings and enter an API key (or pass
    `--dart-define=AUTUMN_API_KEY=...`).

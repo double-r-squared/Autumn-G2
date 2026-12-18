@@ -61,17 +61,21 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    list. New tasks get `task-n (YYYY-MM-DD)` defaults and open immediately;
    the first prompt names the task unless it was renamed first (custom titles
    are never overridden).
-2. **Task view (nested chat + Artifact)** — back/rename header. The outer
-   chat layer keeps a fixed-height **Artifact** stub card at the top in its own
-   layout row (no overlay): a scrollable peek of compact entry rows built from
-   the same company/person headers, with a blurred bottom fade and small drop
-   shadow. The card does not grow with entries (single-entry fill deferred).
-   Tapping it opens its own nested **Artifact view** (header back arrow returns
-   to chat; no chat UI/composer there) containing the full inline accordion in
-   one card (first expanded by default; company rows with contained logo
-   thumbnail, location right + description; people rows with
-   headshot/name/headline; expanded rows show every field—company name/logo
-   keys omitted since they are in the header—plus source or full profile with
+2. **Task view (nested chat + results stub)** — back/rename header. The outer
+   chat layer keeps a fixed-height **Results** stub card at the top in its own
+   layout row (no "Artifact" label): primary `Results` text with the count in
+   a smaller secondary font, plus a scrollable peek of compact entry rows
+   built from the same company/person headers and a small drop shadow. The
+   header overlays the rows as an opaque-to-blurred gradient; list top/bottom
+   padding keeps the first row clear on open and lets rows fade/blur under the
+   edges rather than hard-cutting. The card does not grow with results
+   (single-entry fill deferred). Tapping it opens its own nested detail view
+   (header subtitle shows `Results · N`; back arrow returns to chat; no chat
+   UI/composer there) containing the full inline accordion in one card
+   (first expanded by default; company rows with contained logo thumbnail,
+   location right + description; people rows with headshot/initials fallback
+   + name/headline; expanded rows show every field—company name/logo keys
+   omitted since they are in the header—plus source or full profile with
    clickable links; entry headers show only the collapse chevron; >4 entries
    add a slightly translucent **Collapse all** / **Expand all** pill bottom-left
    and keep the glasses toggle bottom-right). The outer chat layer below the
@@ -86,7 +90,7 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    the HUD page without disconnecting (tapping again shows it). A
    clear-to-blurred bottom fade scrim reduces visual noise behind the composer.
 3. **Task visibility + AI responses (phone only)** — in the outer chat layer,
-   `TaskActivityCard` below the Artifact stub shows live status while running
+   `TaskActivityCard` below the results stub shows live status while running
    with animated `.` `..` `...` dots (nutshell-G2 style), progress rows/target,
    optional tool-call count and credits, and latest message; when idle it
    renders saved `answer`/`lastMessage` as a left-aligned assistant bubble.
@@ -129,8 +133,10 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
     12 rows each) on bridge connect and opens the HUD tasks list; `?profile=1`
     selects the profile sample initially; `?demo=1` opens the selected fixture
     in a task view in a plain browser tab; `?reset=1` clears saved tasks before
-    hooks. The HUD Tasks root labels the menu box with `TASKS`, and both 12-row
-    canned result lists show centered `↑` / `↓` overflow arrows while scrolling.
+    hooks. The HUD Tasks root labels the menu box with `TASKS`, shows `i/total`
+    in the top-right counter, previews a few result names with `(N results)` on
+    the task name, and both 12-row canned result lists show centered `↑` / `↓`
+    overflow arrows while scrolling.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.

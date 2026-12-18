@@ -266,6 +266,7 @@ class _TaskViewState extends State<TaskView> {
 
   Widget _buildHeader(BuildContext context, SavedTask item, AutumnPalette p) {
     final inner = _artifactOpen;
+    final countLabel = '${item.rows.length}';
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
@@ -295,7 +296,7 @@ class _TaskViewState extends State<TaskView> {
                 ),
                 if (inner)
                   Text(
-                    'Artifact',
+                    'Results · $countLabel',
                     style: autumnText(
                       p,
                       size: 11,
@@ -956,7 +957,9 @@ class _TaskActivityCard extends StatelessWidget {
 }
 
 class _ArtifactStubCard extends StatelessWidget {
-  static const double stubHeight = 188;
+  static const double stubHeight = 196;
+  static const double _headerHeight = 46;
+  static const double _bottomFadeHeight = 46;
 
   final List<AutumnRow> rows;
   final String? outputKind;
@@ -971,8 +974,6 @@ class _ArtifactStubCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
-    final count = rows.length;
-    final countLabel = '$count ${count == 1 ? 'entry' : 'entries'}';
     return Container(
       height: stubHeight,
       decoration: BoxDecoration(
@@ -998,91 +999,102 @@ class _ArtifactStubCard extends StatelessWidget {
             hoverColor: p.surfaceLight,
             splashColor: Colors.transparent,
             highlightColor: Colors.transparent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Artifact',
-                        style: autumnText(p, size: 15, letterSpacing: -0.15),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        countLabel,
-                        style: autumnText(
-                          p,
-                          size: 12,
-                          letterSpacing: -0.12,
-                          color: p.textDim,
-                        ),
-                      ),
-                      const Spacer(),
-                      AutumnIcon(
-                        AutumnIcons.chevronRight,
-                        size: 14,
+                if (rows.isEmpty)
+                  Center(
+                    child: Text(
+                      'No results yet',
+                      style: autumnText(
+                        p,
+                        size: 13,
+                        letterSpacing: -0.13,
                         color: p.textDim,
                       ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: rows.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'No entries yet',
-                                  style: autumnText(
-                                    p,
-                                    size: 13,
-                                    letterSpacing: -0.13,
-                                    color: p.textDim,
-                                  ),
-                                ),
-                              )
-                            : ListView.separated(
-                                padding: EdgeInsets.zero,
-                                physics: const ClampingScrollPhysics(),
-                                itemCount: rows.length,
-                                separatorBuilder: (_, _) =>
-                                    const AutumnDivider(),
-                                itemBuilder: (context, index) {
-                                  final row = rows[index];
-                                  final profile =
-                                      AutumnProfileSchema.tryParse(
-                                    row,
-                                    outputKind: outputKind,
-                                  );
-                                  return profile != null
-                                      ? _ProfileEntryHeader(
-                                          profile: profile,
-                                          expanded: false,
-                                          showChevron: false,
-                                        )
-                                      : _GenericEntryHeader(
-                                          company: AutumnCompanySchema.parse(
-                                            row,
-                                            outputKind: outputKind,
-                                          ),
-                                          expanded: false,
-                                          showChevron: false,
-                                        );
-                                },
+                    ),
+                  )
+                else
+                  ListView.separated(
+                    padding: const EdgeInsets.only(
+                      top: _headerHeight,
+                      bottom: _bottomFadeHeight,
+                    ),
+                    physics: const ClampingScrollPhysics(),
+                    itemCount: rows.length,
+                    separatorBuilder: (_, _) => const AutumnDivider(),
+                    itemBuilder: (context, index) {
+                      final row = rows[index];
+                      final profile = AutumnProfileSchema.tryParse(
+                        row,
+                        outputKind: outputKind,
+                      );
+                      return profile != null
+                          ? _ProfileEntryHeader(
+                              profile: profile,
+                              expanded: false,
+                              showChevron: false,
+                            )
+                          : _GenericEntryHeader(
+                              company: AutumnCompanySchema.parse(
+                                row,
+                                outputKind: outputKind,
                               ),
-                      ),
-                      if (rows.isNotEmpty)
-                        const Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          height: 46,
-                          child: IgnorePointer(child: _ArtifactPeekFade()),
+                              expanded: false,
+                              showChevron: false,
+                            );
+                    },
+                  ),
+                if (rows.isNotEmpty) ...[
+                  const Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: _headerHeight,
+                    child: IgnorePointer(child: _StubHeaderFade()),
+                  ),
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: _bottomFadeHeight,
+                    child: IgnorePointer(child: _ArtifactPeekFade()),
+                  ),
+                ],
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                    child: Row(
+                      children: [
+                        Text(
+                          'Results',
+                          style: autumnText(
+                            p,
+                            size: 15,
+                            letterSpacing: -0.15,
+                          ),
                         ),
-                    ],
+                        const SizedBox(width: 7),
+                        Text(
+                          '${rows.length}',
+                          style: autumnText(
+                            p,
+                            size: 12,
+                            letterSpacing: -0.12,
+                            color: p.textDim,
+                          ),
+                        ),
+                        const Spacer(),
+                        AutumnIcon(
+                          AutumnIcons.chevronRight,
+                          size: 14,
+                          color: p.textDim,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -1090,6 +1102,49 @@ class _ArtifactStubCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _StubHeaderFade extends StatelessWidget {
+  const _StubHeaderFade();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AutumnPalette.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color(0xFFFFFFFF),
+              Color(0x00FFFFFF),
+            ],
+          ).createShader(bounds),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+            child: const ColoredBox(color: Colors.transparent),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                p.surface,
+                p.surface.withValues(alpha: 0.92),
+                p.surface.withValues(alpha: 0),
+              ],
+              stops: const <double>[0.0, 0.62, 1.0],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

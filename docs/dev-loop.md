@@ -97,13 +97,15 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 1. `?autostart=1&reset=1` → seeds both canned tasks (companies + profile) and
    opens the **tasks** split view: `CreateStartUpPageContainer` with
    `tasks-title` (8, 128×40 at y=0, content `TASKS`), `nav` (1, 128×248 at
-   y=40, capture 0, 6-row window when overflowed), and `preview` (2, 444×288 at
-   x=132, capture 1); nav shows both task titles (`> Find AI ...`,
-   `  Build me the profiles...`), preview shows `[1/1] Find AI ...`,
-   `12 entries`, and the entry-name list (`· Modal Labs`, `· Together AI`, ...)
-   without repeating the prompt when it equals the title.
+   y=40, capture 0, 6-row window when overflowed), `preview` (2, 444×248 at
+   x=132, y=40, capture 1), and `counter` (6, 64×40 at top-right, content
+   `1/2`); nav shows both task titles (`> Find AI ...`,
+   `  Build me the profiles...`), preview shows
+   `Find AI infrastructure startups hiring founding engineers. (12 results)`
+   followed by a short list (`· Modal Labs` ... `· Replicate` and `...`) that
+   fits without triggering a scrollbar.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
-   containers 1 and 2. `click` opens that task's results with
+   containers 1, 2, and 6. `click` opens that task's results with
    `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected
    preview + top-right `counter` 64×40 showing `1/12`; nav returns to
    `y=0, height=288`). With 12 entries the nav windows to 8 rows and shows a

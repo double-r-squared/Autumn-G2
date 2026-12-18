@@ -46,8 +46,10 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 | --- | --- | --- | --- | --- |
 | Tasks root | `8` / `tasks-title` | `x=0, y=0, 128 × 40` default (menu width) | none, padding 6 | 0 |
 | Tasks root | `1` / `nav` | `x=0, y=40, 128 × 248` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
+| Tasks root | `2` / `preview` | `x=132, y=40, 444 × 248` default | none, padding 6 | 1 |
+| Tasks root | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
-| Tasks & text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
+| Text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
 | Results with image | `7` / `previewhdr` | `x=210, y=0, 298 × 68` default | none, padding 6 | 0 |
 | Results with image | `2` / `preview` | `x=132, y=72, 444 × 216` default | none, padding 6 | 1 |
@@ -55,19 +57,18 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
 The Tasks root puts the static all-caps `TASKS` label container (`8` /
-`tasks-title`) above the bordered menu box so the root level is explicit; the
-Results screen removes both the label and the reduced nav height so `nav`
-fills the full 288px again. Results nav lists window to 8 rows and add centered
-`↑` / `↓` glyph rows when entries exist above or below the window (matching
-nutshell-G2), up to 10 lines; the shorter 248px Tasks nav box windows to 6 rows
-so its arrow rows fit comfortably. The top-right
-`counter` container shows the entry position (`i/total` for entries; entry
-headers no longer show an entry page count). It is a stable anchor while
-scrolling the results list or crossing between entries; title headers no
-longer carry a `[i/total]` prefix. Its height is 40px so the host does not draw
-a built-in scrollbar inside the counter. The results preview title is
-truncated to fit left of the counter. Tasks split view keeps `[i/total] Task
-title` in its preview.
+`tasks-title`) above the bordered menu box so the root level is explicit, with
+the `preview` aligned below it (`y=40, height=248`) and the top-right `counter`
+container showing the task position (`1/2`). The Results screen removes the
+label and returns `nav`/text-only `preview` to full 288px height. Results nav
+lists window to 8 rows and add centered `↑` / `↓` glyph rows when entries exist
+above or below the window (matching nutshell-G2), up to 10 lines; the shorter
+248px Tasks nav box windows to 6 rows so its arrow rows fit comfortably. The
+`counter` container is a stable top-right anchor showing `i/total` on Tasks,
+Results, and Entry (entry headers no longer carry page counts); its height is
+40px so the host does not draw a built-in scrollbar inside it. Results preview
+titles are truncated to fit left of the counter; the Tasks preview sits below
+the header row and has no `[i/total]` prefix.
 
 Results rows with a headshot or company logo use the same image + header +
 body layout as the expanded entry, just sized inside the preview pane: the
@@ -159,9 +160,11 @@ never drops an image. The phone continues to display the original images.
   prefixed with `> ` when active, truncated dynamically from menu width (max
   24 characters per label), and use centered `↑` / `↓` overflow markers (at
   most 10 lines on Results, 8 on Tasks).
-- Task preview shows `[i/total] Task title`, entry count/kind, and a bulleted
-  list of entry names (`· Modal Labs`, ...), then the last prompt only when
-  different from the title, truncated to 330 characters.
+- Task preview appends `(N results)` to the task name (long names are cut so
+  name + count stay within two lines at 444px) and shows just the first four
+  result names (`· Modal Labs`, ...) plus `...` when more exist, so it previews
+  a few bits without overflowing or triggering the host's scrollbar. Task
+  position lives in the top-right `counter` (`1/2`), not the preview.
 - Results preview shows `Title` (truncated to fit left of the top-right
   counter) plus the first non-title fields for text-only rows, truncated to
   330 characters. Image rows split into a two-line header beside the image
@@ -226,14 +229,18 @@ approximates nutshell's FK Grotesk.
   default and opens it immediately.
 - **Task**: header with back to tasks, title, and rename button (dialog; a
   rename marks the title custom so the first prompt won't replace it).
-  - The outer **chat layer** keeps a fixed-height **Artifact** stub card at the
-    top in its own layout row (it does not overlay or grow with results). The
-    card peeks a scrollable list of compact company/person entry rows (same
-    thumbnail/header representation), with a blurred bottom fade and small drop
-    shadow, and opens the nested Artifact view on tap.
-  - The nested **Artifact view** has its own header with a back arrow to chat
-    and the full inline **accordion** in one card: company rows show a
-    contained logo thumbnail (32px collapsed / 64px expanded, initials
+  - The outer **chat layer** keeps a fixed-height **Results** stub card at the
+    top in its own layout row (it does not overlay or grow with results, and
+    has no "Artifact" label). Its header shows `Results` with the count in a
+    smaller secondary font; the header is an opaque-to-blurred gradient
+    overlay over the scrollable peek of compact company/person entry rows,
+    with a small drop shadow and blurred bottom fade. The list has top/bottom
+    padding so the first row is clear on open and rows fade/blur under the
+    edges instead of hard-cutting. Tapping opens the nested detail view.
+  - The nested **results detail view** has its own header with a back arrow to
+    chat and `Results · N` as the subtitle, plus the full inline **accordion**
+    in one card: company rows show a contained logo thumbnail (32px collapsed /
+    64px expanded, initials
     fallback), name + location right, and a one-line description; people rows
     show a headshot or initials fallback + name/headline, chevron. Tap a row to
     collapse/expand it; the first entry is expanded by default. Expanded
@@ -244,10 +251,11 @@ approximates nutshell's FK Grotesk.
     bullets, clickable Links (underlined with a chevron, opened externally),
     and extras. With more than 4 entries a small slightly translucent
     **Collapse all** / **Expand all** pill floats bottom-left; the glasses
-    toggle floats bottom-right. The Artifact view keeps no chat/composer; its
-    back arrow collapses the list back into the stub card on the chat layer.
+    toggle floats bottom-right. The nested detail view keeps no chat/composer;
+    its back arrow collapses the list back into the stub card on the chat
+    layer.
   - **Task visibility / AI responses** (phone only): in the outer chat layer
-    below the Artifact stub, the latest prompt appears as a right-aligned user
+    below the Results stub, the latest prompt appears as a right-aligned user
     bubble. While running, a `TaskActivityCard` shows live status (animated `.`
     `..` `...` dots, progress rows/target, optional tool-call count and
     credits, latest `message`); when idle, the saved assistant `answer` or
