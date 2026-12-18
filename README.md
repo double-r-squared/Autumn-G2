@@ -27,23 +27,25 @@ autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
 - Entries are an inline accordion in one card: company rows show a contained
   logo thumbnail (with initials fallback), location to the right of the name,
   and a one-line description; people rows use small headshots and headlines.
-  Tap a row to expand its fields/sources or full
-  profile inline with **Show on glasses**; no separate detail page. A
-  single-entry task opens with its profile expanded by default, and with more
-  than 4 entries a small slightly translucent **Collapse all** / **Expand all**
-  pill floats above the composer on the left. Expanded entries put a compact
-  glasses icon button left of the collapse chevron (**Show on glasses**) instead
-  of a full-width bar button.
+  Tap a row to expand its fields/sources or full profile inline; no separate
+  detail page. A single-entry task opens with its profile expanded by default,
+  and with more than 4 entries a small slightly translucent **Collapse all** /
+  **Expand all** pill floats above the composer on the left. Entry headers show
+  only the collapse chevron.
 - The rounded chat composer floats over the scrolling entries with a
-  transparent surround. In standby it is one line: **+** inline with
-  `Message Autumn...`; focusing/typing or attaching files expands it upward
-  (up to 6 lines) and reveals the model picker + circular **↑** send button in
-  the bottom-right footer. Attached files appear above the text as file-stub
-  tiles with extension, name, size, and remove control. A floating glasses icon
-  button appears above the composer on the right when the glasses are not
-  connected. The model dropdown lists all tiers with the selected tier first
-  highlighted, sized to its largest label with equal padding; the selection
-  persists. The old prompt card and **Results** heading are gone.
+  transparent surround and a clear-to-blurred fade scrim underneath. In standby
+  it is one line: **+** inline with `Message Autumn...`; focusing/typing or
+  attaching files expands it upward (up to 6 lines) and reveals the model
+  picker + circular **↑** send button in the bottom-right footer. Attached files
+  appear above the text as file-stub tiles with extension, name, size, and
+  remove control. A persistent glasses toggle floats above the composer on the
+  right: tapping shows the first expanded/first entry on the glasses (connecting
+  if needed) and tapping again while the HUD is open hides the glasses page
+  without disconnecting. The model dropdown lists all tiers with the selected
+  tier first highlighted, sized to its largest label with equal padding; the
+  selection persists. The old prompt card and **Results** heading are gone.
+- Theme toggle and Settings gear appear only on the Tasks root screen; task
+  view and Settings use their own headers for more vertical space.
 
 | People task | People profile |
 | --- | --- |
@@ -116,11 +118,11 @@ with local, lightly preprocessed grayscale headshots.
   rows/headers show contained logo thumbnails and glasses company entries use
   the `company` header + `logo` image containers.
 - Glasses image preprocessing (`MonotoneGlassesImageFilter`): 64×64 monotone
-  PNGs cached per URL+kind. Faces get red-biased grayscale, gentle Gaussian
-  smoothing, mild contrast stretch + γ=1.15 gamma lift, and subtle 4×4 ordered
-  dithering to 16 levels. Logos get stronger red/blue grayscale separation,
-  <20 black-level crush, unsharp masking, and clean quantization without
-  dithering. Phone views keep the original images.
+  PNGs cached per URL+kind with rounded corners baked in. Faces get red-biased
+  grayscale, gentle Gaussian smoothing, mild contrast stretch + γ=1.15 gamma
+  lift, and subtle 4×4 ordered dithering to 16 levels. Logos get stronger
+  red/blue grayscale separation, <20 black-level crush, unsharp masking, and
+  clean quantization without dithering. Phone views keep the original images.
 - Canned samples: companies (`web/dev/autumn_response.json`) and profile
   (`web/dev/autumn_profile_response.json`) switchable in Settings; both
   gitignored and stripped from release output.
@@ -130,10 +132,12 @@ with local, lightly preprocessed grayscale headshots.
 - Themes: Light / Dark / Autumn / System, default Light, persisted.
 - Three-level HUD: tasks → results → entry, with split-view in-place
   `textContainerUpgrade` on selection/page changes and `rebuildPageContainer`
-  on screen changes; profile headshots stay pinned on entry pages, and a
-  top-right `counter` container shows the stable `i/total` entry anchor.
-  Entry lines use the full canvas width for maximum readability; entry headers
-  carry no redundant page count.
+  on screen changes; profile/company images stay pinned and results previews
+  use the same image + header + body layout with top-level summary details.
+  The Results nav dims (`textColor: 2`) while preview is focused and brightens
+  again on Tasks; a top-right `counter` container shows the stable `i/total`
+  entry anchor. Entry lines use the full canvas width; entry headers carry no
+  redundant page count.
 - Phone UI: Forui-based nutshell styling, compact header theme toggle, tasks
   list, task view with collapsible entries and growing chat composer
   (attachments + model picker), Settings, headless hooks.

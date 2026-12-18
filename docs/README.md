@@ -65,16 +65,19 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    (first expanded by default; company rows with contained logo thumbnail,
    location right + description; people rows with headshot/name/headline;
    expanded rows show every field +
-   source or the full profile view, with an icon-only glasses button left of
-   the collapse chevron for **Show on glasses**; >4 entries add a slightly
-   translucent left **Collapse all** / **Expand all** pill floating above the
-   composer), error card, and the rounded chat composer that floats over
-   scrolling content without an opaque footer. Standby is one line: **+**
-   inline with `Message Autumn...`; focusing/typing/attaching expands upward
-   (up to 6 lines) with model picker + **↑** send in the footer and file-stub
-   attachment tiles above. A floating glasses icon button sits above the
-   composer on the right when not connected. No separate result page, old
-   prompt card, or Results heading.
+   source or the full profile view; entry headers show only the collapse
+   chevron. >4 entries add a slightly translucent left **Collapse all** /
+   **Expand all** pill floating above the composer), error card, and the
+   rounded chat composer that floats over scrolling content without an opaque
+   footer. Standby is one line: **+** inline with `Message Autumn...`;
+   focusing/typing/attaching expands upward (up to 6 lines) with model picker
+   + **↑** send in the footer and file-stub attachment tiles above. A
+   persistent glasses toggle sits above the composer on the right: shows the
+   first expanded/first entry on the glasses (connecting if needed), and
+   pressing it while the HUD is open hides the HUD page without disconnecting
+   (tapping again shows it). A clear-to-blurred bottom fade scrim reduces
+   visual noise behind the composer. No separate result page, old prompt card,
+   or Results heading.
 3. **Composer model picker + attachments** — Ranger/Scout/Magpie with the
    selected tier first and accent-highlighted in a compact dropdown sized to
    the largest label, persisted selection, removable file-stub tiles for
@@ -84,9 +87,11 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    usage from `GET /credits`, plan), canned-response switch, **Canned sample**
    (Companies / Profile), Glasses card, persisted Glasses layout controls
    (menu width default 128 px + preview chars default 330), and fixture reload.
-5. **Header** — compact nutshell-style bar with a theme toggle cycling
-   Light → Dark → Autumn → System (default Light) and a Settings/Assistant icon
-   button. The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
+5. **Header** — compact nutshell-style bar on the Tasks root only, with a
+   theme toggle cycling Light → Dark → Autumn → System (default Light) and a
+   Settings gear. Task view and Settings hide these icons for extra space;
+   Task has its own back/rename header and Settings has its own back header.
+   The Autumn palette uses autumn.ai's cream/espresso/orange tokens.
 6. **Autumn task flow** — `POST /task` → poll `GET /task/{id}?wait=50` →
    `GET /task/{id}/output?limit=100`; rows are parsed into dynamic fields with
    `_sources` URLs and `output.kind` (`research` / `person` / `company`). See
@@ -98,10 +103,14 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
 8. **Glasses HUD** — tasks split view → task results split view (nav + live
    preview + top-right `counter`) → full-screen entry page with its own
    top-right `counter`, paginated when needed with continuous cross-entry
-   scrolling. Selection/page changes use `textContainerUpgrade`; click drills
-   in; double-click backs up one level or closes from tasks. Person profiles
-   add a pinned headshot image container (`updateImageRawData`). Entry text
-   wraps at 62 columns to use the full canvas width. See [hud-ui.md](hud-ui.md).
+   scrolling. Results rows with images use the same image+header+body layout
+   inside the preview pane (`previewimg`/`previewhdr`/`preview`) while keeping
+   top-level summary details; the Results nav is dimmed (`textColor: 2`) and
+   brightens back on Tasks. Selection/page changes use `textContainerUpgrade`;
+   click drills in; double-click backs up one level or closes from tasks.
+   Person profiles/company logos use fixed image containers (rounded corners
+   baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
+   [hud-ui.md](hud-ui.md).
 9. **Dev hooks** — `?autostart=1` runs the canned fixture on bridge connect and
    opens the HUD tasks list; `?profile=1` selects the profile sample;
    `?demo=1` opens the fixture in a task view in a plain browser tab;

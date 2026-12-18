@@ -70,33 +70,130 @@ String windowedNav(
   return lines.join('\n');
 }
 
-String resultsPreview(
+class HudPreview {
+  final String header;
+  final String body;
+  final HudEntryImage? image;
+  final bool isCompany;
+
+  const HudPreview({
+    this.header = '',
+    required this.body,
+    this.image,
+    this.isCompany = false,
+  });
+
+  String get combined {
+    final trimmedHeader = header.trim();
+    final trimmedBody = body.trim();
+    if (trimmedHeader.isEmpty) return body;
+    if (trimmedBody.isEmpty) return trimmedHeader;
+    return '$trimmedHeader\n\n$trimmedBody';
+  }
+}
+
+HudPreview buildResultsPreview(
   AutumnRow row,
   int index,
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,
   int titleMaxChars = 36,
+  String? kind,
 }) {
   final title = oneLine(row.title);
-  final header = truncate(title, titleMaxChars);
-  final profile = AutumnProfileSchema.tryParse(row);
+  final profile = AutumnProfileSchema.tryParse(row, outputKind: kind);
   if (profile != null) {
+    final imageUrl = profile.imageUrl?.trim();
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      final header = <String>[
+        truncate(oneLine(profile.name), titleMaxChars),
+        if (profile.headline != null)
+          truncate(oneLine(profile.headline!), titleMaxChars),
+      ].join('\n');
+      final bodyLines = <String>[
+        if (profile.location != null)
+          'LOCATION: ${oneLine(profile.location!)}',
+        if (profile.about != null) oneLine(profile.about!),
+      ];
+      return HudPreview(
+        header: header,
+        body: truncate(bodyLines.join('\n\n'), maxChars),
+        image: HudEntryImage(name: 'Headshot', url: imageUrl),
+      );
+    }
     final lines = <String>[
       if (profile.headline != null) oneLine(profile.headline!),
       if (profile.location != null)
         'LOCATION: ${oneLine(profile.location!)}',
       if (profile.about != null) oneLine(profile.about!),
     ];
-    final body = lines.isEmpty ? '' : '\n\n${lines.join('\n')}';
-    return truncate('$header$body', maxChars);
+    return HudPreview(
+      body: truncate(
+        '${truncate(title, titleMaxChars)}'
+        '${lines.isEmpty ? '' : '\n\n${lines.join('\n')}'}',
+        maxChars,
+      ),
+    );
   }
+
+  final company = AutumnCompanySchema.parse(row, outputKind: kind);
+  final logoUrl = company.logoUrl?.trim();
+  if (logoUrl != null && logoUrl.isNotEmpty) {
+    final header = <String>[
+      truncate(oneLine(company.name), titleMaxChars),
+      if (company.location != null)
+        truncate(oneLine(company.location!), titleMaxChars),
+    ].join('\n');
+    final body = row.columns
+        .where((entry) => entry.value.value.isNotEmpty)
+        .where((entry) => !AutumnCompanySchema.isLogoKey(entry.key))
+        .where((entry) => oneLine(entry.value.value) != title)
+        .where(
+          (entry) =>
+              company.location == null ||
+              oneLine(entry.value.value) != oneLine(company.location!),
+        )
+        .take(4)
+        .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}')
+        .join('\n');
+    return HudPreview(
+      header: header,
+      body: truncate(body, maxChars),
+      image: HudEntryImage(name: 'Logo', url: logoUrl),
+      isCompany: true,
+    );
+  }
+
   final lines = row.columns
       .where((entry) => entry.value.value.isNotEmpty)
       .where((entry) => oneLine(entry.value.value) != title)
       .take(4)
       .map((entry) => '${oneLine(entry.key)}: ${oneLine(entry.value.value)}');
-  final body = lines.isEmpty ? '' : '\n\n${lines.join('\n')}';
-  return truncate('$header$body', maxChars);
+  final body = lines.isEmpty
+      ? truncate(title, titleMaxChars)
+      : '${truncate(title, titleMaxChars)}\n\n${lines.join('\n')}';
+  return HudPreview(body: truncate(body, maxChars));
+}
+
+String resultsPreview(
+  AutumnRow row,
+  int index,
+  int total, {
+  int maxChars = HudLayoutConfig.defaultPreviewChars,
+  int titleMaxChars = 36,
+  String? kind,
+}) {
+  return truncate(
+    buildResultsPreview(
+      row,
+      index,
+      total,
+      maxChars: maxChars,
+      titleMaxChars: titleMaxChars,
+      kind: kind,
+    ).combined,
+    maxChars,
+  );
 }
 
 String taskPreview(

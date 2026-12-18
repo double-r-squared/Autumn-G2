@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,6 @@ import '../services/autumn/autumn_model_tiers.dart';
 import '../services/autumn/autumn_models.dart';
 import '../services/autumn/company_schema.dart';
 import '../services/autumn/profile_schema.dart';
-import '../services/glasses/glasses_service.dart';
 import '../theme/autumn_theme.dart';
 import '../widgets/autumn_widgets.dart';
 import '../widgets/model_picker.dart';
@@ -148,6 +148,27 @@ class _TaskViewState extends State<TaskView> {
     });
   }
 
+  int _glassesRowIndex(int rowCount) {
+    if (rowCount == 0) return 0;
+    final open = _expandedEntries.where((index) => index < rowCount).toList()
+      ..sort();
+    return open.isEmpty ? 0 : open.first;
+  }
+
+  Future<void> _toggleGlasses() async {
+    final state = widget.state;
+    if (state.hudOpen) {
+      await state.closeHud();
+      return;
+    }
+    final rowCount = state.activeTask?.rows.length ?? 0;
+    if (rowCount == 0) {
+      await state.openHud();
+    } else {
+      await state.showOnGlasses(_glassesRowIndex(rowCount));
+    }
+  }
+
   Future<void> _rename(BuildContext context, SavedTask item) async {
     final controller = TextEditingController(text: item.title);
     final result = await showDialog<String>(
@@ -265,6 +286,13 @@ class _TaskViewState extends State<TaskView> {
                 left: 0,
                 right: 0,
                 bottom: 0,
+                height: _composerExpanded ? 280 : 200,
+                child: IgnorePointer(child: _ComposerFade(palette: p)),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
                 child: state.useFixture || state.hasSavedApiKey
                     ? _buildComposer(context, state, p)
                     : _buildKeyRequiredNotice(p),
@@ -363,8 +391,6 @@ class _TaskViewState extends State<TaskView> {
             children: [
               for (var i = 0; i < rows.length; i++) ...[
                 _EntryAccordion(
-                  state: state,
-                  index: i,
                   row: rows[i],
                   outputKind: item.outputKind,
                   expanded: _expandedEntries.contains(i),
@@ -397,8 +423,6 @@ class _TaskViewState extends State<TaskView> {
     final editing = _composerExpanded;
     final rowCount = state.activeTask?.rows.length ?? 0;
     final showCollapseAll = rowCount > _collapseAllThreshold;
-    final showGlassesButton =
-        state.bridge != GlassesConnectionState.connected;
     final hasExpanded =
         _expandedEntries.any((index) => index < rowCount);
     return Padding(
@@ -407,25 +431,24 @@ class _TaskViewState extends State<TaskView> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (showCollapseAll || showGlassesButton)
-            Padding(
-              padding: const EdgeInsets.only(left: 2, right: 2, bottom: 6),
-              child: Row(
-                children: [
-                  if (showCollapseAll)
-                    _CollapseAllButton(
-                      label: hasExpanded ? 'Collapse all' : 'Expand all',
-                      expanded: hasExpanded,
-                      onTap: () => _toggleAllEntries(rowCount),
-                    ),
-                  const Spacer(),
-                  if (showGlassesButton)
-                    _GlassesConnectButton(
-                      onTap: () => unawaited(state.openHud()),
-                    ),
-                ],
-              ),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, right: 2, bottom: 6),
+            child: Row(
+              children: [
+                if (showCollapseAll)
+                  _CollapseAllButton(
+                    label: hasExpanded ? 'Collapse all' : 'Expand all',
+                    expanded: hasExpanded,
+                    onTap: () => _toggleAllEntries(rowCount),
+                  ),
+                const Spacer(),
+                _GlassesConnectButton(
+                  active: state.hudOpen,
+                  onTap: () => unawaited(_toggleGlasses()),
+                ),
+              ],
             ),
+          ),
           if (state.busy)
             Padding(
               padding: const EdgeInsets.only(left: 6, bottom: 6),
@@ -705,25 +728,77 @@ class _SendButton extends StatelessWidget {
   }
 }
 
+class _ComposerFade extends StatelessWidget {
+  final AutumnPalette palette;
+
+  const _ComposerFade({required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color(0x00FFFFFF),
+              Color(0xB3FFFFFF),
+              Color(0xFFFFFFFF),
+            ],
+            stops: <double>[0.0, 0.65, 1.0],
+          ).createShader(bounds),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: const ColoredBox(color: Colors.transparent),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                palette.bg.withValues(alpha: 0),
+                palette.bg.withValues(alpha: 0.55),
+                palette.bg.withValues(alpha: 0.96),
+              ],
+              stops: const <double>[0.0, 0.68, 1.0],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _GlassesConnectButton extends StatelessWidget {
+  final bool active;
   final VoidCallback onTap;
 
-  const _GlassesConnectButton({required this.onTap});
+  const _GlassesConnectButton({
+    required this.active,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     return Tooltip(
-      message: 'Open glasses',
+      message: active ? 'Hide glasses UI' : 'Show on glasses',
       child: Opacity(
-        opacity: 0.84,
+        opacity: active ? 0.94 : 0.84,
         child: Material(
-          color: p.surface,
+          color: active ? p.accent : p.surface,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: onTap,
             customBorder: const CircleBorder(),
-            hoverColor: p.surfaceLight,
+            hoverColor: active
+                ? p.accent.withValues(alpha: 0.9)
+                : p.surfaceLight,
             splashColor: Colors.transparent,
             highlightColor: Colors.transparent,
             child: Container(
@@ -731,13 +806,13 @@ class _GlassesConnectButton extends StatelessWidget {
               height: 30,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: p.border),
+                border: Border.all(color: active ? p.accent : p.border),
               ),
               alignment: Alignment.center,
               child: AutumnIcon(
                 AutumnIcons.glasses,
                 size: 16,
-                color: p.textDim,
+                color: active ? p.textHighlight : p.textDim,
               ),
             ),
           ),
@@ -806,16 +881,12 @@ class _CollapseAllButton extends StatelessWidget {
 }
 
 class _EntryAccordion extends StatelessWidget {
-  final AppState state;
-  final int index;
   final AutumnRow row;
   final String? outputKind;
   final bool expanded;
   final VoidCallback onToggle;
 
   const _EntryAccordion({
-    required this.state,
-    required this.index,
     required this.row,
     required this.outputKind,
     required this.expanded,
@@ -837,20 +908,13 @@ class _EntryAccordion extends StatelessWidget {
             splashColor: Colors.transparent,
             highlightColor: Colors.transparent,
             child: profile != null
-                ? _ProfileEntryHeader(
-                    profile: profile,
-                    expanded: expanded,
-                    onShowOnGlasses: () =>
-                        unawaited(state.showOnGlasses(index)),
-                  )
+                ? _ProfileEntryHeader(profile: profile, expanded: expanded)
                 : _GenericEntryHeader(
                     company: AutumnCompanySchema.parse(
                       row,
                       outputKind: outputKind,
                     ),
                     expanded: expanded,
-                    onShowOnGlasses: () =>
-                        unawaited(state.showOnGlasses(index)),
                   ),
           ),
         ),
@@ -866,12 +930,10 @@ class _EntryAccordion extends StatelessWidget {
 class _ProfileEntryHeader extends StatelessWidget {
   final AutumnProfile profile;
   final bool expanded;
-  final VoidCallback onShowOnGlasses;
 
   const _ProfileEntryHeader({
     required this.profile,
     required this.expanded,
-    required this.onShowOnGlasses,
   });
 
   @override
@@ -879,29 +941,13 @@ class _ProfileEntryHeader extends StatelessWidget {
     final p = AutumnPalette.of(context);
     final subtitle = _profileSubtitle(profile);
     final location = profile.location;
-    Widget actions() => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (expanded) ...[
-              AutumnIconButton(
-                iconPath: AutumnIcons.glasses,
-                label: 'Show on glasses',
-                size: 32,
-                iconSize: 17,
-                color: p.textDim,
-                onTap: onShowOnGlasses,
-              ),
-              const SizedBox(width: 4),
-            ],
-            Padding(
-              padding: EdgeInsets.only(top: expanded ? 4 : 0),
-              child: AutumnIcon(
-                expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
-                size: 16,
-                color: p.textDim,
-              ),
-            ),
-          ],
+    Widget actions() => Padding(
+          padding: EdgeInsets.only(top: expanded ? 4 : 0),
+          child: AutumnIcon(
+            expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+            size: 16,
+            color: p.textDim,
+          ),
         );
 
     if (!expanded) {
@@ -1029,12 +1075,10 @@ class _ProfileEntryHeader extends StatelessWidget {
 class _GenericEntryHeader extends StatelessWidget {
   final AutumnCompany company;
   final bool expanded;
-  final VoidCallback onShowOnGlasses;
 
   const _GenericEntryHeader({
     required this.company,
     required this.expanded,
-    required this.onShowOnGlasses,
   });
 
   @override
@@ -1117,17 +1161,6 @@ class _GenericEntryHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (expanded) ...[
-            const SizedBox(width: 4),
-            AutumnIconButton(
-              iconPath: AutumnIcons.glasses,
-              label: 'Show on glasses',
-              size: 32,
-              iconSize: 17,
-              color: p.textDim,
-              onTap: onShowOnGlasses,
-            ),
-          ],
           const SizedBox(width: 4),
           Padding(
             padding: EdgeInsets.only(top: expanded ? 4 : 0),

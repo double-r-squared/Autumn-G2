@@ -50,9 +50,10 @@ class MonotoneGlassesImageFilter implements GlassesImageFilter {
       prepared,
       kind == GlassesImageKind.face ? faceWeights : logoWeights,
     );
-    final processed = kind == GlassesImageKind.face
+    final filtered = kind == GlassesImageKind.face
         ? _processFace(gray)
         : _processLogo(gray);
+    final processed = _roundCorners(filtered);
     final output = img.Image(
       width: outputSize,
       height: outputSize,
@@ -243,6 +244,27 @@ class MonotoneGlassesImageFilter implements GlassesImageFilter {
             (values[y * outputSize + x] + threshold).clamp(0.0, 255.0);
         final quantized = (adjusted / _quantStep).round().clamp(0, 15);
         out[y * outputSize + x] = quantized * _quantStep;
+      }
+    }
+    return out;
+  }
+
+  Float64List _roundCorners(Float64List values) {
+    const radius = 10.0;
+    const half = outputSize / 2;
+    final out = Float64List(values.length);
+    for (var y = 0; y < outputSize; y++) {
+      for (var x = 0; x < outputSize; x++) {
+        final px = (x + 0.5 - half).abs();
+        final py = (y + 0.5 - half).abs();
+        final qx = px - (half - radius);
+        final qy = py - (half - radius);
+        final ax = qx > 0 ? qx : 0.0;
+        final ay = qy > 0 ? qy : 0.0;
+        final corner = math.min(qx > qy ? qx : qy, 0.0);
+        final outside = math.sqrt(ax * ax + ay * ay) + corner - radius;
+        out[y * outputSize + x] =
+            outside > 0 ? 0 : values[y * outputSize + x];
       }
     }
     return out;

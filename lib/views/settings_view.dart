@@ -34,7 +34,33 @@ class _SettingsViewState extends State<SettingsView> {
     final keyEmpty = _apiKey.text.trim().isEmpty;
     final connected = state.useFixture || hasKey;
 
-    return SingleChildScrollView(
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: p.border, width: 1),
+            ),
+          ),
+          child: Row(
+            children: [
+              AutumnIconButton(
+                iconPath: AutumnIcons.chevronLeft,
+                label: 'Tasks',
+                iconSize: 18,
+                onTap: () => state.setTab(AppTab.assistant),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Settings',
+                style: autumnText(p, size: 17, letterSpacing: -0.17),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -214,6 +240,9 @@ class _SettingsViewState extends State<SettingsView> {
             ),
         ],
       ),
+          ),
+        ),
+      ],
     );
   }
 

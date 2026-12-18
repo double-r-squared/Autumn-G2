@@ -67,39 +67,35 @@ class AppShell extends StatelessWidget {
         };
         final themeLabel =
             state.themePreference.label(systemIsDark: systemIsDark);
+        final isRoot =
+            state.tab == AppTab.assistant && state.activeTask == null;
 
         return Scaffold(
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      AutumnIconButton(
-                        iconPath: effectiveDark
-                            ? AutumnIcons.dark
-                            : AutumnIcons.light,
-                        label: themeLabel,
-                        iconSize: 20,
-                        onTap: state.cycleTheme,
-                      ),
-                      const Spacer(),
-                      if (state.tab == AppTab.settings)
+                if (isRoot)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: Row(
+                      children: [
                         AutumnIconButton(
-                          iconPath: AutumnIcons.home,
-                          label: 'Assistant',
-                          onTap: () => state.setTab(AppTab.assistant),
-                        )
-                      else
+                          iconPath: effectiveDark
+                              ? AutumnIcons.dark
+                              : AutumnIcons.light,
+                          label: themeLabel,
+                          iconSize: 20,
+                          onTap: state.cycleTheme,
+                        ),
+                        const Spacer(),
                         AutumnIconButton(
                           iconPath: AutumnIcons.settings,
                           label: 'Settings',
                           onTap: () => state.setTab(AppTab.settings),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 Expanded(
                   child: switch (state.tab) {
                     AppTab.assistant => state.activeTask == null

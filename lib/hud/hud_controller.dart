@@ -39,6 +39,7 @@ class HudController {
   static const int _headshotId = 4;
   static const int _profileHeaderId = 5;
   static const int _counterId = 6;
+  static const int _previewHeaderId = 7;
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -57,6 +58,8 @@ class HudController {
   String? _outputKind;
   _EntryMode _entryMode = _EntryMode.generic;
   String? _entryImageUrl;
+  bool _resultsHasImageLayout = false;
+  String? _resultsPreviewImageUrl;
   bool _open = false;
   bool _busy = false;
 
@@ -91,7 +94,7 @@ class HudController {
     if (_screen == HudScreen.tasks) {
       await _push(_taskContainers(), rebuild: true);
     } else if (_screen == HudScreen.results) {
-      await _push(_resultContainers(), rebuild: true);
+      await _pushResultPage(rebuild: true);
     }
   }
 
@@ -126,7 +129,7 @@ class HudController {
     _screen = HudScreen.results;
 
     final rebuild = _open;
-    await _push(_resultContainers(), rebuild: rebuild);
+    await _pushResultPage(rebuild: rebuild);
     _open = true;
   }
 
@@ -143,7 +146,7 @@ class HudController {
     _resetEntry();
     _screen = HudScreen.results;
 
-    await _push(_resultContainers(), rebuild: _open);
+    await _pushResultPage(rebuild: _open);
     _open = true;
   }
 
@@ -161,7 +164,7 @@ class HudController {
     _screen = HudScreen.results;
 
     if (_open) {
-      await _push(_resultContainers(), rebuild: true);
+      await _pushResultPage(rebuild: true);
     } else {
       await open();
     }
@@ -195,7 +198,7 @@ class HudController {
         } else if (isDown) {
           _moveTask(1);
         } else if (isClick) {
-          _openTaskResults();
+          unawaited(_openTaskResults());
         } else if (isDouble) {
           unawaited(close());
         }
@@ -209,7 +212,7 @@ class HudController {
           unawaited(_openEntry());
         } else if (isDouble) {
           if (_tasks.isNotEmpty) {
-            _backToTasks();
+            unawaited(_backToTasks());
           } else {
             unawaited(close());
           }
@@ -221,7 +224,7 @@ class HudController {
         } else if (isUp) {
           unawaited(_scrollEntry(-1));
         } else if (isDouble) {
-          _backToResults();
+          unawaited(_backToResults());
         }
         break;
     }
@@ -264,7 +267,7 @@ class HudController {
     }
   }
 
-  void _openTaskResults() {
+  Future<void> _openTaskResults() async {
     if (_tasks.isEmpty || _busy) return;
     final item = _tasks[_taskIndex.clamp(0, _tasks.length - 1)];
     _rows = item.rows;
@@ -272,16 +275,16 @@ class HudController {
     _rowIndex = 0;
     _resetEntry();
     _screen = HudScreen.results;
-    unawaited(_push(_resultContainers(), rebuild: true));
+    await _pushResultPage(rebuild: true);
   }
 
-  void _backToTasks() {
+  Future<void> _backToTasks() async {
     _rows = const <AutumnRow>[];
     _outputKind = null;
     _rowIndex = 0;
     _resetEntry();
     _screen = HudScreen.tasks;
-    unawaited(_push(_taskContainers(), rebuild: true));
+    await _push(_taskContainers(), rebuild: true);
   }
 
   void _moveRow(int delta) {
@@ -295,23 +298,49 @@ class HudController {
     if (_busy) return;
     _busy = true;
     try {
-      await Future.wait(<Future<void>>[
+      final preview = _previewContent();
+      final image = preview.image;
+      final hasImage = image != null;
+      if (hasImage != _resultsHasImageLayout) {
+        final page = await _buildResultPage();
+        await _renderHudPage(page, rebuild: true);
+        return;
+      }
+      final updates = <Future<void>>[
         _glasses.updateText(
           containerId: _navId,
           containerName: 'nav',
           content: _navText(),
         ),
         _glasses.updateText(
-          containerId: _previewId,
-          containerName: 'preview',
-          content: _previewText(),
-        ),
-        _glasses.updateText(
           containerId: _counterId,
           containerName: 'counter',
           content: _entryCounterText(),
         ),
-      ]);
+        _glasses.updateText(
+          containerId: _previewId,
+          containerName: 'preview',
+          content: preview.body,
+        ),
+      ];
+      if (hasImage) {
+        updates.add(
+          _glasses.updateText(
+            containerId: _previewHeaderId,
+            containerName: 'previewhdr',
+            content: preview.header,
+          ),
+        );
+      }
+      await Future.wait(updates);
+      if (hasImage && image.url != _resultsPreviewImageUrl) {
+        final loaded = await _loadImageString(
+          image.url,
+          kind: preview.isCompany ? GlassesImageKind.logo : GlassesImageKind.face,
+        );
+        _resultsPreviewImageUrl = image.url;
+        if (loaded != null) await _updatePreviewImage(loaded);
+      }
     } finally {
       _busy = false;
     }
@@ -431,10 +460,10 @@ class HudController {
     );
   }
 
-  void _backToResults() {
+  Future<void> _backToResults() async {
     _resetEntry();
     _screen = HudScreen.results;
-    unawaited(_push(_resultContainers(), rebuild: true));
+    await _pushResultPage(rebuild: true);
   }
 
   void _resetEntry() {
@@ -447,11 +476,20 @@ class HudController {
   Future<_LoadedImage?> _loadEntryImage(HudEntryPage page) async {
     if (page.header == null || page.images.isEmpty) return null;
     final image = page.images.first;
-    final url = image.url.trim();
+    return _loadImageString(
+      image.url,
+      kind: page.isCompany
+          ? GlassesImageKind.logo
+          : GlassesImageKind.face,
+    );
+  }
+
+  Future<_LoadedImage?> _loadImageString(
+    String source, {
+    required GlassesImageKind kind,
+  }) async {
+    final url = source.trim();
     if (url.isEmpty) return null;
-    final kind = page.isCompany
-        ? GlassesImageKind.logo
-        : GlassesImageKind.face;
     final cacheKey = '${kind.name}:$url';
     final cached = _filteredImages[cacheKey];
     if (cached != null) return _LoadedImage(url, cached);
@@ -579,23 +617,44 @@ class HudController {
     required _LoadedImage? image,
     required bool rebuild,
   }) async {
+    final hudPage = _buildEntryPage(page, image: image);
+    await _renderHudPage(hudPage, rebuild: rebuild);
+  }
+
+  Future<void> _renderHudPage(HudPage page, {required bool rebuild}) async {
     final renderer =
         _glasses is HudRenderer ? _glasses as HudRenderer : null;
     if (renderer == null) return;
-    final hudPage = _buildEntryPage(page, image: image);
-    if (hudPage.hasImages && renderer is HudImageRenderer) {
-      final imageRenderer = renderer;
+    if (page.imageContainers.isNotEmpty && renderer is HudImageRenderer) {
       if (rebuild) {
-        await imageRenderer.rebuildImagePage(hudPage);
+        await renderer.rebuildImagePage(page);
       } else {
-        await imageRenderer.createImagePage(hudPage);
+        await renderer.createImagePage(page);
       }
       return;
     }
     if (rebuild) {
-      await renderer.rebuildPage(hudPage.textContainers);
+      await renderer.rebuildPage(page.textContainers);
     } else {
-      await renderer.createPage(hudPage.textContainers);
+      await renderer.createPage(page.textContainers);
+    }
+  }
+
+  Future<void> _updatePreviewImage(_LoadedImage image) async {
+    final renderer = _glasses is HudImageRenderer
+        ? _glasses as HudImageRenderer
+        : null;
+    if (renderer == null) return;
+    try {
+      await renderer.updateImageRawData(
+        HudImageData(
+          containerId: _headshotId,
+          containerName: 'previewimg',
+          base64Data: base64Encode(image.bytes),
+        ),
+      );
+    } catch (_) {
+      // Text remains visible if an image update fails.
     }
   }
 
@@ -625,16 +684,23 @@ class HudController {
     required bool rebuild,
   }) async {
     if (_busy) return;
-    final renderer =
-        _glasses is HudRenderer ? _glasses as HudRenderer : null;
-    if (renderer == null) return;
     _busy = true;
     try {
-      if (rebuild) {
-        await renderer.rebuildPage(containers);
-      } else {
-        await renderer.createPage(containers);
-      }
+      await _renderHudPage(
+        HudPage(textContainers: containers),
+        rebuild: rebuild,
+      );
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _pushResultPage({required bool rebuild}) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final page = await _buildResultPage();
+      await _renderHudPage(page, rebuild: rebuild);
     } finally {
       _busy = false;
     }
@@ -675,17 +741,31 @@ class HudController {
     );
   }
 
-  String _previewText() {
+  HudPreview _previewContent() {
     final row = _row;
     if (row == null) {
-      return 'No entries yet.\n\nAsk Autumn on the phone, then open the HUD.';
+      return const HudPreview(
+        body: 'No entries yet.\n\nAsk Autumn on the phone, then open the HUD.',
+      );
     }
-    return resultsPreview(
+    final preview = buildResultsPreview(
       row,
       _rowIndex,
       _rows.length,
       maxChars: _layout.previewMaxChars,
       titleMaxChars: _previewTitleMaxChars,
+      kind: _outputKind,
+    );
+    if (preview.image == null) return preview;
+    final header = preview.header
+        .split('\n')
+        .map((line) => truncate(line, _previewHeaderMaxChars))
+        .join('\n');
+    return HudPreview(
+      header: header,
+      body: preview.body,
+      image: preview.image,
+      isCompany: preview.isCompany,
     );
   }
 
@@ -699,19 +779,66 @@ class HudController {
         (_layout.navWidth + HudLayoutConfig.gap + padding) -
         HudLayoutConfig.gap -
         padding;
-    final fit = available ~/ 8;
+    return _clampColumns(available ~/ 8);
+  }
+
+  int get _previewHeaderMaxChars {
+    final headerX = _layout.navWidth + HudLayoutConfig.gap + 78;
+    final headerWidth = HudLayout.canvasWidth -
+        HudLayoutConfig.counterWidth -
+        HudLayoutConfig.gap -
+        headerX;
+    return _clampColumns((headerWidth - 12) ~/ 10);
+  }
+
+  int _clampColumns(int fit) {
     if (fit < 8) return 8;
     if (fit > 60) return 60;
     return fit;
   }
 
-  List<HudTextContainer> _resultContainers() => <HudTextContainer>[
-        _navContainer(_navText()),
-        _previewContainer(_previewText()),
-        _counterContainer(_entryCounterText()),
-      ];
+  Future<HudPage> _buildResultPage() async {
+    final preview = _previewContent();
+    final image = preview.image;
+    final nav = _navContainer(_navText(), textColor: 2);
+    final counter = _counterContainer(_entryCounterText());
+    if (image == null) {
+      _resultsHasImageLayout = false;
+      _resultsPreviewImageUrl = null;
+      return HudPage(
+        textContainers: <HudTextContainer>[
+          nav,
+          _previewContainer(preview.body),
+          counter,
+        ],
+      );
+    }
+    final loaded = await _loadImageString(
+      image.url,
+      kind: preview.isCompany ? GlassesImageKind.logo : GlassesImageKind.face,
+    );
+    _resultsHasImageLayout = true;
+    _resultsPreviewImageUrl = image.url;
+    final data = loaded == null
+        ? null
+        : HudImageData(
+            containerId: _headshotId,
+            containerName: 'previewimg',
+            base64Data: base64Encode(loaded.bytes),
+          );
+    return HudPage(
+      textContainers: <HudTextContainer>[
+        nav,
+        _previewHeaderContainer(preview.header),
+        _previewContainer(preview.body, compact: true),
+        counter,
+      ],
+      imageContainers: <HudImageContainer>[_previewImageContainer()],
+      imageData: <HudImageData>[?data],
+    );
+  }
 
-  HudTextContainer _navContainer(String content) {
+  HudTextContainer _navContainer(String content, {int? textColor}) {
     return HudTextContainer(
       id: _navId,
       name: 'nav',
@@ -724,20 +851,50 @@ class HudController {
       borderColor: 8,
       borderRadius: 12,
       padding: 6,
+      textColor: textColor,
     );
   }
 
-  HudTextContainer _previewContainer(String content) {
+  HudTextContainer _previewContainer(String content, {bool compact = false}) {
     return HudTextContainer(
       id: _previewId,
       name: 'preview',
       x: _layout.navWidth + HudLayoutConfig.gap,
-      y: 0,
+      y: compact ? 72 : 0,
       width: _layout.previewWidth,
-      height: HudLayout.canvasHeight,
+      height: compact ? 216 : HudLayout.canvasHeight,
       content: content,
       capture: true,
       padding: 6,
+    );
+  }
+
+  HudTextContainer _previewHeaderContainer(String content) {
+    final headerX = _layout.navWidth + HudLayoutConfig.gap + 78;
+    final width = HudLayout.canvasWidth -
+        HudLayoutConfig.counterWidth -
+        HudLayoutConfig.gap -
+        headerX;
+    return HudTextContainer(
+      id: _previewHeaderId,
+      name: 'previewhdr',
+      x: headerX,
+      y: 0,
+      width: width,
+      height: 68,
+      content: content,
+      padding: 6,
+    );
+  }
+
+  HudImageContainer _previewImageContainer() {
+    return HudImageContainer(
+      id: _headshotId,
+      name: 'previewimg',
+      x: _layout.navWidth + HudLayoutConfig.gap + 6,
+      y: 6,
+      width: profileEntryImageSize,
+      height: profileEntryImageSize,
     );
   }
 }

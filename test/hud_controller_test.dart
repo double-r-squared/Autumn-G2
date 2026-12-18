@@ -409,13 +409,17 @@ void main() {
     await hud.open(rows: rows, kind: 'person');
     expect(glasses.lastPage.first.content, contains('> Claude S...'));
     expect(
-      pageContainer(glasses.lastPage, 'preview').content,
+      pageContainer(glasses.lastPage, 'previewhdr').content,
       contains('Sample headline'),
     );
     expect(
       pageContainer(glasses.lastPage, 'preview').content,
       contains('LOCATION: Cambridge'),
     );
+    final resultsPage = glasses.lastHudPage!;
+    expect(resultsPage.imageContainers, hasLength(1));
+    expect(resultsPage.imageContainers.single.name, 'previewimg');
+    expect(resultsPage.imageData.single.base64Data, base64Encode(<int>[1, 2, 3]));
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -577,6 +581,7 @@ void main() {
     expect(glasses.createCalls, 1);
     expect(glasses.lastPage.first.content, contains('> Task B'));
     expect(glasses.lastPage.first.content, contains('  Task A'));
+    expect(glasses.lastPage.first.textColor, isNull);
     expect(glasses.lastPage.last.content, contains('[2/2] Task B'));
     expect(glasses.lastPage.last.content, contains('1 entry · research'));
 
@@ -591,6 +596,7 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(hud.rows.single.title, 'Modal Labs');
     expect(glasses.lastPage.first.content, contains('> Modal Labs'));
+    expect(glasses.lastPage.first.textColor, 2);
     expect(pageContainer(glasses.lastPage, 'preview').content, startsWith('Modal Labs'));
     expect(pageContainer(glasses.lastPage, 'counter').content, '1/1');
 
@@ -611,6 +617,7 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.tasks);
     expect(glasses.lastPage.first.content, contains('> Task A'));
+    expect(glasses.lastPage.first.textColor, isNull);
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();

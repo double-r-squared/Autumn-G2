@@ -35,6 +35,8 @@ void main() {
     expect(redImage.getPixel(32, 32).r, redImage.getPixel(32, 32).g);
     expect(redImage.getPixel(32, 32).g, redImage.getPixel(32, 32).b);
     expect(redImage.getPixel(32, 32).r % 17, 0);
+    expect(redImage.getPixel(0, 0).r, 0);
+    expect(redImage.getPixel(63, 63).r, 0);
   });
 
   test('face filter dithers gradients across 16 levels', () async {

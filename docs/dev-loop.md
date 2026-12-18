@@ -100,8 +100,11 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    prompt when it equals the title.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
-   `RebuildPageContainer` (nav rows + selected preview + top-right `counter`
-   64×40 showing `1/8`).
+   `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected
+   preview + top-right `counter` 64×40 showing `1/8`). Rows with a
+   headshot/logo use `previewimg` (4) + `previewhdr` (7) + compact `preview`
+   body (2) mirroring the entry layout, with top-level summary details; text
+   rows use full-height `preview` (2).
 3. In results, `down` / `up` updates containers 1, 2, and 6; `click` opens the
    entry view. Company rows with `logo_url` use header `company` (id 5) + logo
    image `logo` (id 4) + compact entry body (id 3) + `counter` (id 6); generic
@@ -111,6 +114,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    header when present; `counter` updates when crossing entries); scrolling
    past the last page flows to the next entry's first page, and up past the
    first page flows to the previous entry's last page (wrapping across entries).
+   Images sent to the glasses are filtered 64×64 monotone PNGs with rounded
+   corners.
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks →
    `ShutDownPageContainer`.

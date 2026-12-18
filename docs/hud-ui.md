@@ -45,7 +45,10 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
 | Tasks & Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
-| Tasks & Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
+| Tasks & text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
+| Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
+| Results with image | `7` / `previewhdr` | `x=210, y=0, 298 × 68` default | none, padding 6 | 0 |
+| Results with image | `2` / `preview` | `x=132, y=72, 444 × 216` default | none, padding 6 | 1 |
 | Results & Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
@@ -57,12 +60,23 @@ does not draw a built-in scrollbar inside the counter. The results preview
 title is truncated to fit left of the counter. Tasks split view keeps
 `[i/total] Task title` in its preview.
 
+Results rows with a headshot or company logo use the same image + header +
+body layout as the expanded entry, just sized inside the preview pane: the
+image sits top-left, the header (name + headline or name + location) aligns
+beside it, and the top-level details continue in the preview body below. The
+preview keeps its top-level summary fields rather than duplicating every entry
+field. Selecting a row updates the header/body via `textContainerUpgrade`; if
+the selected row changes between image/no-image layouts the page rebuilds.
+Brightness polish: the Results nav container is created with `textColor: 2`
+(dimmed) while the preview/entry stays default brightness 4; returning to the
+Tasks screen rebuilds the nav with default brightness 4.
+
 Exactly one container per page captures events. Selection changes on results
 and page/entry changes inside the entry view use `textContainerUpgrade` on the
-stable `nav`, `preview`, `counter`, `profile`, and `entry` containers (no
-rebuild, no flicker). Entering/leaving a screen uses `rebuildPageContainer`
-because the container set or geometry changes; first open uses
-`createStartUpPageContainer`.
+stable `nav`, `preview`, `previewhdr`, `counter`, `profile`, and `entry`
+containers (no rebuild, no flicker). Entering/leaving a screen uses
+`rebuildPageContainer` because the container set or geometry changes; first
+open uses `createStartUpPageContainer`.
 
 ### Profile and company entry layout
 
@@ -89,10 +103,13 @@ changes (image ↔ no image), the controller uses rebuild. Image sends wait
 usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
 
-`textColor` (brightness 0–4) is omitted, so the host uses its default
-brightness 4. SDK `0.0.16` has no container fill/shading field; the palette
-uses borders and layout, and `HudTextContainer` can carry a future shading
-field when the SDK adds one.
+`textColor` (brightness 0–4) is omitted on the active Tasks nav, preview,
+entry, header, and counter containers so the host defaults to brightness 4.
+The Results nav is the one exception: it is dimmed to `textColor: 2` while the
+preview is focused, then rebuilt at brightness 4 when double-clicking back to
+Tasks. SDK `0.0.16` has no container fill/shading field; the palette uses
+borders and layout, and `HudTextContainer` can carry a future shading field
+when the SDK adds one.
 
 ## Glasses image preprocessing
 
@@ -113,6 +130,9 @@ RGB PNG composited on black, quantized to 16 greyscale levels.
   3. Black-level crush: luminance below 20 forced to 0.
   4. Stronger unsharp mask (5-tap Gaussian blur, amount 1.15).
   5. Clean 16-level quantization with no dithering.
+- Both pipelines finish with a **10px rounded-corner mask** baked into the
+  PNG (pixels outside the rounded rect become black/off), so headshots and
+  logos look rounded on the glasses without an SDK image-radius field.
 
 Malformed/unsupported image bytes fall back to the original bytes so the HUD
 never drops an image. The phone continues to display the original images.
@@ -127,7 +147,10 @@ never drops an image. The phone continues to display the original images.
 - Task preview shows `[i/total] Task title`, entry count/kind, and last prompt
   (omitted when identical to the title), truncated to 330 characters.
 - Results preview shows `Title` (truncated to fit left of the top-right
-  counter) plus the first non-title fields, truncated to 330 characters.
+  counter) plus the first non-title fields for text-only rows, truncated to
+  330 characters. Image rows split into a two-line header beside the image
+  (name + headline, or name + location) and a body with the top-level summary
+  fields; both are truncated to the preview budget.
 - Entry pages keep every field (including title/name, description, location,
   stage, hiring signal, website) and its `Source: <url>` line on one flat page
   when they fit. Pages are capped at 10 rendered lines (header + blank + up to
@@ -175,10 +198,12 @@ and the 191-icon Even pixel-art set from even-toolkit in `assets/icons/` (MIT;
 see `assets/icons/LICENSE-even-toolkit.txt`). Inter (bundled with Forui)
 approximates nutshell's FK Grotesk.
 
-- **Header** (compact, `px-3 pt-2 pb-1`): theme toggle on the left cycling
-  Light → Dark → Autumn → System (default Light, sun/moon icon reflecting the
-  effective theme); Settings gear on the right, swapping to a Home icon on
-  Settings to return to tasks/task.
+- **Header** (compact, `px-3 pt-2 pb-1`, **root screen only**): theme toggle
+  on the left cycling Light → Dark → Autumn → System (default Light, sun/moon
+  icon reflecting the effective theme); Settings gear on the right. These
+  icons are hidden on the Task screen and Settings screen to give them more
+  vertical space. The Task header owns back/rename; Settings has its own back
+  header to return to the Tasks root.
 - **Tasks** (top-level): yellow **New task** button at the top, then a simple
   card list of saved tasks (title + `N entries`/kind, chevron). Empty state
   prompts creating a task. Pressing **New task** creates a `task-n (date)`
@@ -190,11 +215,12 @@ approximates nutshell's FK Grotesk.
     expanded, initials fallback), name + location right, and a one-line
     description; people rows show a headshot + name/headline, chevron. Both
     entity types share the same thumbnail/header shape. Tap a row to
-    collapse/expand it; the first entry is expanded by default. Expanded
-    headers add an icon-only glasses button immediately left of the collapse
-    chevron (**Show on glasses**), replacing the old full-width bar button.
-    Expanded company/research rows show every field + `Source:` line and a
-    Sources block. Expanded people rows become the full profile view inline:
+    collapse/expand it; the first entry is expanded by default. There is no
+    per-entry **Show on glasses** button; entry headers show only the
+    collapse/expand chevron and glasses display is controlled from the chat's
+    persistent glasses button. Expanded company/research rows show every field
+    + `Source:` line and a Sources block. Expanded people rows become the full
+    profile view inline:
     64px headshot, name + headline, `LOCATION:` on its own full-width line
     below the headshot row, about prose, Experience / Education / Notes
     bullets, Links, and extras. A single-entry
@@ -213,13 +239,19 @@ approximates nutshell's FK Grotesk.
     draft → `/upload` → `/task` `input_files` in live mode (canned mode rejects
     attachments). The model dropdown lists Ranger/Scout/Magpie with the
     selected tier first highlighted in the accent color and is sized to the
-    largest label with equal horizontal padding. A small icon-only glasses
-    button floats above the composer on the right while the glasses are not
-    connected (hidden once connected) and opens the HUD connection/tasks view.
-    Busy status appears just above the box; errors appear as a card in the
-    body. The task title updates from the first prompt unless renamed. In live
-    mode without a saved API key the composer form is hidden and a notice says
-    to add a key in Settings; dev mode (canned responses) keeps it visible.
+    largest label with equal horizontal padding. A **persistent glasses
+    toggle** floats above the composer on the right: when the HUD is hidden it
+    shows the selected card (first expanded entry, or the first entry) on the
+    glasses/connects if needed; when the HUD is open it appears active in the
+    accent color and tapping hides the HUD page without disconnecting the
+    bridge (quiet mode), then tapping again restores the visible entry. A
+    clear-to-blurred gradient with a soft background scrim sits behind the
+    composer at the bottom of the screen to reduce visual noise from scrolling
+    entries. Busy status appears just above the box; errors appear as a card
+    in the body. The task title updates from the first prompt unless renamed.
+    In live mode without a saved API key the composer form is hidden and a
+    notice says to add a key in Settings; dev mode (canned responses) keeps it
+    visible.
 - **Settings**: Autumn API card, Glasses card, collapsible **Glasses layout**
   card, and tappable **Reload canned response** card.
   - **Autumn API**: when no key is saved, a joined input + **Save** button
