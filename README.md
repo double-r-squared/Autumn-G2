@@ -22,10 +22,6 @@ app runs inside the Even Realities app (Consumer Even Hub WebView), drives the
 AI API — or to local canned fixtures for token-free development. The
 Enterprise mobile SDK path is intentionally stubbed for later.
 
-<p align="center">
-  <img src="assets/demo.gif" width="195" alt="Autumn-G2 phone demo">
-</p>
-
 ## What it does
 
 - **Phone:** a task list and nested task view — fixed-height **Results** stub,
@@ -46,8 +42,8 @@ Enterprise mobile SDK path is intentionally stubbed for later.
 - **Theming:** Light, Dark (default), Autumn (autumn.ai palette), and System;
   persisted HUD layout sliders for menu width and preview characters.
 
-All screenshots and GIFs below are captured in canned mode from the local
-fixtures in `web/dev/` — no live account data.
+All screenshots below are captured in canned mode from the local fixtures in
+`web/dev/` — no live account data.
 
 ## Screenshots
 
@@ -65,13 +61,7 @@ fixtures in `web/dev/` — no live account data.
 
 ## On the glasses
 
-Canned Maryland graph-theory and people profile flows:
-
-| Tasks → results → entry | People profile flow |
-| --- | --- |
-| ![Glasses HUD navigating tasks, results, and entry](assets/glasses-demo.gif) | ![Glasses HUD browsing people profiles with headshots](assets/glasses-profile.gif) |
-
-Still frames:
+Canned Maryland graph-theory and people profile views:
 
 | Tasks | Results | Entry | Profile |
 | --- | --- | --- | --- |
