@@ -212,9 +212,8 @@ String taskPreview(
   int maxChars = HudLayoutConfig.defaultPreviewChars,
 }) {
   final count = item.rows.length;
-  final suffix = ' ($count ${count == 1 ? 'result' : 'results'})';
-  final maxNameChars = (84 - suffix.length).clamp(12, 80).toInt();
-  final header = '${truncate(oneLine(item.title), maxNameChars)}$suffix';
+  final title = truncate(oneLine(item.title), 44);
+  final countLine = '$count ${count == 1 ? 'result' : 'results'}';
   final names = item.rows
       .map((row) => truncate(oneLine(row.title), 38))
       .where((name) => name.isNotEmpty)
@@ -222,7 +221,7 @@ String taskPreview(
   final shown = names.take(4).map((name) => '· $name').toList();
   if (names.length > 4) shown.add('...');
   final nameList = shown.isEmpty ? '' : '\n\n${shown.join('\n')}';
-  return truncate('$header$nameList', maxChars);
+  return truncate('$title\n$countLine$nameList', maxChars);
 }
 
 String rowSubtitle(AutumnRow row) {

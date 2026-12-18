@@ -76,11 +76,12 @@ The HUD has three levels: the **tasks** list (nav + task preview), a task's
 go back one level; double-tap on the tasks screen closes the HUD. Opening the
 HUD normally lands on the task list; **Show on glasses** from a result opens
 that task's results at the chosen row. The root tasks view puts an all-caps
-**TASKS** label above the menu box and `i/total` in a separate top-right
-counter container; the right preview appends `(N results)` to the task name
-and lists just a few result names so it never overflows or shows a scrollbar.
-Long task/result lists window with centered **↑** / **↓** arrows showing more
-entries above or below (matching nutshell-G2).
+**TASKS** label above the menu box (no task-level `i/total` counter). The right
+preview keeps the task name to one line (cut with `...` if needed), puts the
+result count on the second line underneath, and lists just a few result names
+so it never overflows or shows a scrollbar. Long task/result lists window with
+centered **↑** / **↓** arrows showing more entries above or below (matching
+nutshell-G2).
 
 ![Glasses tasks list](assets/glasses-cases.png)
 
@@ -170,9 +171,9 @@ and shows both photo and fallback representations.
   on screen changes; profile/company images stay pinned and results previews
   use the same image + header + body layout with top-level summary details.
   The Results nav dims (`textColor: 2`) while preview is focused and brightens
-  again on Tasks; a top-right `counter` container shows the stable `i/total`
-  entry anchor. Entry lines use the full canvas width; entry headers carry no
-  redundant page count.
+  again on Tasks; Results and Entry show a stable `i/total` anchor in the
+  top-right `counter` container (Tasks has no counter). Entry lines use the
+  full canvas width; entry headers carry no redundant page count.
 - Phone UI: Forui-based nutshell styling, compact header theme toggle, tasks
   list, task view with collapsible entries and growing chat composer
   (attachments + model picker), Settings, headless hooks.

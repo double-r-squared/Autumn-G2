@@ -30,7 +30,7 @@ void main() {
     expect(truncate('a very long label', 10), 'a very ...');
   });
 
-  test('task preview appends result count and lists a few names', () {
+  test('task preview puts count on its own line and lists a few names', () {
     AutumnRow row(String name) =>
         AutumnRow.fromJson(<String, dynamic>{
           'name': <String, dynamic>{'value': name},
@@ -50,12 +50,10 @@ void main() {
     );
 
     final preview = taskPreview(task, 0, 2);
-    expect(
-      preview,
-      startsWith('Find AI infrastructure startups (5 results)'),
-    );
+    final lines = preview.split('\n');
+    expect(lines[0], 'Find AI infrastructure startups');
+    expect(lines[1], '5 results');
     expect(preview, isNot(contains('[1/2]')));
-    expect(preview.split('\n'), isNot(contains('5 results')));
     expect(preview, contains('· Modal Labs'));
     expect(preview, contains('· Together AI'));
     expect(preview, contains('· Groq'));
@@ -65,7 +63,7 @@ void main() {
     expect(preview, isNot(contains('Last prompt')));
   });
 
-  test('task preview cuts long names to keep count within two lines', () {
+  test('task preview keeps the title on one line and count underneath', () {
     final task = SavedTask(
       id: 't1',
       title: 'A very long task name ' * 5,
@@ -73,10 +71,10 @@ void main() {
       createdAt: DateTime(2026, 12, 17),
     );
     final preview = taskPreview(task, 0, 1);
-    final header = preview.split('\n').first;
-    expect(header, endsWith(' (0 results)'));
-    expect(header.length, lessThanOrEqualTo(84));
-    expect(header, contains('...'));
+    final lines = preview.split('\n');
+    expect(lines[0].length, lessThanOrEqualTo(44));
+    expect(lines[0], endsWith('...'));
+    expect(lines[1], '0 results');
   });
 
   test('results preview includes title without the entry counter', () {

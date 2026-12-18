@@ -133,10 +133,10 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
     12 rows each) on bridge connect and opens the HUD tasks list; `?profile=1`
     selects the profile sample initially; `?demo=1` opens the selected fixture
     in a task view in a plain browser tab; `?reset=1` clears saved tasks before
-    hooks. The HUD Tasks root labels the menu box with `TASKS`, shows `i/total`
-    in the top-right counter, previews a few result names with `(N results)` on
-    the task name, and both 12-row canned result lists show centered `↑` / `↓`
-    overflow arrows while scrolling.
+    hooks. The HUD Tasks root labels the menu box with `TASKS` (no task-level
+    counter), keeps the preview task name to one cut line with `N results`
+    underneath and a few result names below, and both 12-row canned result
+    lists show centered `↑` / `↓` overflow arrows while scrolling.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.

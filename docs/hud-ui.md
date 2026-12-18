@@ -19,7 +19,7 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Tasks | Task titles, windowed | Selected task summary (count/kind + list of entry names) | Scroll: change task (wraps); click: open task results; double-click: close HUD |
+| Tasks | Task titles, windowed | Selected task name (one cut line), count underneath, then a few entry names | Scroll: change task (wraps); click: open task results; double-click: close HUD |
 | Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: back to tasks |
 | Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same paging/cross-entry controls as Entry; headshot stays pinned |
@@ -46,8 +46,7 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 | --- | --- | --- | --- | --- |
 | Tasks root | `8` / `tasks-title` | `x=0, y=0, 128 × 40` default (menu width) | none, padding 6 | 0 |
 | Tasks root | `1` / `nav` | `x=0, y=40, 128 × 248` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
-| Tasks root | `2` / `preview` | `x=132, y=40, 444 × 248` default | none, padding 6 | 1 |
-| Tasks root | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
+| Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
 | Text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
@@ -57,18 +56,16 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
 The Tasks root puts the static all-caps `TASKS` label container (`8` /
-`tasks-title`) above the bordered menu box so the root level is explicit, with
-the `preview` aligned below it (`y=40, height=248`) and the top-right `counter`
-container showing the task position (`1/2`). The Results screen removes the
-label and returns `nav`/text-only `preview` to full 288px height. Results nav
-lists window to 8 rows and add centered `↑` / `↓` glyph rows when entries exist
-above or below the window (matching nutshell-G2), up to 10 lines; the shorter
-248px Tasks nav box windows to 6 rows so its arrow rows fit comfortably. The
-`counter` container is a stable top-right anchor showing `i/total` on Tasks,
-Results, and Entry (entry headers no longer carry page counts); its height is
-40px so the host does not draw a built-in scrollbar inside it. Results preview
-titles are truncated to fit left of the counter; the Tasks preview sits below
-the header row and has no `[i/total]` prefix.
+`tasks-title`) above the bordered menu box so the root level is explicit. The
+`preview` fills the full canvas height beside the split (`y=0, height=288`) and
+there is no `counter` container on the Tasks screen—tasks are coarse enough
+that only Results and Entry show `i/total` in the top-right `counter`. Results
+nav lists window to 8 rows and add centered `↑` / `↓` glyph rows when entries
+exist above or below the window (matching nutshell-G2), up to 10 lines; the
+shorter 248px Tasks nav box windows to 6 rows so its arrow rows fit comfortably.
+The `counter` height is 40px so the host does not draw a built-in scrollbar
+inside it. Results preview titles are truncated to fit left of the counter; the
+Tasks preview has no `[i/total]` prefix.
 
 Results rows with a headshot or company logo use the same image + header +
 body layout as the expanded entry, just sized inside the preview pane: the
@@ -160,11 +157,11 @@ never drops an image. The phone continues to display the original images.
   prefixed with `> ` when active, truncated dynamically from menu width (max
   24 characters per label), and use centered `↑` / `↓` overflow markers (at
   most 10 lines on Results, 8 on Tasks).
-- Task preview appends `(N results)` to the task name (long names are cut so
-  name + count stay within two lines at 444px) and shows just the first four
-  result names (`· Modal Labs`, ...) plus `...` when more exist, so it previews
-  a few bits without overflowing or triggering the host's scrollbar. Task
-  position lives in the top-right `counter` (`1/2`), not the preview.
+- Task preview keeps the task name to one line at 444px (cut with `...` if
+  needed), puts the result count (`12 results`) on a second line underneath,
+  then shows just the first four result names (`· Modal Labs`, ...) plus `...`
+  when more exist, so it previews a few bits without overflowing or triggering
+  the host's scrollbar. The Tasks screen has no task-position counter.
 - Results preview shows `Title` (truncated to fit left of the top-right
   counter) plus the first non-title fields for text-only rows, truncated to
   330 characters. Image rows split into a two-line header beside the image

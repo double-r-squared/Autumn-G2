@@ -581,7 +581,7 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     expect(hud.taskIndex, 1);
     expect(glasses.createCalls, 1);
-    expect(glasses.lastPage, hasLength(4));
+    expect(glasses.lastPage, hasLength(3));
     final title = pageContainer(glasses.lastPage, 'tasks-title');
     expect(title.id, 8);
     expect(title.content, 'TASKS');
@@ -595,21 +595,21 @@ void main() {
     expect(taskNav.content, contains('  Task A'));
     expect(taskNav.textColor, isNull);
     final taskPreviewContainer = pageContainer(glasses.lastPage, 'preview');
-    expect(taskPreviewContainer.y, 40);
-    expect(taskPreviewContainer.height, 248);
+    expect(taskPreviewContainer.y, 0);
+    expect(taskPreviewContainer.height, 288);
     expect(taskPreviewContainer.capture, isTrue);
-    expect(taskPreviewContainer.content, contains('Task B (1 result)'));
+    expect(taskPreviewContainer.content, startsWith('Task B\n1 result'));
     expect(taskPreviewContainer.content, contains('· Together AI'));
-    final taskCounter = pageContainer(glasses.lastPage, 'counter');
-    expect(taskCounter.content, '2/2');
-    expect(taskCounter.capture, isFalse);
+    expect(
+      glasses.lastPage.any((container) => container.name == 'counter'),
+      isFalse,
+    );
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
     expect(hud.taskIndex, 0);
     expect(glasses.updates[1], contains('> Task A'));
-    expect(glasses.updates[2], contains('Task A (1 result)'));
-    expect(glasses.updates[6], '1/2');
+    expect(glasses.updates[2], startsWith('Task A\n1 result'));
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -640,7 +640,10 @@ void main() {
     expect(taskNavAgain.content, contains('> Task A'));
     expect(taskNavAgain.textColor, isNull);
     expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
-    expect(pageContainer(glasses.lastPage, 'counter').content, '1/2');
+    expect(
+      glasses.lastPage.any((container) => container.name == 'counter'),
+      isFalse,
+    );
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
@@ -662,7 +665,10 @@ void main() {
       pageContainer(glasses.lastPage, 'preview').content,
       contains('No tasks yet'),
     );
-    expect(pageContainer(glasses.lastPage, 'counter').content, '');
+    expect(
+      glasses.lastPage.any((container) => container.name == 'counter'),
+      isFalse,
+    );
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -714,9 +720,12 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     expect(pageContainer(glasses.lastPage, 'nav').content, contains('> Task B'));
     expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
-    expect(pageContainer(glasses.lastPage, 'counter').content, '2/2');
-    expect(pageContainer(glasses.lastPage, 'preview').y, 40);
-    expect(pageContainer(glasses.lastPage, 'preview').height, 248);
+    expect(
+      glasses.lastPage.any((container) => container.name == 'counter'),
+      isFalse,
+    );
+    expect(pageContainer(glasses.lastPage, 'preview').y, 0);
+    expect(pageContainer(glasses.lastPage, 'preview').height, 288);
 
     await hud.dispose();
     await glasses.dispose();
