@@ -98,11 +98,13 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    `..` `...` dots (nutshell-G2 style), progress rows/target, optional
    tool-call count and credits, and latest message. When idle, assistant
    response bubbles (message events in the last 100 events + latest
-   `message`/`answer`) render left-aligned with tool/credit/elapsed meta, and a
-   **Tool calls** card groups tool events by `code_event_id`/`run_id`; tapping
-   a group expands each tool call's summary and raw args/result JSON. The
-   public API exposes only the last 100 events and latest status message, so
-   turns outside that window cannot be reconstructed. `HttpAutumnApi.wait`
+   `message`/`answer`) render left-aligned with tool/credit/elapsed meta.
+   Autumn-style **activity groups** appear directly in the chat (plain
+   collapsible summary rows like `Thought, ran commands, used tools, updated
+   files`); expanding shows indented thought/command/file/plan/tool rows with
+   icons, and tapping an entry reveals raw args/result detail. The public API
+   exposes only the last 100 events and latest status message, so turns
+   outside that window cannot be reconstructed. `HttpAutumnApi.wait`
    reports status updates through an `onUpdate` callback; `getTask` fetches the
    status/events/prompts for live tasks.
 4. **Composer model picker + attachments** — Ranger/Scout/Magpie with the

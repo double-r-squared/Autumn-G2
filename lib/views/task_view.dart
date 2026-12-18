@@ -421,9 +421,9 @@ class _TaskViewState extends State<TaskView> {
     }
     if (hasPrompt) children.add(const SizedBox(height: 4));
 
-    if (item.toolGroups.isNotEmpty) {
-      children.add(_ToolCallsSection(groups: item.toolGroups));
-      children.add(const SizedBox(height: 12));
+    if (item.activityGroups.isNotEmpty) {
+      children.add(_ActivityGroupList(groups: item.activityGroups));
+      children.add(const SizedBox(height: 8));
     }
 
     final busy = state.busy;
@@ -473,7 +473,6 @@ class _TaskViewState extends State<TaskView> {
           _AssistantMessageBubble(
             text: responses[i],
             meta: last ? _taskMetaLine(item) : null,
-            tools: last ? _taskToolsLine(item) : null,
           ),
         );
         children.add(const SizedBox(height: 12));
@@ -1284,15 +1283,13 @@ class _UserMessageBubble extends StatelessWidget {
 class _AssistantMessageBubble extends StatelessWidget {
   final String text;
   final String? meta;
-  final String? tools;
 
-  const _AssistantMessageBubble({required this.text, this.meta, this.tools});
+  const _AssistantMessageBubble({required this.text, this.meta});
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final metaText = meta;
-    final toolsText = tools;
     return Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
@@ -1336,18 +1333,6 @@ class _AssistantMessageBubble extends StatelessWidget {
                   ),
                 ),
               ],
-              if (toolsText != null && toolsText.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  toolsText,
-                  style: autumnText(
-                    p,
-                    size: 11,
-                    letterSpacing: -0.11,
-                    color: p.textDim,
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -1371,13 +1356,6 @@ String _taskMetaLine(SavedTask item) {
   return parts.join(' · ');
 }
 
-String? _taskToolsLine(SavedTask item) {
-  if (item.toolNames.isEmpty) return null;
-  final shown = item.toolNames.take(5).join(', ');
-  final rest = item.toolNames.length - 5;
-  return rest > 0 ? 'Tools: $shown +$rest' : 'Tools: $shown';
-}
-
 String _formatElapsed(int seconds) {
   if (seconds < 60) return '${seconds}s';
   final minutes = seconds ~/ 60;
@@ -1385,73 +1363,39 @@ String _formatElapsed(int seconds) {
   return remaining == 0 ? '${minutes}m' : '${minutes}m ${remaining}s';
 }
 
-class _ToolCallsSection extends StatelessWidget {
-  final List<AutumnToolCallGroup> groups;
+class _ActivityGroupList extends StatelessWidget {
+  final List<AutumnActivityGroup> groups;
 
-  const _ToolCallsSection({required this.groups});
+  const _ActivityGroupList({required this.groups});
 
   @override
   Widget build(BuildContext context) {
-    final p = AutumnPalette.of(context);
-    final total = groups.fold<int>(0, (sum, group) => sum + group.calls.length);
-    return AutumnCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: Row(
-              children: [
-                Text(
-                  'Tool calls',
-                  style: autumnText(p, size: 15, letterSpacing: -0.15),
-                ),
-                const Spacer(),
-                Text(
-                  '$total ${total == 1 ? 'event' : 'events'}',
-                  style: autumnText(
-                    p,
-                    size: 12,
-                    letterSpacing: -0.12,
-                    color: p.textDim,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const AutumnDivider(),
-          for (var i = 0; i < groups.length; i++) ...[
-            _ToolCallGroupTile(group: groups[i]),
-            if (i < groups.length - 1) const AutumnDivider(),
-          ],
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final group in groups) _ActivityGroupTile(group: group),
+      ],
     );
   }
 }
 
-class _ToolCallGroupTile extends StatefulWidget {
-  final AutumnToolCallGroup group;
+class _ActivityGroupTile extends StatefulWidget {
+  final AutumnActivityGroup group;
 
-  const _ToolCallGroupTile({required this.group});
+  const _ActivityGroupTile({required this.group});
 
   @override
-  State<_ToolCallGroupTile> createState() => _ToolCallGroupTileState();
+  State<_ActivityGroupTile> createState() => _ActivityGroupTileState();
 }
 
-class _ToolCallGroupTileState extends State<_ToolCallGroupTile> {
+class _ActivityGroupTileState extends State<_ActivityGroupTile> {
   bool _expanded = false;
+  final Set<int> _expandedEntries = <int>{};
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
     final group = widget.group;
-    final names = group.toolNames;
-    final label = names.isEmpty
-        ? 'Tool events'
-        : names.take(3).join(', ') +
-            (names.length > 3 ? ' +${names.length - 3}' : '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1461,37 +1405,33 @@ class _ToolCallGroupTileState extends State<_ToolCallGroupTile> {
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: autumnText(p, size: 14, letterSpacing: -0.14),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        '${group.calls.length} ${group.calls.length == 1 ? 'event' : 'events'}',
-                        style: autumnText(
-                          p,
-                          size: 12,
-                          letterSpacing: -0.12,
-                          color: p.textDim,
-                        ),
-                      ),
-                    ],
-                  ),
+                AutumnIcon(
+                  AutumnIcons.newNote,
+                  size: 16,
+                  color: p.textDim,
                 ),
                 const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    group.summary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: autumnText(
+                      p,
+                      size: 14,
+                      letterSpacing: -0.14,
+                      color: p.textDim,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 AutumnIcon(
                   _expanded
-                      ? AutumnIcons.chevronUp
-                      : AutumnIcons.chevronDown,
+                      ? AutumnIcons.chevronDown
+                      : AutumnIcons.chevronRight,
                   size: 14,
                   color: p.textDim,
                 ),
@@ -1501,12 +1441,18 @@ class _ToolCallGroupTileState extends State<_ToolCallGroupTile> {
         ),
         if (_expanded)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.only(bottom: 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
               children: [
-                for (final call in group.calls) _ToolCallDetail(call: call),
+                for (var i = 0; i < group.entries.length; i++)
+                  _ActivityEntryRow(
+                    entry: group.entries[i],
+                    expanded: _expandedEntries.contains(i),
+                    onTap: () => setState(() {
+                      if (!_expandedEntries.remove(i)) _expandedEntries.add(i);
+                    }),
+                  ),
               ],
             ),
           ),
@@ -1515,74 +1461,95 @@ class _ToolCallGroupTileState extends State<_ToolCallGroupTile> {
   }
 }
 
-class _ToolCallDetail extends StatelessWidget {
-  final AutumnToolCall call;
+class _ActivityEntryRow extends StatelessWidget {
+  final AutumnActivityEntry entry;
+  final bool expanded;
+  final VoidCallback onTap;
 
-  const _ToolCallDetail({required this.call});
+  const _ActivityEntryRow({
+    required this.entry,
+    required this.expanded,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
-    final detail = call.details.trim();
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: p.surfaceLight,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  call.tool,
-                  style: autumnText(p, size: 13, letterSpacing: -0.13),
+    final details = entry.details.trim();
+    return InkWell(
+      onTap: details.isEmpty ? null : onTap,
+      hoverColor: p.surfaceLight,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 18,
+                  child: Center(child: _activityIcon(context, entry.kind)),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                call.type,
-                style: autumnText(
-                  p,
-                  size: 10,
-                  letterSpacing: -0.1,
-                  color: p.textDim,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    entry.text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: autumnText(
+                      p,
+                      size: 13,
+                      letterSpacing: -0.13,
+                      color: p.textDim,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          if (call.summary.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                call.summary,
-                style: autumnText(
-                  p,
-                  size: 12,
-                  letterSpacing: -0.12,
-                  color: p.textDim,
-                ),
-              ),
+              ],
             ),
-          if (detail.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: SelectableText(
-                detail,
-                style: autumnText(
-                  p,
-                  size: 10,
-                  letterSpacing: -0.1,
-                  color: p.textDim,
-                  height: 1.25,
+            if (expanded && details.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 6, 0, 4),
+                child: SelectableText(
+                  details,
+                  style: autumnText(
+                    p,
+                    size: 11,
+                    letterSpacing: -0.11,
+                    color: p.textDim,
+                    height: 1.3,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _activityIcon(BuildContext context, String kind) {
+    final p = AutumnPalette.of(context);
+    if (kind == 'command') {
+      return Text(
+        '>_',
+        style: TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: p.textDim,
+        ),
+      );
+    }
+    if (kind == 'thought') {
+      return AutumnIcon(AutumnIcons.edit, size: 15, color: p.textDim);
+    }
+    if (kind == 'tool') {
+      return AutumnIcon(AutumnIcons.search, size: 15, color: p.textDim);
+    }
+    return AutumnIcon(AutumnIcons.newNote, size: 15, color: p.textDim);
   }
 }
 

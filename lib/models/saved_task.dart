@@ -15,7 +15,7 @@ class SavedTask {
   int? toolCalls;
   List<String> toolNames;
   List<String> responses;
-  List<AutumnToolCallGroup> toolGroups;
+  List<AutumnActivityGroup> activityGroups;
   int? creditsUsed;
   int? elapsedSeconds;
   int? remoteRowCount;
@@ -37,7 +37,7 @@ class SavedTask {
     this.toolCalls,
     List<String>? toolNames,
     List<String>? responses,
-    List<AutumnToolCallGroup>? toolGroups,
+    List<AutumnActivityGroup>? activityGroups,
     this.creditsUsed,
     this.elapsedSeconds,
     this.remoteRowCount,
@@ -48,7 +48,7 @@ class SavedTask {
         rows = rows ?? <AutumnRow>[],
         toolNames = toolNames ?? <String>[],
         responses = responses ?? <String>[],
-        toolGroups = toolGroups ?? <AutumnToolCallGroup>[],
+        activityGroups = activityGroups ?? <AutumnActivityGroup>[],
         updatedAt = updatedAt ?? createdAt;
 
   int get resultCount => rows.isNotEmpty ? rows.length : (remoteRowCount ?? 0);
@@ -73,17 +73,17 @@ class SavedTask {
     final responses = rawResponses is List
         ? rawResponses.map((value) => value.toString()).toList()
         : <String>[];
-    final rawToolGroups = json['tool_groups'];
-    final toolGroups = rawToolGroups is List
-        ? rawToolGroups
+    final rawActivityGroups = json['activity_groups'];
+    final activityGroups = rawActivityGroups is List
+        ? rawActivityGroups
             .whereType<Map>()
             .map(
-              (group) => AutumnToolCallGroup.fromJson(
+              (group) => AutumnActivityGroup.fromJson(
                 group.cast<String, dynamic>(),
               ),
             )
             .toList()
-        : <AutumnToolCallGroup>[];
+        : <AutumnActivityGroup>[];
     final storedSchema = AutumnSchema.fromStored(json['output_schema']);
     final created = DateTime.tryParse(json['created_at']?.toString() ?? '') ??
         DateTime.now();
@@ -103,7 +103,7 @@ class SavedTask {
       toolCalls: (json['tool_calls'] as num?)?.toInt(),
       toolNames: toolNames,
       responses: responses,
-      toolGroups: toolGroups,
+      activityGroups: activityGroups,
       creditsUsed: (json['credits_used'] as num?)?.toInt(),
       elapsedSeconds: (json['elapsed_seconds'] as num?)?.toInt(),
       remoteRowCount: (json['remote_row_count'] as num?)?.toInt(),
@@ -128,7 +128,7 @@ class SavedTask {
       'tool_calls': toolCalls,
       'tool_names': toolNames,
       'responses': responses,
-      'tool_groups': toolGroups.map((group) => group.toJson()).toList(),
+      'activity_groups': activityGroups.map((group) => group.toJson()).toList(),
       'credits_used': creditsUsed,
       'elapsed_seconds': elapsedSeconds,
       'remote_row_count': remoteRowCount,

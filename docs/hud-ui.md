@@ -265,11 +265,15 @@ approximates nutshell's FK Grotesk.
     credits / elapsed time and tool names. Live tasks populate these from
     `GET /task/{id}`; `message` events present in the last 100 events plus the
     latest `message`/`answer` are shown (older turns outside that window are
-    not exposed by the public API). An expandable **Tool calls** card groups
-    tool events by `code_event_id`/`run_id`; tapping a batch reveals each
-    tool event's name/type, summary (results/duration/count), and raw args or
-    result JSON. This mirrors nutshell-G2's busy-dot signifier; the HUD stays
-    focused on entries/results.
+    not exposed by the public API). Autumn-style **activity groups** sit
+    directly in the chat without card chrome: each turn is a collapsible row
+    with a note icon, summary phrase (`Thought, ran commands, used tools,
+    updated files`), and chevron. Expanding reveals indented icon rows for
+    thoughts (pencil), `Ran …` commands (`>_`), saved/updated table rows,
+    plan updates, and used-tool summaries; tapping an entry expands raw
+    args/result detail. This mirrors nutshell-G2's busy-dot signifier and
+    Autumn's native chat tool-use presentation; the HUD stays focused on
+    entries/results.
   - **Chat composer** floats over the scrolling chat content (Stack overlay)
     with no opaque footer bar or top border; chat messages remain visible
     behind the transparent surround and can scroll underneath. In standby it is one

@@ -143,11 +143,11 @@ void main() {
     expect(detailed.responses, <String>['Earlier reply', 'Later final reply']);
     expect(detailed.toolCalls, 2);
     expect(detailed.toolNames, <String>['search', 'enrich']);
-    expect(detailed.toolGroups, hasLength(1));
-    expect(detailed.toolGroups.single.id, 'evt-1');
-    expect(detailed.toolGroups.single.calls, hasLength(2));
-    expect(detailed.toolGroups.single.calls.first.summary, contains('2 results'));
-    expect(detailed.toolGroups.single.calls.first.summary, contains('5.9s'));
+    expect(detailed.activityGroups, hasLength(1));
+    expect(detailed.activityGroups.single.summary, 'Ran commands, used tools');
+    expect(detailed.activityGroups.single.entries, hasLength(1));
+    expect(detailed.activityGroups.single.entries.single.kind, 'command');
+    expect(detailed.activityGroups.single.entries.single.text, 'Ran enrich');
     expect(detailed.creditsUsed, 303);
     expect(detailed.elapsedSeconds, 488);
   });

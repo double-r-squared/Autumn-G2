@@ -285,10 +285,7 @@ class AppState extends ChangeNotifier {
     _activeTaskId = id;
     tab = AppTab.assistant;
     notifyListeners();
-    if (!useFixture &&
-        !_remoteRowsLoaded.contains(id) &&
-        item.rows.isEmpty &&
-        hasSavedApiKey) {
+    if (!useFixture && !_remoteRowsLoaded.contains(id) && hasSavedApiKey) {
       unawaited(_loadRemoteRows(item));
     }
   }
@@ -534,7 +531,7 @@ class AppState extends ChangeNotifier {
       item.toolCalls = info.toolCalls;
       item.toolNames = List<String>.from(info.toolNames);
       item.responses = List<String>.from(info.responses);
-      item.toolGroups = List<AutumnToolCallGroup>.from(info.toolGroups);
+      item.activityGroups = List<AutumnActivityGroup>.from(info.activityGroups);
       item.creditsUsed = info.creditsUsed;
       item.elapsedSeconds = info.elapsedSeconds;
       item.rows = output.rows;
@@ -606,7 +603,7 @@ class AppState extends ChangeNotifier {
         toolCalls: info.toolCalls,
         toolNames: info.toolNames,
         responses: info.responses,
-        toolGroups: info.toolGroups,
+        activityGroups: info.activityGroups,
         creditsUsed: info.creditsUsed,
         elapsedSeconds: info.elapsedSeconds,
         schema: output.schema,
@@ -650,7 +647,7 @@ class AppState extends ChangeNotifier {
     target.lastMessage = null;
     target.answer = null;
     target.responses = <String>[];
-    target.toolGroups = <AutumnToolCallGroup>[];
+    target.activityGroups = <AutumnActivityGroup>[];
     target.toolCalls = null;
     target.toolNames = <String>[];
     target.creditsUsed = null;
@@ -733,8 +730,9 @@ class AppState extends ChangeNotifier {
         if (update.responses.isNotEmpty) {
           target.responses = List<String>.from(update.responses);
         }
-        if (update.toolGroups.isNotEmpty) {
-          target.toolGroups = List<AutumnToolCallGroup>.from(update.toolGroups);
+        if (update.activityGroups.isNotEmpty) {
+          target.activityGroups =
+              List<AutumnActivityGroup>.from(update.activityGroups);
         }
         if (update.creditsUsed != null) target.creditsUsed = update.creditsUsed;
         if (update.elapsedSeconds != null) {

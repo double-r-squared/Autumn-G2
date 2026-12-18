@@ -124,11 +124,15 @@ and shows both photo and fallback representations.
   fetches `GET /task/{id}` + `GET /task/{id}/output` when a task is opened.
   Opening a live task populates the chat with the ask(s) from `spec.brief` +
   `queued_messages`, assistant responses (any `message` events present plus
-  the latest `message`/`answer`), an expandable **Tool calls** card grouping
-  event batches by `code_event_id`/`run_id` (tool names, event count, summary,
-  and expandable raw args/results JSON), plus saved tool-call/credit/elapsed
-  meta. The public task API exposes only the latest status message and the
-  last 100 events; older assistant turns are not returned by the API.
+  the latest `message`/`answer`), and **activity groups** modeled on Autumn's
+  native chat UI: plain collapsible rows summarized as `Thought, ran commands,
+  used tools, updated files` (grouped per turn from the event feed).
+  Expanding shows indented rows with icons for thoughts, `Ran …` commands,
+  saved/updated table rows, plan updates, and used-tool summaries; tapping a
+  row reveals raw args/result details. A compact tool-call/credit/elapsed meta
+  line sits in the assistant bubble. The public task API exposes only the
+  latest status message and the last 100 events; older assistant turns are not
+  returned by the API.
   Live runs adopt the server task ID and follow-up prompts pass `task_id`; the
   canned/live choice persists under `autumn:use-fixture`. In live mode, server
   tasks are the canonical list (with an unsynced active New task preserved

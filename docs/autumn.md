@@ -49,10 +49,15 @@ Headers: `X-API-Key: <key>`, `Content-Type: application/json`.
    `GET /task/{task_id}/output` (rows, `output.kind`, and optional
    `output.schema`/`schema_order`). The chat then shows each ask bubble,
    assistant responses (unique `message` events present in the returned
-   events plus the latest `message`/`answer`), an expandable **Tool calls**
-   section grouping tool-ish events by `code_event_id`/`run_id`, and a compact
-   tool/credit/duration meta line. Note: the public API returns only the last
-   100 events and latest `message`; earlier assistant turns that have fallen
+   events plus the latest `message`/`answer`), Autumn-style **activity
+   groups** per turn, and a compact tool/credit/duration meta line. Activity
+   groups summarize the turn as `Thought, ran commands, used tools, updated
+   files` (or the applicable subset) as plain collapsible header rows matching
+   Autumn's native chat UI; expanding reveals indented icon rows for thoughts,
+   `Ran …` commands/code, saved/updated table rows (`Saved 1 row · 16 rows, 11
+   columns`), plan updates, and used-tool summaries. Tapping a row expands its
+   raw args/result detail. Note: the public API returns only the last 100
+   events and latest `message`; earlier assistant turns that have fallen
    outside that event window are not available through the public endpoints
    (the dashboard's internal chat history would need a dedicated history
    route).
@@ -165,8 +170,9 @@ elsewhere):
   user `prompts`, `rows` (serialized via `AutumnRow.toJson`, preserving raw
   list values), `outputKind`, `schema` (optional parsed `AutumnSchema`),
   `error`, `lastMessage`, `answer`, `responses` (assistant bubbles),
-  `toolCalls`, `toolNames`, `toolGroups` (expandable batches of
-  `AutumnToolCall` events), `creditsUsed`, `elapsedSeconds`,
+  `toolCalls`, `toolNames`, `activityGroups` (Autumn-style expandable
+  `AutumnActivityGroup`/`AutumnActivityEntry` turns), `creditsUsed`,
+  `elapsedSeconds`,
   `remoteRowCount` (server row-count hint for unopened live tasks), and
   timestamps. `resultCount` prefers loaded `rows.length` and falls
   back to `remoteRowCount`. The chat renders every saved prompt bubble, the

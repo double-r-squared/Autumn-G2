@@ -344,11 +344,12 @@ void main() {
       toolCalls: 14,
       toolNames: const <String>['search', 'enrich'],
       responses: const <String>['8 of 50 rows are fully supported.'],
-      toolGroups: const <AutumnToolCallGroup>[
-        AutumnToolCallGroup(
-          id: 'evt-1',
-          calls: <AutumnToolCall>[
-            AutumnToolCall(type: 'tool_result', tool: 'search'),
+      activityGroups: const <AutumnActivityGroup>[
+        AutumnActivityGroup(
+          id: 'turn-19',
+          summary: 'Thought, ran commands',
+          entries: <AutumnActivityEntry>[
+            AutumnActivityEntry(kind: 'thought', text: 'Checking rows'),
           ],
         ),
       ],
@@ -390,8 +391,8 @@ void main() {
     expect(remote.toolCalls, 14);
     expect(remote.toolNames, <String>['search', 'enrich']);
     expect(remote.responses, <String>['8 of 50 rows are fully supported.']);
-    expect(remote.toolGroups, hasLength(1));
-    expect(remote.toolGroups.single.calls.single.tool, 'search');
+    expect(remote.activityGroups, hasLength(1));
+    expect(remote.activityGroups.single.summary, 'Thought, ran commands');
     expect(remote.creditsUsed, 303);
     expect(remote.elapsedSeconds, 488);
     state.dispose();

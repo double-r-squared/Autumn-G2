@@ -28,11 +28,12 @@ void main() {
       toolCalls: 3,
       toolNames: const <String>['search', 'enrich'],
       responses: const <String>['First reply', 'Second reply'],
-      toolGroups: const <AutumnToolCallGroup>[
-        AutumnToolCallGroup(
-          id: 'evt-1',
-          calls: <AutumnToolCall>[
-            AutumnToolCall(type: 'tool_result', tool: 'search'),
+      activityGroups: const <AutumnActivityGroup>[
+        AutumnActivityGroup(
+          id: 'turn-1',
+          summary: 'Updated files',
+          entries: <AutumnActivityEntry>[
+            AutumnActivityEntry(kind: 'file', text: 'Saved 1 row'),
           ],
         ),
       ],
@@ -65,7 +66,8 @@ void main() {
     expect(decoded.toolCalls, 3);
     expect(decoded.toolNames, <String>['search', 'enrich']);
     expect(decoded.responses, <String>['First reply', 'Second reply']);
-    expect(decoded.toolGroups.single.calls.single.tool, 'search');
+    expect(decoded.activityGroups.single.summary, 'Updated files');
+    expect(decoded.activityGroups.single.entries.single.text, 'Saved 1 row');
     expect(decoded.creditsUsed, 7);
     expect(decoded.elapsedSeconds, 12);
     expect(decoded.remoteRowCount, 12);
