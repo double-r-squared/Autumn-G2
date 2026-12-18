@@ -102,9 +102,10 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    containers 1 and 2. `click` opens that case's results with
    `RebuildPageContainer` (nav rows + selected preview + top-right `counter`
    64×40 showing `1/8`).
-3. In results, `down` / `up` updates containers 1, 2, and 6; `click` opens a
-   full-screen `entry` container (576×288, capture 1) with all fields/sources
-   plus the top-right `counter` container. Titles omit the `[i/total]` prefix
+3. In results, `down` / `up` updates containers 1, 2, and 6; `click` opens the
+   entry view. Company rows with `logo_url` use header `company` (id 5) + logo
+   image `logo` (id 4) + compact entry body (id 3) + `counter` (id 6); generic
+   rows use full-screen `entry` + `counter`. Titles omit the `[i/total]` prefix
    and lines wrap at 62 columns to use the full canvas width.
 4. `down`/`up` in entry → `TextContainerUpgrade` on container 3 (and profile
    header when present; `counter` updates when crossing entries); scrolling

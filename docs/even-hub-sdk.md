@@ -112,10 +112,11 @@ The entry screen rebuilds to a full-screen container (`containerID: 3`,
 `containerName: "entry"`, `576 × 288`, `isEventCapture: 1`, padding 6) holding
 all fields and sources for the selected result, paginated if needed, plus the
 same top-right `counter` container (`6` / `counter`, capture 0) showing the
-entry position `i/total`. Profile entries also add the pinned headshot and
-`profile` header containers (see [hud-ui.md](hud-ui.md)).
+entry position `i/total`. Profile entries add the pinned `headshot` image
+container and `profile` header; company rows with a logo add `logo` and
+`company` containers instead (see [hud-ui.md](hud-ui.md)).
 
-### Image containers (profile headshots)
+### Image containers (profile headshots and company logos)
 
 The same create/rebuild page payload accepts `imageObject` (max 4 per page)
 alongside `textObject`; `containerTotalNum` counts both. Image container fields:
@@ -130,10 +131,11 @@ text container keeps `isEventCapture: 1`).
 - Wait ~100 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
   a time and await each.
-- Profile entry layout uses image container `4` / `headshot` at
-  `x=6, y=6, 64 × 64`; see [hud-ui.md](hud-ui.md). The service exposes this via
-  `HudImageRenderer` (implemented by `WebGlassesService`) so the mobile stub
-  contract stays untouched.
+- Profile entry layout uses image container `4` / `headshot` and company logo
+  entries use `4` / `logo`, both at `x=6, y=6, 64 × 64`; see
+  [hud-ui.md](hud-ui.md). The service exposes this via `HudImageRenderer`
+  (implemented by `WebGlassesService`) so the mobile stub contract stays
+  untouched.
 
 `textColor` is brightness 0–4 (0 dimmest, 4 brightest). It is deliberately
 omitted from create/rebuild payloads so the host default (4) applies;
@@ -157,7 +159,8 @@ upgrades containers `1` (`nav`) and `2` (`preview`) separately on selection
 changes; the entry screen upgrades container `3` (`entry`) when paging or
 crossing into another entry. Profile entries also upgrade container `5`
 (`profile`, name/headline header) with text and container `4` (`headshot`) with
-image bytes.
+image bytes; company entries with logos use container `5` (`company`) and
+container `4` (`logo`).
 
 ## Events
 

@@ -473,6 +473,84 @@ void main() {
     await glasses.dispose();
   });
 
+  test('company logo entries use the header/logo containers and update across rows', () async {
+    final glasses = FakeGlasses();
+    final loader = _FakeImageLoader(<String, List<int>>{
+      '/dev/modal.png': <int>[7, 8, 9],
+      '/dev/together.png': <int>[10, 11, 12],
+    });
+    final hud = HudController(glasses, imageLoader: loader);
+    AutumnRow company(String name, String logo, String location) {
+      return AutumnRow.fromJson(<String, dynamic>{
+        'name': <String, dynamic>{'value': name},
+        'logo_url': <String, dynamic>{'value': logo},
+        'location': <String, dynamic>{'value': location},
+        'description': <String, dynamic>{'value': 'AI infrastructure.'},
+      });
+    }
+
+    final rows = <AutumnRow>[
+      company('Modal Labs', '/dev/modal.png', 'New York, NY'),
+      company('Together AI', '/dev/together.png', 'San Francisco, CA'),
+    ];
+
+    await hud.open(rows: rows, kind: 'company');
+    expect(glasses.lastPage.first.content, contains('> Modal Labs'));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(hud.screen, HudScreen.entry);
+    final page = glasses.lastHudPage;
+    expect(page, isNotNull);
+    expect(page!.imageContainers, hasLength(1));
+    expect(page.imageContainers.single.id, 4);
+    expect(page.imageContainers.single.name, 'logo');
+    expect(page.imageContainers.single.x, 6);
+    expect(page.imageContainers.single.y, 6);
+    expect(page.imageContainers.single.width, 64);
+    expect(page.imageData, hasLength(1));
+    expect(page.imageData.single.base64Data, base64Encode(<int>[7, 8, 9]));
+    expect(page.imageData.single.containerName, 'logo');
+
+    final header = page.textContainers.firstWhere((c) => c.id == 5);
+    expect(header.name, 'company');
+    expect(header.x, 78);
+    expect(header.width, HudLayout.canvasWidth - 78 - HudLayoutConfig.counterWidth - HudLayoutConfig.gap);
+    expect(header.capture, isFalse);
+    expect(header.content, startsWith('Modal Labs'));
+    expect(header.content, contains('New York, NY'));
+    final body = page.textContainers.firstWhere((c) => c.id == 3);
+    expect(body.name, 'entry');
+    expect(body.y, 72);
+    expect(body.height, 216);
+    expect(body.capture, isTrue);
+    expect(body.content, contains('name\nModal Labs'));
+    expect(body.content, isNot(contains('logo_url')));
+    expect(page.textContainers.firstWhere((c) => c.id == 6).content, '1/2');
+
+    var guard = 0;
+    while (hud.rowIndex == 0 && guard < 8) {
+      glasses.emit(GlassesEventKind.text, 2);
+      await settle();
+      await settle();
+      guard++;
+    }
+    expect(hud.rowIndex, 1);
+    expect(glasses.updates[5], contains('Together AI'));
+    expect(glasses.updates[3], contains('name\nTogether AI'));
+    expect(glasses.updates[6], '2/2');
+    expect(glasses.imageUpdates, isNotEmpty);
+    expect(glasses.imageUpdates.last.containerName, 'logo');
+    expect(
+      glasses.imageUpdates.last.base64Data,
+      base64Encode(<int>[10, 11, 12]),
+    );
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
   test('cases list navigates case -> results -> entry and back', () async {
     final glasses = FakeGlasses();
     final hud = HudController(glasses);

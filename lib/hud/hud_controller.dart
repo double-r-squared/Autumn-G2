@@ -11,7 +11,7 @@ import 'hud_text.dart';
 
 enum HudScreen { cases, results, entry }
 
-enum _EntryMode { generic, profileText, profileImage }
+enum _EntryMode { generic, headerText, headerImage }
 
 class _LoadedImage {
   final String url;
@@ -327,7 +327,7 @@ class HudController {
     _busy = true;
     try {
       final page = pages.first;
-      final image = await _loadHeadshot(page);
+      final image = await _loadEntryImage(page);
       _pages = pages;
       _pageIndex = 0;
       _screen = HudScreen.entry;
@@ -364,14 +364,17 @@ class HudController {
       if (pages.isEmpty) return;
       final nextPageIndex = delta > 0 ? 0 : pages.length - 1;
       final page = pages[nextPageIndex];
-      final image = await _loadHeadshot(page);
+      final image = await _loadEntryImage(page);
       final mode = _modeFor(page, image != null);
+      final previousCompany = _currentPage.isCompany;
 
       _rowIndex = nextRow;
       _pages = pages;
       _pageIndex = nextPageIndex;
 
-      if (mode != _entryMode) {
+      final layoutChanged = mode != _entryMode ||
+          (page.header != null && page.isCompany != previousCompany);
+      if (layoutChanged) {
         _entryMode = mode;
         _entryImageUrl = image?.url;
         await _renderEntryPage(page, image: image, rebuild: true);
@@ -381,10 +384,10 @@ class HudController {
       final previousImageUrl = _entryImageUrl;
       _entryImageUrl = image?.url;
       await _writeEntryText();
-      if (mode == _EntryMode.profileImage &&
+      if (mode == _EntryMode.headerImage &&
           image != null &&
           image.url != previousImageUrl) {
-        await _updateHeadshot(image);
+        await _updateEntryImage(image, page);
       }
     } finally {
       _busy = false;
@@ -407,7 +410,7 @@ class HudController {
     if (_entryMode != _EntryMode.generic && page.header != null) {
       await _glasses.updateText(
         containerId: _profileHeaderId,
-        containerName: 'profile',
+        containerName: _headerContainerName(page),
         content: page.header!,
       );
     }
@@ -436,7 +439,7 @@ class HudController {
     _entryImageUrl = null;
   }
 
-  Future<_LoadedImage?> _loadHeadshot(HudEntryPage page) async {
+  Future<_LoadedImage?> _loadEntryImage(HudEntryPage page) async {
     if (page.header == null || page.images.isEmpty) return null;
     final image = page.images.first;
     final url = image.url.trim();
@@ -448,13 +451,19 @@ class HudController {
 
   _EntryMode _modeFor(HudEntryPage page, bool hasImage) {
     if (page.header == null) return _EntryMode.generic;
-    return hasImage ? _EntryMode.profileImage : _EntryMode.profileText;
+    return hasImage ? _EntryMode.headerImage : _EntryMode.headerText;
   }
 
-  HudImageContainer _headshotContainer() {
-    return const HudImageContainer(
+  String _headerContainerName(HudEntryPage page) =>
+      page.isCompany ? 'company' : 'profile';
+
+  String _entryImageContainerName(HudEntryPage page) =>
+      page.isCompany ? 'logo' : 'headshot';
+
+  HudImageContainer _headshotContainer(HudEntryPage page) {
+    return HudImageContainer(
       id: _headshotId,
-      name: 'headshot',
+      name: _entryImageContainerName(page),
       x: 6,
       y: 6,
       width: profileEntryImageSize,
@@ -462,19 +471,22 @@ class HudController {
     );
   }
 
-  HudTextContainer _profileHeaderContainer(String content, {required bool withImage}) {
+  HudTextContainer _profileHeaderContainer(
+    HudEntryPage page, {
+    required bool withImage,
+  }) {
     final width = HudLayout.canvasWidth -
         HudLayoutConfig.counterWidth -
         (withImage ? 78 : 0) -
         HudLayoutConfig.gap;
     return HudTextContainer(
       id: _profileHeaderId,
-      name: 'profile',
+      name: _headerContainerName(page),
       x: withImage ? 78 : 0,
       y: 0,
       width: width,
       height: 68,
-      content: content,
+      content: page.header ?? '',
       padding: 6,
     );
   }
@@ -516,29 +528,29 @@ class HudController {
             counter,
           ],
         );
-      case _EntryMode.profileText:
+      case _EntryMode.headerText:
         return HudPage(
           textContainers: <HudTextContainer>[
-            _profileHeaderContainer(page.header ?? '', withImage: false),
+            _profileHeaderContainer(page, withImage: false),
             _entryContainer(page.text, compact: true),
             counter,
           ],
         );
-      case _EntryMode.profileImage:
+      case _EntryMode.headerImage:
         final data = image == null
             ? null
             : HudImageData(
                 containerId: _headshotId,
-                containerName: 'headshot',
+                containerName: _entryImageContainerName(page),
                 base64Data: base64Encode(image.bytes),
               );
         return HudPage(
           textContainers: <HudTextContainer>[
-            _profileHeaderContainer(page.header ?? '', withImage: true),
+            _profileHeaderContainer(page, withImage: true),
             _entryContainer(page.text, compact: true),
             counter,
           ],
-          imageContainers: <HudImageContainer>[_headshotContainer()],
+          imageContainers: <HudImageContainer>[_headshotContainer(page)],
           imageData: <HudImageData>[?data],
         );
     }
@@ -569,7 +581,10 @@ class HudController {
     }
   }
 
-  Future<void> _updateHeadshot(_LoadedImage image) async {
+  Future<void> _updateEntryImage(
+    _LoadedImage image,
+    HudEntryPage page,
+  ) async {
     final renderer = _glasses is HudImageRenderer
         ? _glasses as HudImageRenderer
         : null;
@@ -578,7 +593,7 @@ class HudController {
       await renderer.updateImageRawData(
         HudImageData(
           containerId: _headshotId,
-          containerName: 'headshot',
+          containerName: _entryImageContainerName(page),
           base64Data: base64Encode(image.bytes),
         ),
       );

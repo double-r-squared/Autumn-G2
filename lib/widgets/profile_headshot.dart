@@ -7,6 +7,8 @@ class ProfileHeadshot extends StatelessWidget {
   final String initials;
   final double size;
   final double radius;
+  final BoxFit fit;
+  final bool contained;
 
   const ProfileHeadshot({
     super.key,
@@ -14,6 +16,8 @@ class ProfileHeadshot extends StatelessWidget {
     required this.initials,
     this.size = 64,
     this.radius = 6,
+    this.fit = BoxFit.cover,
+    this.contained = false,
   });
 
   @override
@@ -40,17 +44,33 @@ class ProfileHeadshot extends StatelessWidget {
     );
     final url = imageUrl?.trim() ?? '';
     if (url.isEmpty) return fallback;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Image.network(
-        Uri.base.resolve(url).toString(),
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => fallback,
-        loadingBuilder: (context, child, progress) =>
-            progress == null ? child : fallback,
+    final image = Image.network(
+      Uri.base.resolve(url).toString(),
+      width: size,
+      height: size,
+      fit: fit,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => fallback,
+      loadingBuilder: (context, child, progress) =>
+          progress == null ? child : fallback,
+    );
+    if (!contained) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: image,
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.1),
+      decoration: BoxDecoration(
+        color: p.surfaceLighter,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: image,
       ),
     );
   }

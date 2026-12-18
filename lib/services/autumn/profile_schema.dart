@@ -32,21 +32,7 @@ class AutumnProfile {
     this.extras = const <AutumnProfileField>[],
   });
 
-  String get initials {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) {
-      final runes = parts.first.runes.toList();
-      return String.fromCharCodes(runes.take(1)).toUpperCase();
-    }
-    final first = String.fromCharCodes(parts.first.runes.take(1));
-    final last = String.fromCharCodes(parts.last.runes.take(1));
-    return '$first$last'.toUpperCase();
-  }
+  String get initials => initialsForName(name);
 }
 
 /// Maps a flat Autumn person row (fields from a task schema) onto the

@@ -87,6 +87,30 @@ key is empty, the phone shows an error card instead of calling the API.
   Canned mode rejects attachments with a message to turn off canned responses;
   no uploads are faked.
 
+## Company schema template
+
+Company rows (and generic research rows with a company-style logo) map through
+`AutumnCompanySchema` (`lib/services/autumn/company_schema.dart`) onto a shared
+header layout with person profiles:
+
+- `logo_url` (aliases: `logo`, `company_logo_url`, `company_logo`,
+  `logo_image_url`, `logo_image`, `brand_logo_url`, `brand_logo`, `icon_url`,
+  `icon`, `image_url`, `image`) — company logo URL or local path. When
+  `output.kind` is `company`, `image_url`/`image` work as shared entity image
+  aliases; `logo_url` is preferred to avoid a missing-kind row being parsed as
+  a person profile.
+- `location` (`headquarters`, `hq`, `based_in`, `city`)
+- `description` (`summary`, `about`, `product`), with a first-fields fallback
+  when absent.
+
+Phone company headers show the logo as a contained thumbnail (32px collapsed,
+64px expanded) with company-initials fallback, inline with the title and
+location just like person headshots. Expanded fields omit raw logo keys.
+On the glasses, company rows with a logo use the compact header layout with
+containers `5`/`company` and `4`/`logo` plus the body and counter; profiles use
+`5`/`profile` and `4`/`headshot`. Both entity types therefore share the same
+image + header + body structure.
+
 ## Local cases
 
 The phone app groups task runs into cases persisted on the device through
@@ -189,6 +213,7 @@ Create `web/dev/autumn_response.json` with at least:
     "rows": [
       {
         "name": { "value": "Modal Labs", "source_id": "s1" },
+        "logo_url": { "value": "/dev/logo_modal.png" },
         "description": {
           "value": "Serverless GPU compute for AI inference.",
           "source_id": "s1"
@@ -197,6 +222,7 @@ Create `web/dev/autumn_response.json` with at least:
       },
       {
         "name": { "value": "Together AI", "source_id": "s1" },
+        "logo_url": { "value": "/dev/logo_together.png" },
         "description": {
           "value": "Open-source generative AI cloud.",
           "source_id": "s1"
@@ -207,6 +233,11 @@ Create `web/dev/autumn_response.json` with at least:
   }
 }
 ```
+
+The local companies fixture uses real AI infrastructure companies (Modal Labs,
+Together AI, Baseten, Replicate, Anyscale, Fireworks AI, RunPod, Lambda) with
+their real favicons downloaded to gitignored `web/dev/logo_*.png` and
+referenced as `/dev/logo_*.png` through `logo_url`.
 
 Fixture behavior:
 

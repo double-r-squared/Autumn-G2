@@ -24,9 +24,10 @@ autumn.ai's cream/espresso/orange palette alongside Light, Dark, and System.
   `case-1 (2026-12-17)`.
 - The first prompt names the case; renaming any time sets a custom name that
   later prompts never override. The case header has back and rename controls.
-- Entries are an inline accordion in one card: company rows put the location
-  to the right of the name with a one-line description; people rows use small
-  headshots and headlines. Tap a row to expand its fields/sources or full
+- Entries are an inline accordion in one card: company rows show a contained
+  logo thumbnail (with initials fallback), location to the right of the name,
+  and a one-line description; people rows use small headshots and headlines.
+  Tap a row to expand its fields/sources or full
   profile inline with **Show on glasses**; no separate detail page. A
   single-entry case opens with its profile expanded by default, and with more
   than 4 entries a small slightly translucent **Collapse all** / **Expand all**
@@ -110,6 +111,10 @@ with local, lightly preprocessed grayscale headshots.
 - Profile layout for `person` schemas: headshot + name/headline header, inline
   metadata, prose and sections, links; glasses image container via
   `updateImageRawData`; alias-based template in `AutumnProfileSchema`.
+- Company logo support: `logo_url` aliases (plus shared `image_url` when
+  `output.kind` is `company`) map through `AutumnCompanySchema`; phone company
+  rows/headers show contained logo thumbnails and glasses company entries use
+  the `company` header + `logo` image containers.
 - Canned samples: companies (`web/dev/autumn_response.json`) and profile
   (`web/dev/autumn_profile_response.json`) switchable in Settings; both
   gitignored and stripped from release output.
@@ -145,9 +150,9 @@ lib/models/autumn_case.dart       # Saved case model (rows, prompts, title flags
 lib/models/hud_layout.dart        # 576 × 288 canvas + text/image container models
 lib/theme/autumn_theme.dart       # Nutshell + Autumn palettes, type, Forui themes
 lib/widgets/                      # Shared nutshell-style UI wrappers + inputs
-lib/widgets/profile_headshot.dart # Phone headshot with initials fallback
+lib/widgets/profile_headshot.dart # Shared headshot/company-logo thumbnail
 lib/hud/                          # Cases/results/profile text + HUD controller
-lib/services/autumn/              # Autumn models, clients, fixture, profile schema
+lib/services/autumn/              # Autumn models, clients, fixture, profile/company schemas
 lib/services/images/              # Headshot fetch/cache for HUD image containers
 lib/views/cases_view.dart         # Cases list + New case button
 lib/views/case_view.dart          # Collapsible entries + growing composer

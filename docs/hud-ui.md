@@ -23,6 +23,7 @@ Cases (split view) ──click──► Results (split view) ──click──�
 | Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: back to cases |
 | Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same paging/cross-entry controls as Entry; headshot stays pinned |
+| Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) | Same paging/cross-entry controls as Entry; logo stays pinned |
 
 - Scroll events are boundary `textEvent`s (`1` = top, `2` = bottom) and wrap
   around lists so every swipe moves the selection.
@@ -63,22 +64,23 @@ rebuild, no flicker). Entering/leaving a screen uses `rebuildPageContainer`
 because the container set or geometry changes; first open uses
 `createStartUpPageContainer`.
 
-### Profile entry layout
+### Profile and company entry layout
 
 Person profiles (rows parsed by `AutumnProfileSchema`, usually with
-`output.kind: "person"`) add a headshot image container beside a two-line
-header and a shorter body container:
+`output.kind: "person"`) and company rows with a logo (parsed by
+`AutumnCompanySchema`) share the same image-container layout: a 64×64 image
+beside a two-line header and a shorter body container.
 
 | Container | `containerID` / name | Position / size | Notes |
 | --- | --- | --- | --- |
-| Headshot image | `4` / `headshot` | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
-| Profile header text | `5` / `profile` | `x=78, y=0, 430 × 68` | capture 0, padding 6; name + headline |
-| Profile body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page |
+| Image | `4` / `headshot` (person) or `logo` (company) | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
+| Header text | `5` / `profile` (person) or `company` (company) | `x=78, y=0, 430 × 68` | capture 0, padding 6; person: name + headline; company: name + location |
+| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page; company body omits logo keys |
 | Entry counter | `6` / `counter` | `x=512, y=0, 64 × 40` | capture 0, padding 6; `i/total` entry position |
 
-When a profile has no loaded headshot, the header uses the width left of the
-counter (`x=0, width=508`) and only header + body + counter text containers are
-created. Page
+When a profile or company has no loaded image, the header uses the width left
+of the counter (`x=0, width=508`) and only header + body + counter text
+containers are created. Page
 changes update both `profile` and `entry` via `textContainerUpgrade`; crossing
 to another profile updates the header/body text and sends new headshot bytes
 (serial `updateImageRawData`) when the image changes. If the container set
@@ -161,8 +163,10 @@ approximates nutshell's FK Grotesk.
 - **Case**: header with back-to-cases, title, and rename button (dialog; a
   rename marks the title custom so the first prompt won't replace it).
   - Entries are an **inline accordion** in one card (no separate result page):
-    company rows show name, one-line description, location right, chevron;
-    people rows show a headshot + name/headline, chevron. Tap a row to
+    company rows show a contained logo thumbnail (32px collapsed / 64px
+    expanded, initials fallback), name + location right, and a one-line
+    description; people rows show a headshot + name/headline, chevron. Both
+    entity types share the same thumbnail/header shape. Tap a row to
     collapse/expand it; the first entry is expanded by default. Expanded
     headers add an icon-only glasses button immediately left of the collapse
     chevron (**Show on glasses**), replacing the old full-width bar button.

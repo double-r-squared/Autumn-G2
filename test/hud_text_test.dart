@@ -120,6 +120,37 @@ void main() {
     }
   });
 
+  test('company logo rows build a header, logo image, and skip the logo field', () {
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Modal Labs'},
+      'logo_url': <String, dynamic>{'value': '/dev/logo_modal.png'},
+      'location': <String, dynamic>{'value': 'New York, NY'},
+      'description': <String, dynamic>{
+        'value': 'Serverless GPU compute for AI inference and training.',
+      },
+      'website': <String, dynamic>{'value': 'https://modal.com'},
+    });
+
+    final pages = entryPages(row, index: 0, total: 3, kind: 'company');
+    expect(pages, isNotEmpty);
+    expect(pages.first.isCompany, isTrue);
+    expect(pages.first.header, 'Modal Labs\nNew York, NY');
+    expect(pages.first.images, hasLength(1));
+    expect(pages.first.images.single.url, '/dev/logo_modal.png');
+    final allText = pages.map((page) => page.text).join('\n');
+    expect(allText, isNot(contains('logo_url')));
+    expect(allText, contains('description\nServerless'));
+    expect(allText, contains('website\nhttps://modal.com'));
+    for (final page in pages) {
+      expect(page.isCompany, isTrue);
+      expect(page.images, hasLength(1));
+      expect(
+        page.text.split('\n').length,
+        lessThanOrEqualTo(profileBodyMaxLines),
+      );
+    }
+  });
+
   test('nested sections and images are preserved for future formats', () {
     const document = HudEntryDocument(
       title: 'Research Brief',

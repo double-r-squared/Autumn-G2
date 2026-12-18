@@ -4,11 +4,11 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../hud/hud_text.dart';
 import '../models/autumn_case.dart';
 import '../services/autumn/autumn_attachments.dart';
 import '../services/autumn/autumn_model_tiers.dart';
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/company_schema.dart';
 import '../services/autumn/profile_schema.dart';
 import '../services/glasses/glasses_service.dart';
 import '../theme/autumn_theme.dart';
@@ -841,7 +841,10 @@ class _EntryAccordion extends StatelessWidget {
                         unawaited(state.showOnGlasses(index)),
                   )
                 : _GenericEntryHeader(
-                    company: _CompanySummary.fromRow(row),
+                    company: AutumnCompanySchema.parse(
+                      row,
+                      outputKind: outputKind,
+                    ),
                     expanded: expanded,
                     onShowOnGlasses: () =>
                         unawaited(state.showOnGlasses(index)),
@@ -985,7 +988,7 @@ class _ProfileEntryHeader extends StatelessWidget {
 }
 
 class _GenericEntryHeader extends StatelessWidget {
-  final _CompanySummary company;
+  final AutumnCompany company;
   final bool expanded;
   final VoidCallback onShowOnGlasses;
 
@@ -998,80 +1001,103 @@ class _GenericEntryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AutumnPalette.of(context);
+    final location = company.location ?? '';
+    final description = company.description ?? '';
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, expanded ? 10 : 8, 12, expanded ? 10 : 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: EdgeInsets.fromLTRB(16, expanded ? 12 : 8, 12, expanded ? 12 : 8),
+      child: Row(
+        crossAxisAlignment:
+            expanded ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  company.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: autumnText(
-                    p,
-                    size: expanded ? 17 : 15,
-                    letterSpacing: expanded ? -0.17 : -0.15,
-                  ),
+          ProfileHeadshot(
+            imageUrl: company.logoUrl,
+            initials: company.initials,
+            size: expanded ? 64 : 32,
+            radius: 6,
+            fit: BoxFit.contain,
+            contained: true,
+          ),
+          SizedBox(width: expanded ? 12 : 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        company.name,
+                        maxLines: expanded ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: autumnText(
+                          p,
+                          size: expanded ? 20 : 15,
+                          letterSpacing: expanded ? -0.6 : -0.15,
+                        ),
+                      ),
+                    ),
+                    if (location.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 118),
+                        child: Padding(
+                          padding: EdgeInsets.only(top: expanded ? 4 : 0),
+                          child: Text(
+                            location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: autumnText(
+                              p,
+                              size: 13,
+                              letterSpacing: -0.13,
+                              color: p.textDim,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              if (company.location.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 118),
-                  child: Text(
-                    company.location,
-                    maxLines: 1,
+                if (description.isNotEmpty) ...[
+                  SizedBox(height: expanded ? 3 : 1),
+                  Text(
+                    description,
+                    maxLines: expanded ? 4 : 1,
                     overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
                     style: autumnText(
                       p,
                       size: 13,
                       letterSpacing: -0.13,
                       color: p.textDim,
+                      height: expanded ? 1.3 : 1.25,
                     ),
                   ),
-                ),
+                ],
               ],
-              if (expanded) ...[
-                const SizedBox(width: 4),
-                AutumnIconButton(
-                  iconPath: AutumnIcons.glasses,
-                  label: 'Show on glasses',
-                  size: 32,
-                  iconSize: 17,
-                  color: p.textDim,
-                  onTap: onShowOnGlasses,
-                ),
-              ],
-              const SizedBox(width: 4),
-              AutumnIcon(
-                expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
-                size: 16,
-                color: p.textDim,
-              ),
-            ],
+            ),
           ),
-          if (company.description.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Padding(
-              padding: EdgeInsets.only(right: expanded ? 0 : 12),
-              child: Text(
-                company.description,
-                maxLines: expanded ? 4 : 1,
-                overflow: TextOverflow.ellipsis,
-                style: autumnText(
-                  p,
-                  size: 13,
-                  letterSpacing: -0.13,
-                  color: p.textDim,
-                  height: expanded ? 1.3 : 1.25,
-                ),
-              ),
+          if (expanded) ...[
+            const SizedBox(width: 4),
+            AutumnIconButton(
+              iconPath: AutumnIcons.glasses,
+              label: 'Show on glasses',
+              size: 32,
+              iconSize: 17,
+              color: p.textDim,
+              onTap: onShowOnGlasses,
             ),
           ],
+          const SizedBox(width: 4),
+          Padding(
+            padding: EdgeInsets.only(top: expanded ? 4 : 0),
+            child: AutumnIcon(
+              expanded ? AutumnIcons.chevronUp : AutumnIcons.chevronDown,
+              size: 16,
+              color: p.textDim,
+            ),
+          ),
         ],
       ),
     );
@@ -1186,13 +1212,16 @@ class _EntryExpandedDetails extends StatelessWidget {
         );
       }
     } else {
-      if (row.columns.isNotEmpty) {
+      final fields = row.columns
+          .where((field) => !AutumnCompanySchema.isLogoKey(field.key))
+          .toList();
+      if (fields.isNotEmpty) {
         children.add(
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              for (final field in row.columns)
+              for (final field in fields)
                 _ExpandedFieldBlock(
                   field: field,
                   source: row.sources[field.value.sourceId],
@@ -1356,52 +1385,6 @@ class _ExpandedFieldBlock extends StatelessWidget {
   }
 }
 
-class _CompanySummary {
-  final String title;
-  final String location;
-  final String description;
-
-  const _CompanySummary({
-    required this.title,
-    required this.location,
-    required this.description,
-  });
-
-  factory _CompanySummary.fromRow(AutumnRow row) {
-    String? lookup(List<String> keys) {
-      for (final key in keys) {
-        final normalized = _normalize(key);
-        for (final entry in row.fields.entries) {
-          if (_normalize(entry.key) == normalized) {
-            final value = entry.value.value.trim();
-            if (value.isNotEmpty) return value;
-          }
-        }
-      }
-      return null;
-    }
-
-    return _CompanySummary(
-      title: row.title,
-      location: lookup(const <String>[
-        'location',
-        'headquarters',
-        'hq',
-        'based_in',
-        'city',
-      ]) ??
-          '',
-      description: lookup(const <String>[
-        'description',
-        'summary',
-        'about',
-        'product',
-      ]) ??
-          rowSubtitle(row),
-    );
-  }
-}
-
 String _profileSubtitle(AutumnProfile profile) {
   final parts = <String>[
     if (profile.headline != null) profile.headline!,
@@ -1410,5 +1393,3 @@ String _profileSubtitle(AutumnProfile profile) {
   return parts.join('  ·  ');
 }
 
-String _normalize(String value) =>
-    value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');

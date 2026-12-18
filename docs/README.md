@@ -62,8 +62,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    the first prompt names the case unless it was renamed first (custom titles
    are never overridden).
 2. **Case view** — back/rename header, inline accordion entries in one card
-   (first expanded by default; company rows with location right + description;
-   people rows with headshot/name/headline; expanded rows show every field +
+   (first expanded by default; company rows with contained logo thumbnail,
+   location right + description; people rows with headshot/name/headline;
+   expanded rows show every field +
    source or the full profile view, with an icon-only glasses button left of
    the collapse chevron for **Show on glasses**; >4 entries add a slightly
    translucent left **Collapse all** / **Expand all** pill floating above the
@@ -150,7 +151,7 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 | `lib/theme/autumn_theme.dart` | Nutshell + Autumn palette tokens, typography, Material/Forui themes |
 | `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
 | `lib/widgets/glasses_card.dart` | Shared Glasses bridge + HUD open/close card |
-| `lib/widgets/profile_headshot.dart` | Phone headshot image with initials fallback |
+| `lib/widgets/profile_headshot.dart` | Shared phone headshot/company-logo thumbnail with initials fallback |
 | `lib/hud/hud_text.dart` | Windowed nav, case/results/profile previews, entry/profile pages |
 | `lib/hud/hud_controller.dart` | Cases ↔ results ↔ entry navigation, profile images, HUD rendering |
 | `lib/models/hud_layout.dart` | Canvas constants, text/image containers, page payloads |
@@ -163,6 +164,7 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 | `lib/services/autumn/autumn_model_tiers.dart` | Ranger/Scout/Magpie tier labels + ids |
 | `lib/services/autumn/autumn_credits.dart` | `GET /credits` client for key/usage |
 | `lib/services/autumn/profile_schema.dart` | Alias-based person profile schema template |
+| `lib/services/autumn/company_schema.dart` | Company logo/location/description aliases + initials |
 | `lib/services/images/image_loader.dart` | Headshot fetch/cache for HUD image containers |
 | `lib/services/storage/` | Persisted settings store (`localStorage` web / memory fallback) |
 | `lib/services/glasses/glasses_service.dart` | Shared contract, events, `HudRenderer`, `HudImageRenderer` |
@@ -172,7 +174,7 @@ direct-results helpers used by tests. Screens are `HudScreen.cases`,
 | `lib/services/glasses/glasses_service_mobile.dart` | Enterprise stub — do not implement yet |
 | `web/index.html` | Flutter web entrypoint; loads SDK bundle first |
 | `web/even_hub_sdk.js` | Generated SDK IIFE bundle (`global EvenHubSDK`) |
-| `web/dev/` | Local canned responses + profile headshots (gitignored, stripped from release) |
+| `web/dev/` | Local canned responses + profile headshots + company logos (gitignored, stripped from release) |
 | `assets/icons/` | Selected even-toolkit pixel-art SVGs (+ MIT license) |
 | `app.json` | Even Hub manifest |
 | `test/` | Cases, layout, text/entry formatting, profile schema, credits, HUD controller tests |

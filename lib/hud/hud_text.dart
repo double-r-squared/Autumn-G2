@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../models/autumn_case.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
+import '../services/autumn/company_schema.dart';
 import '../services/autumn/profile_schema.dart';
 
 const int navWindow = 8;
@@ -175,19 +176,25 @@ class HudEntryPage {
   final String text;
   final String? header;
   final List<HudEntryImage> images;
+  final bool isCompany;
 
   const HudEntryPage(
     this.text, {
     this.header,
     this.images = const <HudEntryImage>[],
+    this.isCompany = false,
   });
 
   bool get hasProfileHeader => header != null;
 }
 
-HudEntryDocument entryDocumentForRow(AutumnRow row) {
+HudEntryDocument entryDocumentForRow(
+  AutumnRow row, {
+  bool skipLogoFields = false,
+}) {
   final blocks = <HudEntryBlock>[];
   for (final entry in row.columns) {
+    if (skipLogoFields && AutumnCompanySchema.isLogoKey(entry.key)) continue;
     final cell = entry.value;
     final source = cell.sourceId == null ? null : row.sources[cell.sourceId];
     blocks.add(
@@ -216,12 +223,65 @@ List<HudEntryPage> entryPages(
       maxBytes: maxBytes,
     );
   }
+  final company = AutumnCompanySchema.parse(row, outputKind: kind);
+  if (company.logoUrl != null) {
+    return companyEntryPages(
+      row,
+      company,
+      index: index,
+      total: total,
+      maxBytes: maxBytes,
+    );
+  }
   return paginateEntryDocument(
     entryDocumentForRow(row),
     index: index,
     total: total,
     maxBytes: maxBytes,
   );
+}
+
+List<HudEntryPage> companyEntryPages(
+  AutumnRow row,
+  AutumnCompany company, {
+  required int index,
+  required int total,
+  int maxBytes = entryPageMaxBytes,
+}) {
+  final name = truncate(oneLine(company.name), profileHeaderNameMaxChars);
+  final location = company.location == null
+      ? ''
+      : truncate(oneLine(company.location!), profileHeaderHeadlineMaxChars);
+  final header = <String>[
+    name,
+    if (location.isNotEmpty) location,
+  ].join('\n');
+  final headerReserve = utf8ByteLength(header) + 4;
+  final bodyBudget = maxBytes - headerReserve;
+  final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
+  final document = entryDocumentForRow(row, skipLogoFields: true);
+  final segments = _entrySegments(document);
+  final bodyPages = segments.isEmpty
+      ? const <List<String>>[
+          <String>['(no fields)'],
+        ]
+      : _paginateSegments(
+          segments,
+          maxLines: profileBodyMaxLines,
+          maxBytes: bodyByteLimit,
+        );
+  final images = <HudEntryImage>[
+    HudEntryImage(name: 'Logo', url: company.logoUrl!),
+  ];
+  return <HudEntryPage>[
+    for (final bodyPage in bodyPages)
+      HudEntryPage(
+        bodyPage.join('\n'),
+        header: header,
+        images: images,
+        isCompany: true,
+      ),
+  ];
 }
 
 List<HudEntryPage> profileEntryPages(
