@@ -590,13 +590,13 @@ void main() {
     expect(glasses.lastPage, hasLength(3));
     final title = pageContainer(glasses.lastPage, 'tasks-title');
     expect(title.id, 8);
-    expect(title.content, 'TASKS');
+    expect(title.content, '+ Task');
     expect(title.width, 128);
     expect(title.height, 40);
     expect(title.capture, isFalse);
     final taskNav = pageContainer(glasses.lastPage, 'nav');
-    expect(taskNav.y, 40);
-    expect(taskNav.height, 248);
+    expect(taskNav.y, 44);
+    expect(taskNav.height, 244);
     expect(taskNav.content, contains('> Task B'));
     expect(taskNav.content, contains('  Task A'));
     expect(taskNav.textColor, isNull);
@@ -645,7 +645,7 @@ void main() {
     final taskNavAgain = pageContainer(glasses.lastPage, 'nav');
     expect(taskNavAgain.content, contains('> Task A'));
     expect(taskNavAgain.textColor, isNull);
-    expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, '+ Task');
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -665,12 +665,14 @@ void main() {
 
     await hud.openTasks(const <SavedTask>[]);
     expect(hud.screen, HudScreen.tasks);
-    expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, '+ Task');
     expect(pageContainer(glasses.lastPage, 'nav').content, '(no tasks)');
     expect(
       pageContainer(glasses.lastPage, 'preview').content,
-      contains('No tasks yet'),
+      'Press to start a new task.',
     );
+    expect(pageContainer(glasses.lastPage, 'tasks-title').textColor, 4);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -725,7 +727,7 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.tasks);
     expect(pageContainer(glasses.lastPage, 'nav').content, contains('> Task B'));
-    expect(pageContainer(glasses.lastPage, 'tasks-title').content, 'TASKS');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, '+ Task');
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -752,8 +754,8 @@ void main() {
 
     await hud.openTasks(tasks, activeTaskId: 't4');
     final nav = pageContainer(glasses.lastPage, 'nav');
-    expect(nav.y, 40);
-    expect(nav.height, 248);
+    expect(nav.y, 44);
+    expect(nav.height, 244);
     expect(nav.content, contains('> Task 4'));
     expect(nav.content, contains('↑'));
     expect(nav.content, contains('↓'));
@@ -762,4 +764,208 @@ void main() {
     await hud.dispose();
     await glasses.dispose();
   });
+
+  test('new task button focuses, drafts a task, and sends from preview', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+    SavedTask? draft;
+    String? sentId;
+    String? sentPrompt;
+    hud.onCreateDraftTask = () {
+      draft = SavedTask(
+        id: 'draft-1',
+        title: 'New task',
+        isDraft: true,
+        createdAt: DateTime(2026, 12, 18),
+      );
+      return draft!;
+    };
+    hud.onSendNewTask = (taskId, prompt) async {
+      sentId = taskId;
+      sentPrompt = prompt;
+    };
+
+    final taskA = SavedTask(
+      id: 'a',
+      title: 'Task A',
+      prompts: const <String>['Find Modal Labs'],
+      rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')],
+      createdAt: DateTime(2026, 12, 17),
+    );
+    await hud.openTasks(<SavedTask>[taskA], activeTaskId: 'a');
+    expect(hud.newTaskFocused, isFalse);
+    var button = pageContainer(glasses.lastPage, 'tasks-title');
+    expect(button.content, '+ Task');
+    expect(button.width, 128);
+    expect(button.textColor, 2);
+    expect(button.borderWidth, 1);
+
+    glasses.emit(GlassesEventKind.text, 1);
+    await settle();
+    await settle();
+    expect(hud.newTaskFocused, isTrue);
+    button = pageContainer(glasses.lastPage, 'tasks-title');
+    expect(button.textColor, 4);
+    expect(button.borderWidth, 2);
+    expect(button.borderColor, 15);
+    final hoverNav = pageContainer(glasses.lastPage, 'nav');
+    expect(hoverNav.borderWidth, 0);
+    expect(hoverNav.textColor, 2);
+    expect(hoverNav.content, isNot(contains('>')));
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      'Press to start a new task.',
+    );
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(glasses.lastPage.first.name, 'tasks-title');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').textColor, 2);
+    final draftNav = pageContainer(glasses.lastPage, 'nav');
+    expect(draftNav.borderWidth, 1);
+    expect(draftNav.content, contains('> New task'));
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('Speak now'),
+    );
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(glasses.updates[2], contains('[ Send ]'));
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(sentId, 'draft-1');
+    expect(sentPrompt, isNotEmpty);
+    expect(hud.working, isTrue);
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('Working'),
+    );
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('chat terminal opens, hold-to-talk overlays composer, and send/cancel work', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+    String? followUp;
+    var stopCalls = 0;
+    hud.onSendFollowUp = (taskId, prompt) async {
+      followUp = prompt;
+    };
+    hud.onStopWorkingTask = () => stopCalls++;
+
+    final task = SavedTask(
+      id: 'a',
+      title: 'Task A',
+      prompts: const <String>['Find researchers'],
+      responses: const <String>['Found 1 result.'],
+      rows: <AutumnRow>[row('Avery Chen', 'Graph theory')],
+      createdAt: DateTime(2026, 12, 17),
+    );
+    await hud.openTasks(<SavedTask>[task], activeTaskId: 'a');
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.results);
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.entry);
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(hud.screen, HudScreen.chat);
+    final chat = glasses.lastPage.single;
+    expect(chat.name, 'chat');
+    expect(chat.id, 3);
+    expect(chat.capture, isTrue);
+    expect(chat.borderWidth, 1);
+    expect(chat.borderRadius, 12);
+    expect(chat.textColor, 4);
+    expect(chat.content, contains('/ Find researchers'));
+    expect(chat.content, contains('> Found 1 result.'));
+    expect(chat.content, contains('/ Waiting input...'));
+    expect(chat.content, contains('[Tap & hold to input]'));
+    expect(chat.content.split('\n').last, contains('[Tap & hold to input]'));
+
+    // Hold to talk opens the bottom composer over the dimmed chat.
+    glasses.emit(GlassesEventKind.system, 9);
+    await settle();
+    await settle();
+    expect(hud.chatComposerOpen, isTrue);
+    expect(glasses.lastPage, hasLength(2));
+    final dimChat = pageContainer(glasses.lastPage, 'chat');
+    final compose = pageContainer(glasses.lastPage, 'compose');
+    expect(dimChat.capture, isFalse);
+    expect(dimChat.textColor, 2);
+    expect(dimChat.zOrder, 0);
+    expect(compose.capture, isTrue);
+    expect(compose.textColor, 4);
+    expect(compose.zOrder, 1);
+    expect(compose.content, contains('■ Listening...'));
+    expect(compose.content, contains('[Release to finish recording]'));
+
+    // Release finishes listening and shows the fake Send/Cancel list.
+    glasses.emit(GlassesEventKind.system, 10);
+    await settle();
+    expect(glasses.updates[7], contains('> Send'));
+    expect(glasses.updates[7], contains('  Cancel'));
+    expect(glasses.updates[7], isNot(contains('Listening')));
+
+    // Scroll down selects Cancel; scroll up goes back to Send.
+    glasses.emit(GlassesEventKind.text, 2);
+    await settle();
+    expect(glasses.updates[7] ?? _lastComposerContent(glasses), contains('> Cancel'));
+    expect(glasses.updates[7] ?? _lastComposerContent(glasses), contains('  Send'));
+    glasses.emit(GlassesEventKind.text, 1);
+    await settle();
+    expect(glasses.updates[7] ?? _lastComposerContent(glasses), contains('> Send'));
+
+    // Send collapses the overlay and shows the working state.
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(followUp, isNotEmpty);
+    expect(hud.chatComposerOpen, isFalse);
+    expect(hud.working, isTrue);
+    final workingChat = pageContainer(glasses.lastPage, 'chat');
+    expect(workingChat.capture, isTrue);
+    expect(workingChat.content, contains('/ Working'));
+    expect(workingChat.content, contains('[Tap & hold to stop response]'));
+    expect(workingChat.content, contains('> Working'));
+
+    // Holding while working requests stop.
+    glasses.emit(GlassesEventKind.system, 9);
+    await settle();
+    expect(stopCalls, 1);
+
+    // Cancel path returns to idle chat and requires another hold.
+    await hud.updateTasks(<SavedTask>[task], workingTaskId: null, working: false);
+    glasses.emit(GlassesEventKind.system, 9);
+    await settle();
+    await settle();
+    expect(hud.chatComposerOpen, isTrue);
+    glasses.emit(GlassesEventKind.system, 10);
+    await settle();
+    glasses.emit(GlassesEventKind.text, 2);
+    await settle();
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    await settle();
+    expect(hud.chatComposerOpen, isFalse);
+    final idleChat = pageContainer(glasses.lastPage, 'chat');
+    expect(idleChat.capture, isTrue);
+    expect(idleChat.content, contains('/ Waiting input...'));
+    expect(idleChat.content, contains('[Tap & hold to input]'));
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
 }
+
+String _lastComposerContent(FakeGlasses glasses) =>
+    glasses.lastPage.firstWhere((container) => container.name == 'compose').content;

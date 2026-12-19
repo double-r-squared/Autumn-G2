@@ -6,6 +6,7 @@ class SavedTask {
   String title;
   bool titleCustomized;
   bool hasPrompted;
+  bool isDraft;
   List<String> prompts;
   List<AutumnRow> rows;
   String? outputKind;
@@ -28,6 +29,7 @@ class SavedTask {
     required this.title,
     this.titleCustomized = false,
     this.hasPrompted = false,
+    this.isDraft = false,
     List<String>? prompts,
     List<AutumnRow>? rows,
     this.outputKind,
@@ -94,6 +96,7 @@ class SavedTask {
       title: (json['title'] ?? 'Untitled task').toString(),
       titleCustomized: json['title_customized'] == true,
       hasPrompted: json['has_prompted'] == true || prompts.isNotEmpty,
+      isDraft: json['is_draft'] == true,
       prompts: prompts,
       rows: rows,
       outputKind: json['output_kind']?.toString(),
@@ -119,6 +122,7 @@ class SavedTask {
       'title': title,
       'title_customized': titleCustomized,
       'has_prompted': hasPrompted,
+      'is_draft': isDraft,
       'prompts': prompts,
       'rows': rows.map((row) => row.toJson()).toList(),
       'output_kind': outputKind,

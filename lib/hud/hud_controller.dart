@@ -11,9 +11,11 @@ import '../services/images/glasses_image_filter.dart';
 import '../services/images/image_loader.dart';
 import 'hud_text.dart';
 
-enum HudScreen { tasks, results, entry }
+enum HudScreen { tasks, results, entry, chat }
 
 enum _EntryMode { generic, headerText, headerImage }
+
+enum _ComposerPhase { listening, review }
 
 class _LoadedImage {
   final String url;
@@ -42,7 +44,15 @@ class HudController {
   static const int _counterId = 6;
   static const int _previewHeaderId = 7;
   static const int _tasksTitleId = 8;
+  static const int _chatId = 3;
+  static const int _composeId = 7;
   static const int _tasksTitleHeight = 40;
+  static const int _tasksButtonGap = 4;
+
+  static const String _demoNewTaskPrompt =
+      'find graph theory researchers working in Cascadia for at least five years';
+  static const String _demoFollowUpPrompt =
+      'also drop active professors and keep graph theory as the focus.';
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -50,6 +60,15 @@ class HudController {
   final Map<String, Uint8List> _filteredImages = <String, Uint8List>{};
   HudLayoutConfig _layout = const HudLayoutConfig();
   StreamSubscription<GlassesInputEvent>? _subscription;
+
+  // Wired by AppState.
+  SavedTask Function()? onCreateDraftTask;
+  void Function(String taskId)? onDiscardDraftTask;
+  Future<void> Function(String taskId, String prompt)? onSendNewTask;
+  Future<void> Function(String taskId, String prompt)? onSendFollowUp;
+  void Function()? onStopWorkingTask;
+  void Function()? onMicStart;
+  void Function()? onMicStop;
 
   List<SavedTask> _tasks = const <SavedTask>[];
   int _taskIndex = 0;
@@ -67,6 +86,30 @@ class HudController {
   bool _open = false;
   bool _busy = false;
 
+  bool _newTaskFocused = false;
+  String? _draftTaskId;
+  _ComposerPhase? _draftPhase;
+  String? _draftPrompt;
+
+  String? _workingTaskId;
+  int _workingTick = 0;
+  Timer? _workingTimer;
+
+  bool _chatComposerOpen = false;
+  _ComposerPhase? _composerPhase;
+  String? _composerPrompt;
+  int _composerSelection = 0;
+  String? _chatTaskId;
+  List<List<String>> _chatContentPages = const <List<String>>[];
+  int _chatContentPageIndex = 0;
+
+  bool _voiceActive = false;
+  bool _voiceForDraft = false;
+  String? _voiceDemoPrompt;
+  String? _voiceText;
+  Timer? _voiceFirstTimer;
+  Timer? _voiceFullTimer;
+
   HudScreen get screen => _screen;
   bool get isOpen => _open;
   List<SavedTask> get tasks => _tasks;
@@ -77,6 +120,9 @@ class HudController {
   int get pageCount => _pages.length;
   String? get outputKind => _outputKind;
   HudLayoutConfig get layout => _layout;
+  bool get newTaskFocused => _newTaskFocused;
+  bool get chatComposerOpen => _chatComposerOpen;
+  bool get working => _workingTaskId != null;
 
   AutumnRow? get _row =>
       _rows.isEmpty ? null : _rows[_rowIndex.clamp(0, _rows.length - 1)];
@@ -84,6 +130,18 @@ class HudController {
   HudEntryPage get _currentPage => _pages.isEmpty
       ? const HudEntryPage('No results yet.')
       : _pages[_pageIndex.clamp(0, _pages.length - 1)];
+
+  SavedTask? get _chatTask => _chatTaskId == null ? null : _taskById(_chatTaskId!);
+
+  SavedTask? _taskById(String id) {
+    for (final item in _tasks) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  bool _isWorking(String? id) =>
+      id != null && _workingTaskId != null && _workingTaskId == id;
 
   void setLayout(HudLayoutConfig layout) {
     _layout = layout;
@@ -99,6 +157,8 @@ class HudController {
       await _push(_taskContainers(), rebuild: true);
     } else if (_screen == HudScreen.results) {
       await _pushResultPage(rebuild: true);
+    } else if (_screen == HudScreen.chat) {
+      await _push(_chatContainers(), rebuild: true);
     }
   }
 
@@ -108,6 +168,12 @@ class HudController {
   }) async {
     _tasks = List<SavedTask>.from(tasks);
     _taskIndex = _taskIndexFor(activeTaskId);
+    _newTaskFocused = _tasks.isEmpty;
+    _draftTaskId = null;
+    _draftPhase = null;
+    _draftPrompt = null;
+    _stopVoice();
+    _resetChatState();
     _rows = const <AutumnRow>[];
     _outputKind = null;
     _outputSchema = null;
@@ -126,6 +192,12 @@ class HudController {
   }) async {
     _tasks = List<SavedTask>.from(tasks);
     _taskIndex = _taskIndexFor(taskId);
+    _newTaskFocused = false;
+    _draftTaskId = null;
+    _draftPhase = null;
+    _draftPrompt = null;
+    _stopVoice();
+    _resetChatState();
     final item = _tasks[_taskIndex];
     _rows = item.rows;
     _outputKind = item.outputKind;
@@ -147,6 +219,8 @@ class HudController {
   }) async {
     _tasks = const <SavedTask>[];
     _taskIndex = 0;
+    _newTaskFocused = false;
+    _resetChatState();
     if (rows != null) _rows = rows;
     _outputKind = kind;
     _outputSchema = schema;
@@ -166,6 +240,8 @@ class HudController {
   }) async {
     _tasks = const <SavedTask>[];
     _taskIndex = 0;
+    _newTaskFocused = false;
+    _resetChatState();
     _rows = rows;
     _outputKind = kind;
     _outputSchema = schema;
@@ -182,13 +258,139 @@ class HudController {
 
   Future<void> close() async {
     if (!_open) return;
+    _stopVoice();
+    _stopWorkingTimer();
     await _glasses.shutdownPage();
     _open = false;
   }
 
   Future<void> dispose() async {
+    _stopVoice();
+    _stopWorkingTimer();
     await _subscription?.cancel();
     _imageLoader.dispose();
+  }
+
+  void _resetChatState() {
+    _chatComposerOpen = false;
+    _composerPhase = null;
+    _composerPrompt = null;
+    _composerSelection = 0;
+    _chatTaskId = null;
+    _chatContentPages = const <List<String>>[];
+    _chatContentPageIndex = 0;
+  }
+
+  void _stopVoice() {
+    _voiceFirstTimer?.cancel();
+    _voiceFullTimer?.cancel();
+    _voiceFirstTimer = null;
+    _voiceFullTimer = null;
+    _voiceActive = false;
+    _voiceText = null;
+    _voiceDemoPrompt = null;
+    _voiceForDraft = false;
+  }
+
+  void _stopWorkingTimer() {
+    _workingTimer?.cancel();
+    _workingTimer = null;
+  }
+
+  void _syncWorkingTimer() {
+    if (_workingTaskId != null && _open) {
+      if (_workingTimer != null) return;
+      _workingTimer = Timer.periodic(const Duration(milliseconds: 550), (_) {
+        if (!_open || _workingTaskId == null) return;
+        _workingTick++;
+        unawaited(_refreshWorkingTick());
+      });
+    } else {
+      _stopWorkingTimer();
+    }
+  }
+
+  Future<void> _refreshWorkingTick() async {
+    if (_screen == HudScreen.tasks && _draftTaskId == null) {
+      await _updateContainerSafe(
+        _previewId,
+        'preview',
+        _taskPreviewText(),
+      );
+    } else if (_screen == HudScreen.chat) {
+      if (_chatComposerOpen) {
+        await _updateContainerSafe(_chatId, 'chat', _chatBackground());
+      } else {
+        await _updateContainerSafe(_chatId, 'chat', _chatPageText());
+      }
+    }
+  }
+
+  Future<void> _updateContainerSafe(
+    int id,
+    String name,
+    String content,
+  ) async {
+    try {
+      await _glasses.updateText(
+        containerId: id,
+        containerName: name,
+        content: content,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> updateTasks(
+    List<SavedTask> tasks, {
+    String? workingTaskId,
+    bool working = false,
+  }) async {
+    _tasks = List<SavedTask>.from(tasks);
+    if (_tasks.isEmpty) {
+      _taskIndex = 0;
+    } else {
+      _taskIndex = _taskIndex.clamp(0, _tasks.length - 1);
+    }
+    if (workingTaskId != null) {
+      _workingTaskId = workingTaskId;
+      _workingTick = 0;
+    } else if (!working) {
+      _workingTaskId = null;
+    }
+    _syncWorkingTimer();
+    if (!_open) return;
+    if (_screen == HudScreen.tasks && _draftTaskId == null) {
+      await _refreshTasksView();
+    } else if (_screen == HudScreen.chat) {
+      await _refreshChatView();
+    } else if (_screen == HudScreen.results && _tasks.isNotEmpty) {
+      final item = _tasks[_taskIndex];
+      if (item.rows.length != _rows.length) {
+        _rows = item.rows;
+        _outputKind = item.outputKind;
+        _outputSchema = item.schema;
+        _rowIndex = _rows.isEmpty ? 0 : _rowIndex.clamp(0, _rows.length - 1);
+        await _pushResultPage(rebuild: true);
+      }
+    }
+  }
+
+  Future<void> _refreshTasksView() async {
+    await _updateContainerSafe(_navId, 'nav', _taskNavText());
+    await _updateContainerSafe(_previewId, 'preview', _taskPreviewText());
+  }
+
+  Future<void> _refreshChatView() async {
+    final item = _chatTask;
+    if (item == null) return;
+    final wasLast = _chatContentPageIndex >= _chatContentPages.length - 1;
+    _rebuildChatPages(item);
+    if (wasLast) _chatContentPageIndex = _chatContentPages.length - 1;
+    if (_chatComposerOpen) {
+      await _updateContainerSafe(_chatId, 'chat', _chatBackground());
+    } else {
+      await _updateContainerSafe(_chatId, 'chat', _chatPageText());
+    }
   }
 
   void _handle(GlassesInputEvent event) {
@@ -200,15 +402,38 @@ class HudController {
         event.kind == GlassesEventKind.system && event.type == 3;
     final isUp = event.kind == GlassesEventKind.text && event.type == 1;
     final isDown = event.kind == GlassesEventKind.text && event.type == 2;
+    final isLong = event.kind == GlassesEventKind.system && event.type == 9;
+    final isLongRelease =
+        event.kind == GlassesEventKind.system && event.type == 10;
 
     switch (_screen) {
       case HudScreen.tasks:
+        if (_draftTaskId != null) {
+          if (_draftPhase == _ComposerPhase.listening) {
+            if (isClick) {
+              _finalizeDraft();
+            } else if (isDouble) {
+              _cancelDraft();
+            }
+          } else if (_draftPhase == _ComposerPhase.review) {
+            if (isClick) {
+              _sendDraft();
+            } else if (isDouble) {
+              _restartDraftVoice();
+            }
+          }
+          return;
+        }
         if (isUp) {
           _moveTask(-1);
         } else if (isDown) {
           _moveTask(1);
         } else if (isClick) {
-          unawaited(_openTaskResults());
+          if (_newTaskFocused) {
+            _startNewTaskDraft();
+          } else {
+            unawaited(_openTaskResults());
+          }
         } else if (isDouble) {
           unawaited(close());
         }
@@ -219,7 +444,11 @@ class HudController {
         } else if (isDown) {
           _moveRow(1);
         } else if (isClick) {
-          unawaited(_openEntry());
+          if (_rows.isEmpty && _tasks.isNotEmpty) {
+            unawaited(_openChat());
+          } else {
+            unawaited(_openEntry());
+          }
         } else if (isDouble) {
           if (_tasks.isNotEmpty) {
             unawaited(_backToTasks());
@@ -233,11 +462,408 @@ class HudController {
           unawaited(_scrollEntry(1));
         } else if (isUp) {
           unawaited(_scrollEntry(-1));
+        } else if (isClick) {
+          unawaited(_openChat());
         } else if (isDouble) {
           unawaited(_backToResults());
         }
         break;
+      case HudScreen.chat:
+        _handleChatInput(
+          isClick: isClick,
+          isDouble: isDouble,
+          isUp: isUp,
+          isDown: isDown,
+          isLong: isLong,
+          isLongRelease: isLongRelease,
+        );
+        break;
     }
+  }
+
+  void _handleChatInput({
+    required bool isClick,
+    required bool isDouble,
+    required bool isUp,
+    required bool isDown,
+    required bool isLong,
+    required bool isLongRelease,
+  }) {
+    if (_chatComposerOpen) {
+      if (_composerPhase == _ComposerPhase.listening) {
+        if (isLongRelease) {
+          _finishChatVoice();
+        } else if (isDouble) {
+          _cancelChatComposer();
+        }
+        return;
+      }
+      if (_composerPhase == _ComposerPhase.review) {
+        if (isDown && _composerSelection != 1) {
+          _composerSelection = 1;
+          unawaited(_refreshComposer());
+        } else if (isUp && _composerSelection != 0) {
+          _composerSelection = 0;
+          unawaited(_refreshComposer());
+        } else if (isClick) {
+          if (_composerSelection == 1) {
+            _cancelChatComposer();
+          } else {
+            _sendChatComposer();
+          }
+        } else if (isDouble) {
+          _cancelChatComposer();
+        }
+      }
+      return;
+    }
+    final working = _isWorking(_chatTaskId);
+    if (isLong) {
+      if (working) {
+        onStopWorkingTask?.call();
+      } else {
+        _openChatComposer();
+      }
+      return;
+    }
+    if (isDouble) {
+      unawaited(_backFromChat());
+      return;
+    }
+    if (isDown) {
+      unawaited(_scrollChat(1));
+    } else if (isUp) {
+      unawaited(_scrollChat(-1));
+    }
+  }
+
+  void _startNewTaskDraft() {
+    final draft = onCreateDraftTask?.call();
+    if (draft == null) return;
+    if (!_tasks.any((item) => item.id == draft.id)) {
+      _tasks = <SavedTask>[draft, ..._tasks];
+    }
+    _taskIndex = 0;
+    _newTaskFocused = false;
+    _draftTaskId = draft.id;
+    _draftPhase = _ComposerPhase.listening;
+    _draftPrompt = null;
+    _startVoice(
+      prompt: _demoNewTaskPrompt,
+      forDraft: true,
+    );
+    unawaited(_push(_taskContainers(), rebuild: true));
+  }
+
+  void _cancelDraft() {
+    final id = _draftTaskId;
+    _stopVoice();
+    onMicStop?.call();
+    _draftTaskId = null;
+    _draftPhase = null;
+    _draftPrompt = null;
+    if (id != null) {
+      _tasks = _tasks.where((item) => item.id != id).toList();
+      onDiscardDraftTask?.call(id);
+    }
+    _newTaskFocused = _tasks.isEmpty;
+    _taskIndex = 0;
+    unawaited(_push(_taskContainers(), rebuild: true));
+  }
+
+  void _finalizeDraft() {
+    if (_draftPhase != _ComposerPhase.listening) return;
+    _voiceFirstTimer?.cancel();
+    _voiceFullTimer?.cancel();
+    _voiceActive = false;
+    onMicStop?.call();
+    final prompt = (_voiceText?.trim().isNotEmpty ?? false)
+        ? _voiceText!.trim()
+        : (_voiceDemoPrompt ?? _demoNewTaskPrompt);
+    _draftPrompt = prompt;
+    _draftPhase = _ComposerPhase.review;
+    unawaited(_refreshDraftPreview());
+  }
+
+  void _restartDraftVoice() {
+    if (_draftPhase != _ComposerPhase.review) return;
+    _draftPrompt = null;
+    _draftPhase = _ComposerPhase.listening;
+    _startVoice(prompt: _demoNewTaskPrompt, forDraft: true);
+    unawaited(_refreshDraftPreview());
+  }
+
+  void _sendDraft() {
+    final id = _draftTaskId;
+    final prompt = _draftPrompt?.trim() ?? '';
+    if (id == null || prompt.isEmpty) return;
+    _stopVoice();
+    onMicStop?.call();
+    _draftTaskId = null;
+    _draftPhase = null;
+    _draftPrompt = null;
+    _workingTaskId = id;
+    _workingTick = 0;
+    _syncWorkingTimer();
+    unawaited(onSendNewTask?.call(id, prompt) ?? Future<void>.value());
+    unawaited(_push(_taskContainers(), rebuild: true));
+  }
+
+  Future<void> _refreshDraftPreview() async {
+    await _updateContainerSafe(
+      _previewId,
+      'preview',
+      _taskPreviewText(),
+    );
+  }
+
+  void _startVoice({required String prompt, required bool forDraft}) {
+    _stopVoice();
+    _voiceActive = true;
+    _voiceForDraft = forDraft;
+    _voiceDemoPrompt = prompt;
+    _voiceText = '';
+    onMicStart?.call();
+    final words = prompt.trim().split(RegExp(r'\s+'));
+    final first = words.take(2).join(' ');
+    _voiceFirstTimer = Timer(const Duration(milliseconds: 450), () {
+      if (!_voiceActive) return;
+      _voiceText = first;
+      unawaited(_refreshVoiceView());
+    });
+    _voiceFullTimer = Timer(const Duration(milliseconds: 1050), () {
+      if (!_voiceActive) return;
+      _voiceText = prompt;
+      unawaited(_refreshVoiceView());
+    });
+  }
+
+  Future<void> _refreshVoiceView() async {
+    if (_voiceForDraft && _draftTaskId != null) {
+      await _updateContainerSafe(
+        _previewId,
+        'preview',
+        _taskPreviewText(),
+      );
+      return;
+    }
+    if (_chatComposerOpen && _composerPhase == _ComposerPhase.listening) {
+      await _refreshComposer();
+    }
+  }
+
+  void _openChatComposer() {
+    _chatComposerOpen = true;
+    _composerPhase = _ComposerPhase.listening;
+    _composerPrompt = null;
+    _composerSelection = 0;
+    _startVoice(prompt: _demoFollowUpPrompt, forDraft: false);
+    unawaited(_push(_chatContainers(), rebuild: true));
+  }
+
+  void _finishChatVoice() {
+    if (_composerPhase != _ComposerPhase.listening) return;
+    _voiceFirstTimer?.cancel();
+    _voiceFullTimer?.cancel();
+    _voiceActive = false;
+    onMicStop?.call();
+    final prompt = (_voiceText?.trim().isNotEmpty ?? false)
+        ? _voiceText!.trim()
+        : (_voiceDemoPrompt ?? _demoFollowUpPrompt);
+    _composerPrompt = prompt;
+    _composerPhase = _ComposerPhase.review;
+    _composerSelection = 0;
+    unawaited(_refreshComposer());
+  }
+
+  void _cancelChatComposer() {
+    _stopVoice();
+    onMicStop?.call();
+    _chatComposerOpen = false;
+    _composerPhase = null;
+    _composerPrompt = null;
+    _composerSelection = 0;
+    unawaited(_push(_chatContainers(), rebuild: true));
+  }
+
+  void _sendChatComposer() {
+    final task = _chatTask;
+    final prompt = _composerPrompt?.trim() ?? '';
+    if (task == null || prompt.isEmpty) return;
+    _stopVoice();
+    onMicStop?.call();
+    _chatComposerOpen = false;
+    _composerPhase = null;
+    _composerPrompt = null;
+    _composerSelection = 0;
+    _workingTaskId = task.id;
+    _workingTick = 0;
+    _syncWorkingTimer();
+    unawaited(onSendFollowUp?.call(task.id, prompt) ?? Future<void>.value());
+    _rebuildChatPages(task);
+    _chatContentPageIndex = _chatContentPages.length - 1;
+    unawaited(_push(_chatContainers(), rebuild: true));
+  }
+
+  Future<void> _refreshComposer() async {
+    final text = _composeText();
+    await _updateContainerSafe(_composeId, 'compose', text);
+  }
+
+  String _composeText() {
+    if (_composerPhase == _ComposerPhase.listening) {
+      return composeListeningText(_voiceText ?? '');
+    }
+    return composeReviewText(
+      _composerPrompt ?? '',
+      cancelSelected: _composerSelection == 1,
+    );
+  }
+
+  Future<void> _openChat() async {
+    if (_tasks.isEmpty) return;
+    final item = _tasks[_taskIndex.clamp(0, _tasks.length - 1)];
+    _chatTaskId = item.id;
+    _chatComposerOpen = false;
+    _composerPhase = null;
+    _composerPrompt = null;
+    _composerSelection = 0;
+    _rebuildChatPages(item);
+    _chatContentPageIndex = _chatContentPages.length - 1;
+    _screen = HudScreen.chat;
+    await _push(_chatContainers(), rebuild: true);
+  }
+
+  void _rebuildChatPages(SavedTask item) {
+    final responses = <String>[
+      for (final response in item.responses)
+        if (response.trim().isNotEmpty) response.trim(),
+    ];
+    if (responses.isEmpty) {
+      final answer = item.answer?.trim();
+      final message = item.lastMessage?.trim();
+      if (answer != null && answer.isNotEmpty) {
+        responses.add(answer);
+      } else if (message != null && message.isNotEmpty) {
+        responses.add(message);
+      }
+    }
+    final lines = chatContentLines(
+      prompts: item.prompts,
+      responses: responses,
+      working: _isWorking(item.id),
+      tick: _workingTick,
+    );
+    _chatContentPages = paginateChatContent(lines);
+  }
+
+  Future<void> _scrollChat(int delta) async {
+    if (_chatContentPages.length < 2) return;
+    final next = (_chatContentPageIndex + delta)
+        .clamp(0, _chatContentPages.length - 1);
+    if (next == _chatContentPageIndex) return;
+    _chatContentPageIndex = next;
+    await _updateContainerSafe(_chatId, 'chat', _chatPageText());
+  }
+
+  Future<void> _backFromChat() async {
+    final task = _chatTask;
+    _stopVoice();
+    onMicStop?.call();
+    _resetChatState();
+    if (task == null || _tasks.isEmpty) {
+      _screen = HudScreen.tasks;
+      await _push(_taskContainers(), rebuild: true);
+      return;
+    }
+    _taskIndex = _tasks.indexWhere((item) => item.id == task.id);
+    if (_taskIndex < 0) _taskIndex = 0;
+    _rows = task.rows;
+    _outputKind = task.outputKind;
+    _outputSchema = task.schema;
+    _rowIndex = 0;
+    _resetEntry();
+    _screen = HudScreen.results;
+    await _pushResultPage(rebuild: true);
+  }
+
+  String _chatPageText() {
+    final pages = _chatContentPages;
+    if (pages.isEmpty) {
+      return chatPageText(
+        const <String>[],
+        working: _isWorking(_chatTaskId),
+        tick: _workingTick,
+      );
+    }
+    final index = _chatContentPageIndex.clamp(0, pages.length - 1);
+    return chatPageText(
+      pages[index],
+      working: _isWorking(_chatTaskId),
+      tick: _workingTick,
+    );
+  }
+
+  String _chatBackground() {
+    final pages = _chatContentPages;
+    if (pages.isEmpty) return '';
+    final index = _chatContentPageIndex.clamp(0, pages.length - 1);
+    return chatBackgroundText(pages[index]);
+  }
+
+  List<HudTextContainer> _chatContainers() {
+    if (_chatComposerOpen) {
+      return <HudTextContainer>[
+        HudTextContainer(
+          id: _chatId,
+          name: 'chat',
+          x: 0,
+          y: 0,
+          width: HudLayout.canvasWidth,
+          height: HudLayout.canvasHeight,
+          content: _chatBackground(),
+          borderWidth: 1,
+          borderColor: 8,
+          borderRadius: 12,
+          padding: 6,
+          textColor: 2,
+          zOrder: 0,
+        ),
+        HudTextContainer(
+          id: _composeId,
+          name: 'compose',
+          x: 4,
+          y: 130,
+          width: HudLayout.canvasWidth - 8,
+          height: 154,
+          content: _composeText(),
+          capture: true,
+          borderWidth: 1,
+          borderColor: 8,
+          borderRadius: 12,
+          padding: 6,
+          textColor: 4,
+          zOrder: 1,
+        ),
+      ];
+    }
+    return <HudTextContainer>[
+      HudTextContainer(
+        id: _chatId,
+        name: 'chat',
+        x: 0,
+        y: 0,
+        width: HudLayout.canvasWidth,
+        height: HudLayout.canvasHeight,
+        content: _chatPageText(),
+        capture: true,
+        borderWidth: 1,
+        borderColor: 8,
+        borderRadius: 12,
+        padding: 6,
+        textColor: 4,
+      ),
+    ];
   }
 
   int _taskIndexFor(String? taskId) {
@@ -250,6 +876,25 @@ class HudController {
   }
 
   void _moveTask(int delta) {
+    if (_draftTaskId != null) return;
+    if (_tasks.isEmpty) {
+      _newTaskFocused = true;
+      unawaited(_push(_taskContainers(), rebuild: true));
+      return;
+    }
+    if (_newTaskFocused) {
+      if (delta > 0) {
+        _newTaskFocused = false;
+        _taskIndex = 0;
+        unawaited(_push(_taskContainers(), rebuild: true));
+      }
+      return;
+    }
+    if (delta < 0 && _taskIndex == 0) {
+      _newTaskFocused = true;
+      unawaited(_push(_taskContainers(), rebuild: true));
+      return;
+    }
     if (_tasks.length < 2) return;
     _taskIndex = (_taskIndex + delta) % _tasks.length;
     if (_taskIndex < 0) _taskIndex += _tasks.length;
@@ -280,6 +925,14 @@ class HudController {
   Future<void> _openTaskResults() async {
     if (_tasks.isEmpty || _busy) return;
     final item = _tasks[_taskIndex.clamp(0, _tasks.length - 1)];
+    if (item.rows.isEmpty && (item.hasPrompted || _isWorking(item.id))) {
+      _chatTaskId = item.id;
+      _rebuildChatPages(item);
+      _chatContentPageIndex = _chatContentPages.length - 1;
+      _screen = HudScreen.chat;
+      await _push(_chatContainers(), rebuild: true);
+      return;
+    }
     _rows = item.rows;
     _outputKind = item.outputKind;
     _outputSchema = item.schema;
@@ -294,7 +947,9 @@ class HudController {
     _outputKind = null;
     _outputSchema = null;
     _rowIndex = 0;
+    _newTaskFocused = _tasks.isEmpty;
     _resetEntry();
+    _resetChatState();
     _screen = HudScreen.tasks;
     await _push(_taskContainers(), rebuild: true);
   }
@@ -724,29 +1379,51 @@ class HudController {
     if (_tasks.isEmpty) return '(no tasks)';
     return windowedNav(
       _tasks.map((item) => item.title).toList(),
-      _taskIndex,
+      _newTaskFocused ? -1 : _taskIndex,
       window: taskNavWindow,
       maxChars: _layout.navMaxChars,
+      showSelection: !_newTaskFocused,
     );
   }
 
   String _taskPreviewText() {
+    if (_newTaskFocused) return 'Press to start a new task.';
     if (_tasks.isEmpty) {
-      return 'No tasks yet.\n\nCreate a task on the phone, then open the HUD.';
+      return 'Press + Task to create a new task.';
     }
     final index = _taskIndex.clamp(0, _tasks.length - 1);
+    final item = _tasks[index];
+    if (_draftTaskId != null && item.id == _draftTaskId) {
+      return draftComposerText(
+        prompt: _draftPhase == _ComposerPhase.review
+            ? (_draftPrompt ?? '')
+            : (_voiceText ?? ''),
+        review: _draftPhase == _ComposerPhase.review,
+      );
+    }
+    final working = _isWorking(item.id);
     return taskPreview(
-      _tasks[index],
+      item,
       index,
       _tasks.length,
       maxChars: _layout.previewMaxChars,
+      working: working,
+      workingLabel: 'Working${workingDots(_workingTick)}',
     );
   }
 
   List<HudTextContainer> _taskContainers() => <HudTextContainer>[
         _tasksTitleContainer(),
-        _navContainer(_taskNavText(), belowTitle: true),
-        _previewContainer(_taskPreviewText()),
+        _navContainer(
+          _taskNavText(),
+          belowTitle: true,
+          textColor: _newTaskFocused ? 2 : null,
+          borderWidth: _newTaskFocused ? 0 : 1,
+        ),
+        _previewContainer(
+          _taskPreviewText(),
+          textColor: _newTaskFocused ? 3 : null,
+        ),
       ];
 
   HudTextContainer _tasksTitleContainer() {
@@ -757,8 +1434,12 @@ class HudController {
       y: 0,
       width: _layout.navWidth,
       height: _tasksTitleHeight,
-      content: 'TASKS',
+      content: '+ Task',
+      borderWidth: _newTaskFocused ? 2 : 1,
+      borderColor: _newTaskFocused ? 15 : 8,
+      borderRadius: 12,
       padding: 6,
+      textColor: _newTaskFocused ? 4 : 2,
     );
   }
 
@@ -872,18 +1553,18 @@ class HudController {
     String content, {
     int? textColor,
     bool belowTitle = false,
+    int borderWidth = 1,
   }) {
+    final top = belowTitle ? _tasksTitleHeight + _tasksButtonGap : 0;
     return HudTextContainer(
       id: _navId,
       name: 'nav',
       x: 0,
-      y: belowTitle ? _tasksTitleHeight : 0,
+      y: top,
       width: _layout.navWidth,
-      height: belowTitle
-          ? HudLayout.canvasHeight - _tasksTitleHeight
-          : HudLayout.canvasHeight,
+      height: HudLayout.canvasHeight - top,
       content: content,
-      borderWidth: 1,
+      borderWidth: borderWidth,
       borderColor: 8,
       borderRadius: 12,
       padding: 6,
@@ -891,7 +1572,11 @@ class HudController {
     );
   }
 
-  HudTextContainer _previewContainer(String content, {bool compact = false}) {
+  HudTextContainer _previewContainer(
+    String content, {
+    bool compact = false,
+    int? textColor,
+  }) {
     return HudTextContainer(
       id: _previewId,
       name: 'preview',
@@ -902,6 +1587,7 @@ class HudController {
       content: content,
       capture: true,
       padding: 6,
+      textColor: textColor,
     );
   }
 

@@ -358,4 +358,58 @@ void main() {
     expect(text, contains('Extra check: unsure'));
     expect(text, isNot(contains('Name: Avery Chen')));
   });
+
+  test('chat terminal pages keep footer pinned and prefix user/assistant turns', () {
+    final lines = chatContentLines(
+      prompts: const <String>['Find graph theory researchers'],
+      responses: const <String>['**Found** 16 rows.'],
+      working: false,
+    );
+    expect(lines, contains('/ Find graph theory researchers'));
+    expect(lines, contains('> Found 16 rows.'));
+    final pages = paginateChatContent(lines);
+    final text = chatPageText(pages.first, working: false);
+    final split = text.split('\n');
+    expect(split, hasLength(chatPageLines));
+    expect(split.last, contains('/ Waiting input...'));
+    expect(split.last, contains('[Tap & hold to input]'));
+    expect(split[chatPageContentLines], chatDivider);
+
+    final workingLines = chatContentLines(
+      prompts: const <String>['Find graph theory researchers'],
+      responses: const <String>['**Found** 16 rows.'],
+      working: true,
+      tick: 2,
+    );
+    final working = chatPageText(
+      paginateChatContent(workingLines).first,
+      working: true,
+      tick: 2,
+    );
+    expect(working, contains('> Working...'));
+    expect(working.split('\n').last, contains('/ Working'));
+    expect(working.split('\n').last, contains('[Tap & hold to stop response]'));
+  });
+
+  test('chat composer hides listening once transcript starts and shows Send/Cancel', () {
+    final listening = composeListeningText('');
+    expect(listening, contains('■ Listening...'));
+    expect(listening, contains('[Release to finish recording]'));
+    final withWord = composeListeningText('find graph');
+    expect(withWord, isNot(contains('Listening')));
+    expect(withWord, contains('find graph'));
+    expect(withWord, contains('[Release to finish recording]'));
+    final review = composeReviewText(
+      'find graph theory researchers',
+      cancelSelected: false,
+    );
+    expect(review, contains('> Send'));
+    expect(review, contains('  Cancel'));
+    final cancel = composeReviewText(
+      'find graph theory researchers',
+      cancelSelected: true,
+    );
+    expect(cancel, contains('  Send'));
+    expect(cancel, contains('> Cancel'));
+  });
 }

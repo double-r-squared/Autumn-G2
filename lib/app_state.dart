@@ -20,6 +20,10 @@ enum AppTab { assistant, settings }
 
 enum FixtureSample { graphTheory, doctoral, profile }
 
+class _HudTaskStopped implements Exception {
+  const _HudTaskStopped();
+}
+
 class AppState extends ChangeNotifier {
   AppState({
     SettingsStore? settingsStore,
@@ -36,7 +40,14 @@ class AppState extends ChangeNotifier {
     if (_resetHook) _resetTasks();
     if (_profileHook) fixtureSample = FixtureSample.profile;
     if (_doctoralHook) fixtureSample = FixtureSample.doctoral;
-    _hud = HudController(_glasses, layout: hudLayout);
+    _hud = HudController(_glasses, layout: hudLayout)
+      ..onCreateDraftTask = _createHudDraftTask
+      ..onDiscardDraftTask = _discardHudDraftTask
+      ..onSendNewTask = _sendHudNewTask
+      ..onSendFollowUp = _sendHudFollowUp
+      ..onStopWorkingTask = stopHudTask
+      ..onMicStart = _startHudMic
+      ..onMicStop = _stopHudMic;
     _connectionSub = _glasses.connectionState.listen(_onConnection);
     _inputSub = _glasses.inputEvents.listen(_onInput);
     _glasses.initialize();
@@ -74,6 +85,8 @@ class AppState extends ChangeNotifier {
   int _previewChars = HudLayoutConfig.defaultPreviewChars;
   int _taskSequence = 0;
   Future<void>? _cannedSeedFuture;
+  bool _stopHudRequested = false;
+  bool _fetchingHudRows = false;
   bool _disposed = false;
 
   AppTab tab = AppTab.assistant;
@@ -307,6 +320,63 @@ class AppState extends ChangeNotifier {
     if (!useFixture && !_remoteRowsLoaded.contains(id) && hasSavedApiKey) {
       unawaited(_loadRemoteRows(item));
     }
+  }
+
+  SavedTask _createHudDraftTask() {
+    final now = DateTime.now();
+    _taskSequence++;
+    final item = SavedTask(
+      id: 'task-${now.microsecondsSinceEpoch}-$_taskSequence',
+      title: 'New task',
+      isDraft: true,
+      createdAt: now,
+    );
+    _tasks.insert(0, item);
+    _saveTasks();
+    notifyListeners();
+    return item;
+  }
+
+  void _discardHudDraftTask(String taskId) {
+    _tasks.removeWhere((item) => item.id == taskId && item.isDraft);
+    _saveTasks();
+    notifyListeners();
+  }
+
+  Future<void> _sendHudNewTask(String taskId, String prompt) async {
+    final target = _taskById(taskId);
+    if (target == null) return;
+    target.isDraft = false;
+    await _runTask(target, prompt, preservePrompt: true);
+  }
+
+  Future<void> _sendHudFollowUp(String taskId, String prompt) async {
+    final target = _taskById(taskId);
+    if (target == null) return;
+    await _runTask(target, prompt, preservePrompt: true);
+  }
+
+  void _startHudMic() {
+    if (useFixture) return;
+    final glasses = _glasses;
+    if (glasses is GlassesMicrophone) {
+      unawaited((glasses as GlassesMicrophone).startMicrophone());
+    }
+  }
+
+  void _stopHudMic() {
+    if (useFixture) return;
+    final glasses = _glasses;
+    if (glasses is GlassesMicrophone) {
+      unawaited((glasses as GlassesMicrophone).stopMicrophone());
+    }
+  }
+
+  void stopHudTask() {
+    if (!busy) return;
+    _stopHudRequested = true;
+    _busyLabel = 'Stopping...';
+    notifyListeners();
   }
 
   void closeTask() {
@@ -676,15 +746,25 @@ class AppState extends ChangeNotifier {
     String? text, {
     List<AutumnPendingFile> attachments = const <AutumnPendingFile>[],
   }) async {
+    final target = activeTask ?? createTask(notify: false);
+    return _runTask(target, text, attachments: attachments);
+  }
+
+  Future<void> _runTask(
+    SavedTask target,
+    String? text, {
+    List<AutumnPendingFile> attachments = const <AutumnPendingFile>[],
+    bool preservePrompt = false,
+  }) async {
     final input = (text ?? '').trim();
     if (input.isEmpty || busy) return;
     final files = List<AutumnPendingFile>.from(attachments);
 
-    final target = activeTask ?? createTask(notify: false);
     final wasFirstPrompt = !target.hasPrompted;
     if (wasFirstPrompt && !target.titleCustomized) {
       target.title = _taskTitleFromPrompt(input);
     }
+    target.isDraft = false;
     target.hasPrompted = true;
     target.prompts.add(input);
     target.error = null;
@@ -700,8 +780,15 @@ class AppState extends ChangeNotifier {
     busy = true;
     task = null;
     _busyLabel = null;
+    _stopHudRequested = false;
+    _fetchingHudRows = false;
     _saveTasks();
     notifyListeners();
+    if (_hud.isOpen) {
+      unawaited(
+        _hud.updateTasks(_tasks, workingTaskId: target.id, working: true),
+      );
+    }
     var completed = false;
 
     try {
@@ -756,10 +843,15 @@ class AppState extends ChangeNotifier {
       }
       _busyLabel = null;
       notifyListeners();
+      if (_hud.isOpen) {
+        unawaited(
+          _hud.updateTasks(_tasks, workingTaskId: target.id, working: true),
+        );
+      }
 
       void applyTaskUpdate(AutumnTask update) {
         task = update;
-        if (useFixture) {
+        if (useFixture && !preservePrompt) {
           final fixtureName = update.name?.trim();
           if (fixtureName != null &&
               fixtureName.isNotEmpty &&
@@ -800,11 +892,25 @@ class AppState extends ChangeNotifier {
         task!.id,
         onUpdate: (update) {
           if (_disposed || busy == false) return;
+          if (_stopHudRequested) throw const _HudTaskStopped();
           applyTaskUpdate(update);
+          _saveTasks();
+          if (_hud.isOpen) {
+            unawaited(
+              _hud.updateTasks(
+                _tasks,
+                workingTaskId: target.id,
+                working: true,
+              ),
+            );
+            _maybeFetchHudRows(api, target, update);
+          }
           notifyListeners();
         },
       );
+      if (_stopHudRequested) throw const _HudTaskStopped();
       applyTaskUpdate(finished);
+      _saveTasks();
       notifyListeners();
 
       if (finished.failed) {
@@ -824,24 +930,66 @@ class AppState extends ChangeNotifier {
       _remoteRowsLoaded.add(target.id);
       _saveTasks();
       if (_hud.isOpen) {
-        final activeId =
-            _activeTaskId ?? _taskIdForPrompt(_promptForSample(fixtureSample));
-        await _hud.openTasks(_tasks, activeTaskId: activeId);
+        await _hud.updateTasks(
+          _tasks,
+          workingTaskId: null,
+          working: false,
+        );
       }
       completed = true;
+    } on _HudTaskStopped {
+      completed = false;
     } on Object catch (e) {
       target.error = e.toString();
       _saveTasks();
     } finally {
       _busyLabel = null;
       busy = false;
+      _stopHudRequested = false;
+      _fetchingHudRows = false;
       notifyListeners();
+      if (_hud.isOpen) {
+        unawaited(
+          _hud.updateTasks(_tasks, workingTaskId: null, working: false),
+        );
+      }
       if (completed && !useFixture && !_disposed) {
         unawaited(refreshTasks());
       }
     }
   }
 
+  void _maybeFetchHudRows(
+    AutumnApi api,
+    SavedTask target,
+    AutumnTask update,
+  ) {
+    if (_fetchingHudRows || update.rowCount <= target.rows.length) return;
+    _fetchingHudRows = true;
+    unawaited(() async {
+      try {
+        final output = await api.rows(update.id);
+        if (_disposed || output.rows.isEmpty) return;
+        target.rows = output.rows;
+        target.outputKind = output.kind ?? target.outputKind;
+        target.schema = output.schema ?? target.schema;
+        target.remoteRowCount = output.rows.length;
+        _saveTasks();
+        notifyListeners();
+        if (_hud.isOpen) {
+          await _hud.updateTasks(
+            _tasks,
+            workingTaskId: target.id,
+            working: true,
+          );
+        }
+      } catch (_) {
+        // Partial output is best-effort until completion.
+      } finally {
+        _fetchingHudRows = false;
+      }
+    }());
+  }
   Future<void> connectGlasses() async {
     await _glasses.initialize();
     if (!_disposed) notifyListeners();

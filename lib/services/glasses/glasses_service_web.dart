@@ -12,7 +12,11 @@ external JSPromise<JSObject> _waitForEvenAppBridge();
 external JSAny? get _flutterInAppWebView;
 
 class WebGlassesService
-    implements GlassesService, HudRenderer, HudImageRenderer {
+    implements
+        GlassesService,
+        HudRenderer,
+        HudImageRenderer,
+        GlassesMicrophone {
   final _stateController = StreamController<GlassesConnectionState>.broadcast();
   final _inputController = StreamController<GlassesInputEvent>.broadcast();
 
@@ -245,6 +249,37 @@ class WebGlassesService
     await bridge
         .callMethod<JSPromise<JSAny?>>('textContainerUpgrade'.toJS, payload)
         .toDart;
+  }
+
+  @override
+  Future<bool> startMicrophone() async {
+    final bridge = _bridge;
+    if (bridge == null) return false;
+    try {
+      final result = await bridge
+          .callMethod<JSPromise<JSAny?>>(
+            'audioControl'.toJS,
+            true.toJS,
+            'glasses'.toJS,
+          )
+          .toDart;
+      if (result == null) return true;
+      if (result.isA<JSBoolean>()) return (result as JSBoolean).toDart;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stopMicrophone() async {
+    final bridge = _bridge;
+    if (bridge == null) return;
+    try {
+      await bridge
+          .callMethod<JSPromise<JSAny?>>('audioControl'.toJS, false.toJS)
+          .toDart;
+    } catch (_) {}
   }
 
   @override

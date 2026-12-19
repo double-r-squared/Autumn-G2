@@ -49,11 +49,12 @@ String windowedNav(
   int active, {
   int window = navWindow,
   int maxChars = navMaxChars,
+  bool showSelection = true,
 }) {
   if (labels.isEmpty) return '(no results)';
 
   final count = labels.length;
-  final index = active.clamp(0, count - 1);
+  final index = showSelection ? active.clamp(0, count - 1) : 0;
   final size = window < count ? window : count;
 
   var start = (index - size ~/ 2).clamp(0, count - size);
@@ -65,7 +66,7 @@ String windowedNav(
   final lines = <String>[];
   if (start > 0) lines.add(_centeredNavGlyph('↑', maxChars));
   for (var i = start; i < end; i++) {
-    final prefix = i == index ? '> ' : '  ';
+    final prefix = showSelection && i == index ? '> ' : '  ';
     lines.add('$prefix${truncate(oneLine(labels[i]), maxChars)}');
   }
   if (end < count) lines.add(_centeredNavGlyph('↓', maxChars));
@@ -232,10 +233,14 @@ String taskPreview(
   int index,
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,
+  bool working = false,
+  String workingLabel = 'Working...',
 }) {
   final count = item.resultCount;
   final title = truncate(oneLine(item.title), 44);
-  final countLine = '$count ${count == 1 ? 'result' : 'results'}';
+  final countLine = working
+      ? workingLabel
+      : '$count ${count == 1 ? 'result' : 'results'}';
   final names = item.rows
       .map(
         (row) => truncate(
@@ -251,6 +256,189 @@ String taskPreview(
   if (names.length > 4) shown.add('...');
   final nameList = shown.isEmpty ? '' : '\n\n${shown.join('\n')}';
   return truncate('$title\n$countLine$nameList', maxChars);
+}
+
+String workingDots(int tick) => '.' * ((tick % 3) + 1);
+
+String hudPlainText(String input) {
+  var text = preserveLines(input);
+  text = text.replaceAllMapped(
+    RegExp(r'\[([^\]]+)\]\(([^)]+)\)'),
+    (match) => match.group(1) ?? '',
+  );
+  text = text.replaceAll(RegExp(r'\*\*|__|~~|`'), '');
+  text = text.replaceAll(
+    RegExp(r'^\s{0,3}#{1,6}\s*', multiLine: true),
+    '',
+  );
+  return text.trim();
+}
+
+List<String> _prefixWrappedLines(
+  String raw,
+  String prefix, {
+  int columns = entryLineMaxColumns,
+  int maxLines = 999,
+}) {
+  final text = hudPlainText(raw);
+  if (text.isEmpty) return <String>[];
+  final wrapped = _wrapText(text, maxColumns: columns - 2);
+  final out = <String>[];
+  for (var i = 0; i < wrapped.length; i++) {
+    out.add('${i == 0 ? prefix : '  '}${wrapped[i]}');
+  }
+  if (out.length > maxLines) {
+    final clipped = out.take(maxLines).toList();
+    final last = clipped.last;
+    if (last.length > columns) {
+      clipped[clipped.length - 1] = '${last.substring(0, columns - 3)}...';
+    } else if (!last.endsWith('...')) {
+      clipped[clipped.length - 1] = '$last...';
+    }
+    return clipped;
+  }
+  return out;
+}
+
+const int chatPageContentLines = 8;
+const int chatPageLines = 10;
+const int chatColumns = entryLineMaxColumns;
+const String chatDivider = '--------------------------------------------------------';
+
+String _footerLine(String left, String right) {
+  final gap = chatColumns - left.length - right.length;
+  return '$left${' ' * (gap < 1 ? 1 : gap)}$right';
+}
+
+String chatFooterLine({required bool working, int tick = 0}) {
+  final dots = workingDots(tick);
+  return working
+      ? _footerLine(
+          '/ Working$dots',
+          '[Tap & hold to stop response]',
+        )
+      : _footerLine('/ Waiting input...', '[Tap & hold to input]');
+}
+
+List<String> chatContentLines({
+  required List<String> prompts,
+  required List<String> responses,
+  bool working = false,
+  int tick = 0,
+}) {
+  final lines = <String>[];
+  for (final prompt in prompts) {
+    lines.addAll(_prefixWrappedLines(prompt, '/ '));
+  }
+  for (final response in responses) {
+    lines.addAll(_prefixWrappedLines(response, '> '));
+  }
+  if (working) {
+    lines.add('> Working${workingDots(tick)}');
+  }
+  return lines;
+}
+
+List<List<String>> paginateChatContent(List<String> contentLines) {
+  final pages = <List<String>>[];
+  if (contentLines.isEmpty) {
+    return <List<String>>[<String>[]];
+  }
+  for (var i = 0; i < contentLines.length; i += chatPageContentLines) {
+    final end = i + chatPageContentLines;
+    pages.add(
+      contentLines.sublist(
+        i,
+        end > contentLines.length ? contentLines.length : end,
+      ),
+    );
+  }
+  return pages;
+}
+
+String chatPageText(
+  List<String> contentChunk, {
+  required bool working,
+  int tick = 0,
+}) {
+  final lines = <String>[...contentChunk];
+  while (lines.length < chatPageContentLines) {
+    lines.add('');
+  }
+  lines.add(chatDivider);
+  lines.add(chatFooterLine(working: working, tick: tick));
+  return lines.join('\n');
+}
+
+String chatBackgroundText(List<String> contentChunk) {
+  return contentChunk.take(4).join('\n');
+}
+
+const String _composeDivider = '----------------------------------------------------';
+
+String composeListeningText(String transcript) {
+  final lines = <String>[];
+  final text = transcript.trim();
+  if (text.isEmpty) {
+    lines.add('■ Listening...');
+  } else {
+    lines.addAll(
+      _prefixWrappedLines(text, '· ', columns: 58, maxLines: 3),
+    );
+  }
+  while (lines.length < 3) {
+    lines.add('');
+  }
+  lines.add(_composeDivider);
+  lines.add('[Release to finish recording]');
+  return lines.join('\n');
+}
+
+String composeReviewText(
+  String prompt, {
+  required bool cancelSelected,
+}) {
+  final lines = _prefixWrappedLines(
+    prompt,
+    '· ',
+    columns: 58,
+    maxLines: 2,
+  );
+  while (lines.length < 2) {
+    lines.add('');
+  }
+  lines.add(_composeDivider);
+  lines.add(cancelSelected ? '  Send' : '> Send');
+  lines.add(cancelSelected ? '> Cancel' : '  Cancel');
+  return lines.join('\n');
+}
+
+String draftComposerText({
+  required String prompt,
+  required bool review,
+}) {
+  final text = prompt.trim();
+  final lines = <String>['New task', ''];
+  if (!review && text.isEmpty) {
+    lines.add('● Speak now ...');
+  } else if (text.isNotEmpty) {
+    lines.addAll(
+      _prefixWrappedLines(
+        text,
+        '· ',
+        columns: 46,
+        maxLines: 3,
+      ),
+    );
+  }
+  lines.add('');
+  if (review) {
+    lines.add('[ Send ]   Tap: send');
+    lines.add('Double-tap: record again');
+  } else {
+    lines.add('Tap to finish · Double-tap: cancel');
+  }
+  return lines.join('\n');
 }
 
 String rowSubtitle(AutumnRow row) {

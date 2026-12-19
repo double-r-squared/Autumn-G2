@@ -72,6 +72,11 @@ abstract class HudRenderer {
   Future<void> rebuildPage(List<HudTextContainer> containers);
 }
 
+abstract class GlassesMicrophone {
+  Future<bool> startMicrophone();
+  Future<void> stopMicrophone();
+}
+
 abstract class HudImageRenderer implements HudRenderer {
   Future<void> createImagePage(HudPage page);
   Future<void> rebuildImagePage(HudPage page);

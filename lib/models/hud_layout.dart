@@ -5,9 +5,19 @@ class HudLayout {
   static const int canvasHeight = 288;
 
   static Map<String, dynamic> pagePayload(List<HudTextContainer> containers) {
+    final hasZOrder = containers.any((c) => c.zOrder != null);
+    final textObjects = <Map<String, dynamic>>[];
+    for (var i = 0; i < containers.length; i++) {
+      final container = containers[i];
+      final json = container.toJson();
+      if (hasZOrder) {
+        json['zOrderIndex'] = container.zOrder ?? i;
+      }
+      textObjects.add(json);
+    }
     return <String, dynamic>{
       'containerTotalNum': containers.length,
-      'textObject': containers.map((c) => c.toJson()).toList(),
+      'textObject': textObjects,
     };
   }
 
@@ -132,6 +142,7 @@ class HudTextContainer {
   final int borderRadius;
   final int padding;
   final int? textColor;
+  final int? zOrder;
 
   const HudTextContainer({
     required this.id,
@@ -147,6 +158,7 @@ class HudTextContainer {
     this.borderRadius = 0,
     this.padding = 4,
     this.textColor,
+    this.zOrder,
   });
 
   Map<String, dynamic> toJson() {
@@ -164,6 +176,7 @@ class HudTextContainer {
       'isEventCapture': capture ? 1 : 0,
       'content': content,
       if (textColor != null) 'textColor': textColor,
+      if (zOrder != null) 'zOrderIndex': zOrder,
     };
   }
 }
