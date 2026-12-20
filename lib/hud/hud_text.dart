@@ -310,12 +310,14 @@ const int _chatInnerWidthPx = 562;
 const int _rightAlignSlackPx = 2;
 const String _g2RuleChar = '─';
 const int hudSpinnerIndentSpaces = 5;
+const int composeLeftPadSpaces = 2;
 final String chatDivider = _g2RuleChar * 28;
 
 const Map<String, int> _g2TextWidthsPx = <String, int>{
   '+ New Task': 98,
   '/ Waiting input...': 139,
   '/ Working': 82,
+  'Working...': 84,
   '[Tap & hold to input]': 178,
   '[Tap & hold to stop response]': 255,
   '[Release to finish recording]': 242,
@@ -349,7 +351,7 @@ String _footerLine(String left, String right, {bool indent = false}) {
 String chatFooterLine({required bool working}) {
   return working
       ? _footerLine(
-          '/ Working...',
+          'Working...',
           '[Tap & hold to stop response]',
           indent: true,
         )
@@ -359,7 +361,6 @@ String chatFooterLine({required bool working}) {
 List<String> chatContentLines({
   required List<String> prompts,
   required List<String> responses,
-  bool working = false,
 }) {
   final lines = <String>[];
   for (final prompt in prompts) {
@@ -367,9 +368,6 @@ List<String> chatContentLines({
   }
   for (final response in responses) {
     lines.addAll(_prefixWrappedLines(response, '> '));
-  }
-  if (working) {
-    lines.add('> Working...');
   }
   return lines;
 }
@@ -404,7 +402,7 @@ String chatBackgroundText(List<String> contentChunk) {
   return contentChunk.take(4).join('\n');
 }
 
-final String _composeDivider = _g2RuleChar * 28;
+final String _composeDivider = _g2RuleChar * 27;
 const int composeVisiblePromptLines = 4;
 
 List<String> _tailLines(List<String> lines, int maxLines) {
@@ -413,7 +411,9 @@ List<String> _tailLines(List<String> lines, int maxLines) {
 }
 
 List<String> _composePromptLines(String prompt) {
-  return _prefixWrappedLines(prompt.trim(), '· ', columns: 58);
+  final text = hudPlainText(prompt.trim());
+  if (text.isEmpty) return const <String>[];
+  return _wrapText(text, maxColumns: 58);
 }
 
 List<String> composeListeningLines(String transcript) {
@@ -421,7 +421,8 @@ List<String> composeListeningLines(String transcript) {
   final lines = promptLines.isEmpty
       ? <String>['Listening...']
       : _tailLines(promptLines, composeVisiblePromptLines);
-  final indent = '\u00A0' * hudSpinnerIndentSpaces;
+  final indent =
+      '\u00A0' * (composeLeftPadSpaces + hudSpinnerIndentSpaces);
   return lines.map((line) => '$indent$line').toList();
 }
 
@@ -434,7 +435,10 @@ String composeListeningFooter() {
 }
 
 List<String> composeReviewLines(String prompt) {
-  return _tailLines(_composePromptLines(prompt), composeVisiblePromptLines);
+  final pad = '\u00A0' * composeLeftPadSpaces;
+  return _tailLines(_composePromptLines(prompt), composeVisiblePromptLines)
+      .map((line) => '$pad$line')
+      .toList();
 }
 
 String composeReviewContent(String prompt) {

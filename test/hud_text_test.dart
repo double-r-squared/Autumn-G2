@@ -363,7 +363,6 @@ void main() {
     final lines = chatContentLines(
       prompts: const <String>['Find graph theory researchers'],
       responses: const <String>['**Found** 16 rows.'],
-      working: false,
     );
     expect(lines, contains('/ Find graph theory researchers'));
     expect(lines, contains('> Found 16 rows.'));
@@ -380,17 +379,12 @@ void main() {
     expect(chatDivider, '─' * 28);
     expect(chatDivider, isNot(contains('-')));
 
-    final workingLines = chatContentLines(
-      prompts: const <String>['Find graph theory researchers'],
-      responses: const <String>['**Found** 16 rows.'],
-      working: true,
-    );
-    final working = chatPageText(paginateChatContent(workingLines).first);
-    expect(working, contains('> Working...'));
-    expect(working, isNot(contains('/ Working')));
+    final working = chatPageText(pages.first);
+    expect(working, text);
+    expect(working, isNot(contains('Working')));
     final workingFooter = chatFooterText(working: true);
     expect(workingFooter.split('\n').first, chatDivider);
-    expect(workingFooter.split('\n').last, contains('/ Working...'));
+    expect(workingFooter.split('\n').last, contains('Working...'));
     expect(
       workingFooter.split('\n').last,
       contains('[Tap & hold to stop response]'),
@@ -398,18 +392,21 @@ void main() {
   });
 
   test('chat composer grows up to three prompt lines above fixed controls', () {
-    final indent = '\u00A0' * hudSpinnerIndentSpaces;
+    final listenIndent = '\u00A0' *
+        (composeLeftPadSpaces + hudSpinnerIndentSpaces);
+    final baseIndent = '\u00A0' * composeLeftPadSpaces;
     final listening = composeListeningContent('');
-    expect(listening, '${indent}Listening...');
+    expect(listening, '${listenIndent}Listening...');
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
     expect(listeningLines, <String>[
-      '─' * 28,
+      '─' * 27,
       '[Release to finish recording]',
     ]);
     final withWord = composeListeningContent('find graph');
-    expect(withWord, '$indent· find graph');
+    expect(withWord, '${listenIndent}find graph');
     expect(withWord, isNot(contains('Listening')));
+    expect(withWord, isNot(contains('·')));
     expect(composeListeningFooter(), listeningFooter);
 
     final longPrompt = List<String>.generate(
@@ -418,26 +415,28 @@ void main() {
     ).join(' ');
     final listeningLinesFull = composeListeningLines(longPrompt);
     expect(listeningLinesFull, hasLength(composeVisiblePromptLines));
-    expect(listeningLinesFull.first, startsWith(indent));
+    expect(listeningLinesFull.first, startsWith(listenIndent));
     expect(listeningLinesFull.last, contains('word39'));
     expect(listeningLinesFull.join('\n'), isNot(contains('word0 ')));
     expect(listeningLinesFull.join('\n'), isNot(contains('Listening')));
     final reviewLinesFull = composeReviewLines(longPrompt);
     expect(reviewLinesFull, hasLength(composeVisiblePromptLines));
+    expect(reviewLinesFull.first, startsWith(baseIndent));
     expect(reviewLinesFull.last, contains('word39'));
 
     final review = composeReviewContent('find graph theory researchers');
-    expect(review, '· find graph theory researchers');
+    expect(review, '${baseIndent}find graph theory researchers');
+    expect(review, isNot(contains('·')));
     expect(review, isNot(contains('Send')));
     final reviewFooter = composeReviewFooter(cancelSelected: false);
     expect(reviewFooter.split('\n'), <String>[
-      '─' * 28,
+      '─' * 27,
       '> Send',
       '  Cancel',
     ]);
     final cancel = composeReviewFooter(cancelSelected: true);
     expect(cancel.split('\n'), <String>[
-      '─' * 28,
+      '─' * 27,
       '  Send',
       '> Cancel',
     ]);
@@ -451,7 +450,7 @@ void main() {
     final indent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
       chatFooterLine(working: true),
-      '$indent/ Working...${' ' * 36}[Tap & hold to stop response]',
+      '${indent}Working...${' ' * 39}[Tap & hold to stop response]',
     );
     expect(g2TextWidthPx('+ New Task'), 98);
   });

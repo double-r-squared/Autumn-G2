@@ -8,7 +8,7 @@ import '../services/autumn/autumn_models.dart';
 import '../services/autumn/autumn_schema.dart';
 import '../services/glasses/glasses_service.dart';
 import '../services/images/glasses_image_filter.dart';
-import '../services/images/hud_spinner.dart';
+import '../services/images/hud_signifier.dart';
 import '../services/images/image_loader.dart';
 import 'hud_text.dart';
 
@@ -55,13 +55,17 @@ class HudController {
   static const int _composeBottom = HudLayout.canvasHeight - 4;
   static const int _composeChromePx = 8;
   static const int _composeLinePx = 27;
-  static const int _composeFooterChromePx = 8;
   static const int _composeFooterLiftPx = 6;
+  static const int _composeContentInsetPx = 14;
+  static const int _composeFooterX = _composeX + _composeContentInsetPx;
+  static const int _composeFooterWidth =
+      _composeWidth - _composeContentInsetPx * 2;
   static const int _composeSpinnerId = 11;
   static const int _chatSpinnerId = 12;
   static const int _spinnerSize = 20;
   static const int _chatSpinnerX = 7;
   static const int _chatSpinnerY = 253;
+  static const int _composeSignifierY = 202;
   static const int _tasksTitleHeight = 40;
   static const int _tasksButtonGap = 4;
 
@@ -356,7 +360,7 @@ class HudController {
         return;
       }
       if (_busy || _spinnerUpdating) return;
-      _spinnerFrame = (_spinnerFrame + 1) % HudSpinner.frameCount;
+      _spinnerFrame = (_spinnerFrame + 1) % HudSignifier.frameCount;
       unawaited(_sendSpinnerFrame(current));
     });
   }
@@ -371,7 +375,7 @@ class HudController {
         HudImageData(
           containerId: target.id,
           containerName: target.name,
-          base64Data: HudSpinner.framesBase64[_spinnerFrame],
+          base64Data: HudSignifier.framesBase64[_spinnerFrame],
         ),
       );
     } catch (_) {
@@ -868,7 +872,6 @@ class HudController {
     final lines = chatContentLines(
       prompts: item.prompts,
       responses: responses,
-      working: _isWorking(item.id),
     );
     _chatContentPages = paginateChatContent(lines);
   }
@@ -931,8 +934,8 @@ class HudController {
     final footerLift =
         _composerPhase == _ComposerPhase.listening ? _composeFooterLiftPx : 0;
     final footerY =
-        composeTop + contentLines.length * _composeLinePx - footerLift;
-    final footerHeight = _composeFooterChromePx + footerLines * _composeLinePx;
+        composeTop + 4 + contentLines.length * _composeLinePx - footerLift;
+    final footerHeight = footerLines * _composeLinePx;
     return (
       top: composeTop,
       height: composeHeight,
@@ -945,15 +948,11 @@ class HudController {
     final target = _spinnerTarget();
     if (target == null) return null;
     if (target.id == _composeSpinnerId) {
-      final geometry = _composeGeometry(
-        _composeContentLines(),
-        _composeFooterLineCount(),
-      );
-      return HudImageContainer(
+      return const HudImageContainer(
         id: _composeSpinnerId,
         name: 'compose-spin',
-        x: _composeX + 4,
-        y: geometry.top + 7,
+        x: _composeX + _composeContentInsetPx,
+        y: _composeSignifierY,
         width: _spinnerSize,
         height: _spinnerSize,
         zOrder: 3,
@@ -981,7 +980,7 @@ class HudController {
         HudImageData(
           containerId: image.id,
           containerName: image.name,
-          base64Data: HudSpinner.framesBase64[_spinnerFrame],
+          base64Data: HudSignifier.framesBase64[_spinnerFrame],
         ),
       ],
     );
@@ -1032,12 +1031,12 @@ class HudController {
         HudTextContainer(
           id: _composeFooterId,
           name: 'compose-footer',
-          x: _composeX,
+          x: _composeFooterX,
           y: footerY,
-          width: _composeWidth,
+          width: _composeFooterWidth,
           height: footerHeight,
           content: _composeFooterText(),
-          padding: 4,
+          padding: 0,
           textColor: _composerPhase == _ComposerPhase.listening ? 1 : 4,
           zOrder: 2,
         ),
