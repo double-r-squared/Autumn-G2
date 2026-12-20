@@ -307,8 +307,13 @@ const int chatPageContentLines = 8;
 // (20px advance) and tiles into a continuous solid rule.
 const int _g2SpacePx = 5;
 const String _g2RuleChar = '─';
-const List<String> hudWorkingSpinnerFrames = <String>['╭', '╮', '╯', '╰'];
-const int _workingSpinnerPrefixPx = 25; // 20px corner glyph + 5px space
+const List<String> hudWorkingSpinnerFrames = <String>[
+  '┏└', // bold head top-left, light tail bottom-left
+  '┓┌', // top-right head, top-left tail
+  '┛┐', // bottom-right head, top-right tail
+  '┗┘', // bottom-left head, bottom-right tail
+];
+const int _workingSpinnerPrefixPx = 45; // two 20px corners + 5px space
 const int composeLeftPadSpaces = 2;
 final String chatDivider = _g2RuleChar * 28;
 
