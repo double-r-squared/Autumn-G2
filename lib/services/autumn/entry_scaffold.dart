@@ -33,6 +33,20 @@ bool isRuleNotMatchValue(String value) {
       normalized == 'false';
 }
 
+bool isRuleUnclearValue(String value) {
+  final normalized = value
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s_-]+'), ' ');
+  return normalized == 'unclear' ||
+      normalized == 'unsure' ||
+      normalized == 'not sure' ||
+      normalized == 'uncertain' ||
+      normalized == 'unknown' ||
+      normalized == 'unverified' ||
+      normalized == 'partial';
+}
+
 class AutumnScaffoldField {
   final String key;
   final String label;
@@ -51,6 +65,7 @@ class AutumnScaffoldField {
   bool get isRule => isRuleFieldKey(key);
   bool get isRuleMatch => isRule && isRuleMatchValue(value);
   bool get isRuleNotMatch => isRule && isRuleNotMatchValue(value);
+  bool get isRuleUnclear => isRule && isRuleUnclearValue(value);
 }
 
 /// Minimal presentation scaffold for any result row. High-level UI only needs

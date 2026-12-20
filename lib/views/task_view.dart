@@ -2320,8 +2320,39 @@ class _ExpandedFieldRowState extends State<_ExpandedFieldRow> {
     final value = field.value.isEmpty ? '(empty)' : field.value;
 
     Widget content;
-    if (field.isRuleMatch || field.isRuleNotMatch) {
+    if (field.isRuleMatch || field.isRuleNotMatch || field.isRuleUnclear) {
       final matched = field.isRuleMatch;
+      final Widget signifier;
+      if (matched) {
+        signifier = AutumnIcon(
+          AutumnIcons.check,
+          size: 15,
+          color: p.positive,
+        );
+      } else if (field.isRuleNotMatch) {
+        signifier = AutumnIcon(
+          AutumnIcons.close,
+          size: 15,
+          color: p.negative,
+        );
+      } else {
+        signifier = SizedBox(
+          width: 15,
+          height: 15,
+          child: Center(
+            child: Text(
+              '?',
+              style: autumnText(
+                p,
+                size: 16,
+                weight: FontWeight.w600,
+                color: p.warning,
+                height: 1,
+              ),
+            ),
+          ),
+        );
+      }
       content = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2334,11 +2365,7 @@ class _ExpandedFieldRowState extends State<_ExpandedFieldRow> {
           const SizedBox(width: 8),
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: AutumnIcon(
-              matched ? AutumnIcons.check : AutumnIcons.close,
-              size: 15,
-              color: matched ? p.positive : p.negative,
-            ),
+            child: signifier,
           ),
         ],
       );

@@ -55,6 +55,11 @@ void main() {
     expect(isRuleNotMatchValue('no_match'), isTrue);
     expect(isRuleNotMatchValue('unclear'), isFalse);
     expect(isRuleNotMatchValue('unsure'), isFalse);
+    expect(isRuleUnclearValue('unclear'), isTrue);
+    expect(isRuleUnclearValue('unsure'), isTrue);
+    expect(isRuleUnclearValue('unknown'), isTrue);
+    expect(isRuleUnclearValue('match'), isFalse);
+    expect(isRuleUnclearValue('not match'), isFalse);
   });
 
   test('scaffold exposes title, image, summary and explicit remaining fields', () {

@@ -259,8 +259,9 @@ approximates nutshell's FK Grotesk.
     regular fields by a divider. Matches collapse to a single line with a green
     stylized check icon on the right instead of the word `match`; values
     matching `not match`/`no match`/`mismatch` show a red X icon on the right;
-    any other value (for example `unclear` or `unsure`) is passed through
-    inline as `Label: value`. Every URL in field values, `Source:` lines,
+    uncertain values (`unclear`/`unsure`/`uncertain`/`unknown`/`unverified`/
+    `partial`) collapse to an amber `?` aligned in the same right-hand column;
+    any other value is passed through inline as `Label: value`. Every URL in field values, `Source:` lines,
     Sources,
     profile sections, and Links is underlined and tappable to open externally.
     Expanded people rows become the full profile view inline: 64px headshot

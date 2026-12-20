@@ -37,6 +37,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
   final Color accentWarning;
   final Color positive;
   final Color negative;
+  final Color warning;
   final Color inputBg;
   final Color overlay;
 
@@ -57,6 +58,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
     required this.accentWarning,
     required this.positive,
     required this.negative,
+    required this.warning,
     required this.inputBg,
     required this.overlay,
   });
@@ -78,6 +80,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
     accentWarning: Color(0xFFFEF991),
     positive: Color(0xFF4BB956),
     negative: Color(0xFFFF453A),
+    warning: Color(0xFFC77700),
     inputBg: Color(0x14232323),
     overlay: Color(0x80000000),
   );
@@ -99,6 +102,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
     accentWarning: Color(0xFFFEF991),
     positive: Color(0xFF26A69A),
     negative: Color(0xFFEF5350),
+    warning: Color(0xFFFFB74D),
     inputBg: Color(0x14FFFFFF),
     overlay: Color(0x99000000),
   );
@@ -128,6 +132,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
     Color? accentWarning,
     Color? positive,
     Color? negative,
+    Color? warning,
     Color? inputBg,
     Color? overlay,
   }) {
@@ -148,6 +153,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
       accentWarning: accentWarning ?? this.accentWarning,
       positive: positive ?? this.positive,
       negative: negative ?? this.negative,
+      warning: warning ?? this.warning,
       inputBg: inputBg ?? this.inputBg,
       overlay: overlay ?? this.overlay,
     );
@@ -173,6 +179,7 @@ class AutumnPalette extends ThemeExtension<AutumnPalette> {
       accentWarning: Color.lerp(accentWarning, other.accentWarning, t)!,
       positive: Color.lerp(positive, other.positive, t)!,
       negative: Color.lerp(negative, other.negative, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
       inputBg: Color.lerp(inputBg, other.inputBg, t)!,
       overlay: Color.lerp(overlay, other.overlay, t)!,
     );
