@@ -67,9 +67,9 @@ The Tasks root no longer has a `tasks-title` container: New Task lives in the
 contextual menu and the task menu starts at `y=0` with full height. Both left
 menus share the same geometry with the left border/rounded curve shifted 8px
 past the screen edge (`x=-8`, width increased by 8 so the right edge stays at
-`navWidth`). Results nav lists window to 8 rows and add centered `↑` / `↓`
+`navWidth`). Results nav lists window to 7 rows and add centered `↑` / `↓`
 glyph rows when entries exist above or below the window (matching nutshell-G2),
-up to 10 lines; Tasks nav windows to 6 rows. Results preview titles/headers use
+up to 9 lines; Tasks nav windows to 6 rows. Results preview titles/headers use
 the full width to the right edge—there is no `counter` in Results anymore; the
 `i/total` entry counter appears only on the full-screen Entry page.
 
@@ -179,11 +179,11 @@ The footer animations are text-only and use no image containers or spinner.
 
 - Canvas content limit for create/rebuild is 1000 chars/bytes; `updateText`
   allows 2000.
-- Results nav shows a window of up to 8 rows around the active item; the Tasks
+- Results nav shows a window of up to 7 rows around the active item; the Tasks
   root nav windows to 6 rows. Rows are prefixed with `> ` when active,
   truncated dynamically from menu width (max 24 characters per label), and use
-  centered `↑` / `↓` overflow markers (at most 10 lines on Results, 8 on
-  Tasks).
+  centered `↑` / `↓` overflow markers (at most 9 lines on Results, 8 on Tasks,
+  fitting inside the 12px-padded menu without a host scrollbar).
 - Task preview keeps the task name to one line at 444px (cut with `...` if
   needed), puts the result count (`16 results`) on a second line underneath,
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`

@@ -8,7 +8,7 @@ import '../services/autumn/company_schema.dart';
 import '../services/autumn/entry_scaffold.dart';
 import '../services/autumn/profile_schema.dart';
 
-const int navWindow = 8;
+const int navWindow = 7;
 const int taskNavWindow = 6;
 const int navMaxChars = 24;
 const int entryVisibleLines = 10;

@@ -141,7 +141,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (`nav` dimmed via `textColor: 2` + selected preview;
-   no counter in results). With 16 entries the nav windows to 8 rows and shows a
+   no counter in results). With 16 entries the nav windows to 7 rows (max 9
+   lines with arrows, no host scrollbar) and shows a
    centered `↓` glyph at the bottom initially, `↑` above and `↓` below when
    scrolled into the middle, and `↑` at the top when at the end. Rows with a
    headshot/logo use `previewimg` (4) + `previewhdr` (7) + compact `preview`
