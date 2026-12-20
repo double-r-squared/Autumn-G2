@@ -109,13 +109,14 @@ on the full-screen entry page. `menuObject` carries the contextual menu item
 }
 ```
 
-The entry screen rebuilds to a full-screen container (`containerID: 3`,
-`containerName: "entry"`, `576 × 288`, `isEventCapture: 1`, padding 6) holding
-the complete entry line list scrolled through a 10-line window one line per
-input (plus the top-right `counter` container `6` showing `i/total`). Profile
-entries add the pinned `headshot` image container and `profile` header;
-company rows with a logo add `logo` and `company` containers instead (see
-[hud-ui.md](hud-ui.md)).
+The entry screen rebuilds to a pinned header (`containerID: 5`,
+`containerName: "profile"` or `"company"`, `508 × 68` without image / `430 × 68`
+beside image, showing name + first following field or headline/location), a
+7-line scrollable body container (`containerID: 3`, `"entry"`,
+`x=0, y=72, 576 × 216`, capture 1) holding all remaining fields/sources, and
+the top-right `counter` container (`6` / `counter`) showing `i/total`.
+Profile entries add the pinned `headshot` image container; company rows with a
+logo add `logo` (see [hud-ui.md](hud-ui.md)).
 
 ### Image containers (profile headshots and company logos)
 

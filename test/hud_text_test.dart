@@ -108,64 +108,77 @@ void main() {
     });
 
     final data = entryDataForRow(row);
-    expect(data.header, isNull);
+    expect(data.header, 'Modal Labs\nStage: Series B');
     final text = data.lines.join('\n');
-    expect(text, startsWith('Modal Labs'));
+    expect(text, contains('Source: https://modal.com'));
     expect(text, isNot(contains('[1/3]')));
     expect(text, isNot(contains('name\nModal Labs')));
-    expect(text, contains('Stage: Series B'));
-    expect(text, contains('Source: https://modal.com'));
+    expect(text, isNot(contains('Stage: Series B')));
     expect(data.images, isEmpty);
   });
 
   test('long entry data stays in one scrollable line list', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Modal Labs'},
+      'stage': <String, dynamic>{'value': 'Series B'},
       'description': <String, dynamic>{
         'value': List<String>.filled(
           16,
           'Serverless GPU compute for AI inference and training.',
         ).join(' '),
       },
-      'stage': <String, dynamic>{'value': 'Series B'},
     });
 
     final data = entryDataForRow(row);
-    expect(data.lines.length, greaterThan(entryVisibleLines));
-    expect(entryMaxScrollOffset(data.lines), greaterThan(0));
+    expect(data.header, 'Modal Labs\nStage: Series B');
+    expect(data.lines.length, greaterThan(profileBodyMaxLines));
+    expect(entryMaxScrollOffset(data.lines, visibleLines: profileBodyMaxLines), greaterThan(0));
     final text = data.lines.join('\n');
     expect(text, isNot(contains('name\nModal Labs')));
     expect(text, contains('Description:'));
     expect(text, contains('training.'));
-    expect(text, contains('Stage: Series B'));
+    expect(text, isNot(contains('Stage: Series B')));
     for (final line in data.lines) {
       expect(line.runes.length, lessThanOrEqualTo(entryLineMaxColumns));
     }
-    final first = entryWindowText(data.lines, 0);
+    final first = entryWindowText(
+      data.lines,
+      0,
+      visibleLines: profileBodyMaxLines,
+    );
     final last = entryWindowText(
       data.lines,
-      entryMaxScrollOffset(data.lines),
+      entryMaxScrollOffset(data.lines, visibleLines: profileBodyMaxLines),
+      visibleLines: profileBodyMaxLines,
     );
-    expect(first.split('\n').length, lessThanOrEqualTo(entryVisibleLines));
-    expect(last.split('\n').length, lessThanOrEqualTo(entryVisibleLines));
+    expect(first.split('\n').length, lessThanOrEqualTo(profileBodyMaxLines));
+    expect(last.split('\n').length, lessThanOrEqualTo(profileBodyMaxLines));
   });
 
   test('entry scroll windows traverse all lines of a long value', () {
     final long = List<String>.generate(200, (i) => 'finding-$i').join(' ');
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Long Entry'},
-      'description': <String, dynamic>{'value': long},
       'stage': <String, dynamic>{'value': 'Seed'},
+      'description': <String, dynamic>{'value': long},
     });
 
     final data = entryDataForRow(row);
-    expect(data.lines.length, greaterThan(entryVisibleLines));
-    expect(data.lines.join('\n'), contains('Stage: Seed'));
+    expect(data.header, 'Long Entry\nStage: Seed');
+    expect(data.lines.length, greaterThan(profileBodyMaxLines));
+    expect(data.lines.join('\n'), contains('Description: finding-0'));
     final seen = <String>{};
-    final maxOffset = entryMaxScrollOffset(data.lines);
+    final maxOffset = entryMaxScrollOffset(
+      data.lines,
+      visibleLines: profileBodyMaxLines,
+    );
     for (var offset = 0; offset <= maxOffset; offset++) {
-      final window = entryWindowLines(data.lines, offset);
-      expect(window.length, lessThanOrEqualTo(entryVisibleLines));
+      final window = entryWindowLines(
+        data.lines,
+        offset,
+        visibleLines: profileBodyMaxLines,
+      );
+      expect(window.length, lessThanOrEqualTo(profileBodyMaxLines));
       seen.addAll(window);
     }
     expect(data.lines.every(seen.contains), isTrue);
@@ -337,15 +350,15 @@ void main() {
     });
 
     final data = entryDataForRow(row);
-    final text = data.lines.join('\n');
-    expect(text, startsWith('Avery Chen'));
-    expect(text, contains('Institution: Northwind Computing Center'));
-    expect(text, contains('Studies graph theory: match'));
-    expect(text, isNot(contains('rule_')));
-    expect(text, contains('Region tenure over 5 years: unclear'));
-    expect(text, contains('Chain link: not match'));
-    expect(text, contains('Extra check: unsure'));
-    expect(text, isNot(contains('Name: Avery Chen')));
+    final full = '${data.header}\n${data.lines.join('\n')}';
+    expect(full, startsWith('Avery Chen'));
+    expect(full, contains('Institution: Northwind Computing Center'));
+    expect(full, contains('Studies graph theory: match'));
+    expect(full, isNot(contains('rule_')));
+    expect(full, contains('Region tenure over 5 years: unclear'));
+    expect(full, contains('Chain link: not match'));
+    expect(full, contains('Extra check: unsure'));
+    expect(full, isNot(contains('Name: Avery Chen')));
   });
 
   test('chat terminal pages keep footer pinned and prefix user/assistant turns', () {

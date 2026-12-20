@@ -149,11 +149,13 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    rows (including schema-driven graph theory/doctoral rows) use full-height
    `preview` (2) with schema-ordered fields.
 3. In results, `down` / `up` updates containers 1 and the preview container;
-   `click` opens the entry view. Company rows with `logo_url` use header
-   `company` (id 5) + logo image `logo` (id 4) + compact entry body (id 3) +
-   `counter` (id 6); generic rows use full-screen `entry` + `counter` (graph
-   theory entry shows Avery Chen's schema fields and `1/16`). Titles omit the
-   `[i/total]` prefix and lines wrap at 62 columns to use the full canvas width.
+   `click` opens the entry view. Every entry uses a pinned header container
+   (`profile` 5 or `company` 5) + a 7-line scrollable body (`entry` 3 at
+   y=72) + `counter` (6); company rows with `logo_url` add logo image `logo`
+   (4), profile rows add `headshot` (4); generic rows keep the header without
+   an image (name + first field; graph theory entry shows Avery Chen's schema
+   fields and `1/16`). Titles omit the `[i/total]` prefix and lines wrap at 62
+   columns to use the full canvas width.
 4. `down`/`up` in entry scrolls one line at a time through the full entry line
    list via `TextContainerUpgrade` on container 3 (and profile header when
    present; `counter` updates when crossing entries); scrolling past the last

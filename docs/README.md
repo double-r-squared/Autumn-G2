@@ -153,10 +153,12 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    phone and glasses; the canned profile fixture is seeded alongside the other
    sample tasks and selectable initially with `?profile=1`.
 9. **Glasses HUD** — tasks split view → task results split view (nav + live
-   preview; no counter there) → full-screen entry page with its own top-right
-   `counter`. Chat history and full entry data are continuous line-scrolled
-   windows (not paginated chunks); entry scrolling crosses into the next/previous
-   entry at the bottom/top. Results rows with images use the same
+   preview; no counter there) → entry page with a pinned header (always name +
+   first following param, even without an image) and its own top-right
+   `counter`, with every other field in a 7-line scrollable body window. Chat
+   history and full entry data are continuous line-scrolled windows (not
+   paginated chunks); entry scrolling crosses into the next/previous entry at
+   the bottom/top and updates the header. Results rows with images use the same
    image+header+body layout inside the preview pane
    (`previewimg`/`previewhdr`/`preview`) while keeping top-level summary
    details; the Results nav is dimmed (`textColor: 2`) and brightens back on

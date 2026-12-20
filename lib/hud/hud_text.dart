@@ -686,10 +686,55 @@ HudEntryData entryDataForRow(
       schema: schema,
     );
   }
-  final document = entryDocumentForRow(row, schema: schema);
+  final scaffold = AutumnEntryScaffold.fromRow(
+    row,
+    outputKind: kind,
+    schema: schema,
+  );
+  final title = truncate(oneLine(scaffold.title), entryTitleMaxChars);
+  final fields = scaffold.fields;
+  final first = fields.isEmpty ? null : fields.first;
+  final headerLines = <String>[
+    title,
+    if (first != null)
+      truncate(
+        oneLine('${first.label}: ${first.value}'),
+        profileHeaderHeadlineMaxChars,
+      ),
+  ];
+  final segments = <List<String>>[];
+  if (first != null &&
+      first.source != null &&
+      oneLine(first.source!).isNotEmpty) {
+    segments.add(_wrapText('Source: ${oneLine(first.source!)}'));
+  }
+  if (fields.length > 1) {
+    segments.addAll(
+      _entrySegments(
+        HudEntryDocument(
+          title: title,
+          sections: <HudEntrySection>[
+            HudEntrySection(
+              blocks: <HudEntryBlock>[
+                for (final field in fields.skip(1))
+                  HudEntryBlock(
+                    label: field.label,
+                    value: field.value,
+                    source: field.source,
+                    isRule: field.isRule,
+                    isRuleMatch: field.isRuleMatch,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  final body = _flattenSegments(segments);
   return HudEntryData(
-    lines: entryDocumentLines(document),
-    images: document.images,
+    header: headerLines.join('\n'),
+    lines: body.isEmpty ? const <String>['(no fields)'] : body,
   );
 }
 

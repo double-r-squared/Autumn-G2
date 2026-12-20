@@ -25,7 +25,7 @@ host/contextual menu.
 | --- | --- | --- | --- |
 | Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names | Scroll: change task (wraps); click: open task results; double-click ignored |
 | Results | Row titles, windowed | Selected row summary / profile preview (no entry counter) | Scroll: change row (wraps); click: open entry at top; double-click: back to tasks |
-| Entry | — | All fields + sources in one scrollable line list | Scroll: one line at a time; past bottom opens next entry at top, past top opens previous entry at bottom (wraps); double-click: back to results; click ignored |
+| Entry | Pinned header: name + first following param (no image needed) | Scrollable body with every other field (7-line window) | Scroll: one line at a time; past bottom opens next entry at top and updates header, past top opens previous entry at bottom (wraps); double-click: back to results; click ignored |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same line scrolling/cross-entry controls as Entry; header stays pinned |
 | Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) | Same line scrolling/cross-entry controls as Entry; logo stays pinned |
 
@@ -60,8 +60,9 @@ host/contextual menu.
 | Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
 | Results with image | `7` / `previewhdr` | `x=210, y=0, 310 × 68` default | none, padding 6 | 0 |
 | Results with image | `2` / `preview` | `x=132, y=72, 444 × 216` default | none, padding 6 | 1 |
+| Entry header | `5` / `profile` or `company` | `x=0, y=0, 508 × 68` (or `x=78` beside a 64px image) | capture 0, padding 6; name + first following param (or headline/location) |
 | Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
-| Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
+| Entry | `3` / `entry` | `x=0, y=72, 576 × 216` | none, padding 6; capture 1 |
 
 The Tasks root no longer has a `tasks-title` container: New Task lives in the
 contextual menu and the task menu starts at `y=0` with full height. Both left
@@ -90,18 +91,21 @@ containers (no rebuild, no flicker). Entering/leaving a screen uses
 `rebuildPageContainer` because the container set or geometry changes; first
 open uses `createStartUpPageContainer`.
 
-### Profile and company entry layout
+### Unified entry header and body
 
-Person profiles (rows parsed by `AutumnProfileSchema`, usually with
-`output.kind: "person"`) and company rows with a logo (parsed by
-`AutumnCompanySchema`) share the same image-container layout: a 64×64 image
-beside a two-line header and a shorter body container.
+Every full-screen entry keeps the same pinned header/body layout: a 64×64
+image beside a two-line header when one is available, otherwise the header
+centered at `x=0` left of the counter; the 7-line scrollable body sits
+underneath at `y=72`. Generic rows put the title plus the first following
+field (`Label: value`, truncated to fit) in the header and scroll every other
+field/source below; when scrolling past the body bottom the next entry opens at
+top and its header updates in place.
 
 | Container | `containerID` / name | Position / size | Notes |
 | --- | --- | --- | --- |
 | Image | `4` / `headshot` (person) or `logo` (company) | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
-| Header text | `5` / `profile` (person) or `company` (company) | `x=78, y=0, 430 × 68` | capture 0, padding 6; person: name + headline; company: name + location |
-| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; scrolls a 7-line window over all body lines; company body omits logo + name/title keys |
+| Header text | `5` / `profile` (person/generic) or `company` (company) | `x=78` with image or `x=0` without, `width=508` without image / `430` with, `y=0, height 68` | capture 0, padding 6; generic: name + first field; person: name + headline; company: name + location |
+| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; scrolls a 7-line window over all remaining body lines; company body omits logo + name/title keys |
 | Entry counter | `6` / `counter` | `x=512, y=0, 64 × 40` | capture 0, padding 6; `i/total` entry position |
 
 When a profile or company has no loaded image, the header uses the width left
@@ -202,15 +206,11 @@ The footer animations are text-only and use no image containers or spinner.
   rows, truncated to 330 characters. Image rows split into a two-line header
   beside the image (name + headline, or name + location) and a body with the
   top-level summary fields; both are truncated to the preview budget.
-- Entry pages render each field inline as `Label: value` (humanized labels,
-  e.g. `Studies graph theory: match`), dropping the title field from the body
-  so the name is not repeated under the page title, keeping each
-  `Source: <url>` line with its field. The complete entry is one line list
-  scrolled one line at a time through a 10-line generic window (7-line compact
-  window with pinned profile/company header), with a plain `Title` header
-  truncated to 50 chars. The entry counter `i/total` lives in the separate
-  top-right `counter` container only. Long lines word-wrap at 62 columns to use
-  the full 576px width.
+- Entries always use the pinned header + scrollable 7-line body window. Generic
+  fields render inline as `Label: value` (humanized labels, e.g. `Studies graph
+  theory: match`), with title + first field in the header and every other
+  field/source in the scrolling body; long lines wrap at 62 columns. The entry
+  counter `i/total` lives in the separate top-right `counter` container only.
 - Profile body lines use inline all-caps labels (`LOCATION: ...`), dissolve
   about prose (no "about" label), use `EXPERIENCE` / `EDUCATION` / `NOTES`
   headings with hyphen bullets, and omit links/sources/website from the glasses
@@ -229,14 +229,15 @@ The footer animations are text-only and use no image containers or spinner.
 
 ## Extensible entry model
 
-`lib/hud/hud_text.dart` maps rows into continuous entry data via
-`HudEntryData` and window helpers (`entryWindowLines` / `entryWindowText`).
-Generic rows use `HudEntryDocument` with `HudEntrySection` groups (optional
-heading + blocks); profile rows map through `AutumnProfileSchema` to dedicated
-profile data with a two-line header, inline all-caps metadata, dissolved prose
-and bullet sections. Future nested `research` responses can add
-sections/entries without rewriting navigation. Headshot images render through
-`HudImageRenderer` with the name/headline header beside them.
+`lib/hud/hud_text.dart` maps every row into continuous entry data via
+`HudEntryData` (always a pinned two-line header + line list) and window helpers
+(`entryWindowLines` / `entryWindowText`). Generic rows use
+`HudEntryDocument` with `HudEntrySection` groups (optional heading + blocks);
+profile rows map through `AutumnProfileSchema` to dedicated profile data with
+headline, inline all-caps metadata, dissolved prose and bullet sections.
+Future nested `research` responses can add sections/entries without rewriting
+navigation. Headshot images render through `HudImageRenderer` with the
+name/headline header beside them.
 
 Generic field formatting uses inline `Label: value` rows with humanized labels
 and `Source: ...` lines; broader schema-driven company formatting remains in

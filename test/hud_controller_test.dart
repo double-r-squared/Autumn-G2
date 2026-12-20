@@ -183,21 +183,27 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.entry);
     expect(glasses.rebuildCalls, 1);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
+    final entryHeader = pageContainer(glasses.lastPage, 'profile');
     final entry = pageContainer(glasses.lastPage, 'entry');
     final entryCounter = pageContainer(glasses.lastPage, 'counter');
+    expect(entryHeader.id, 5);
+    expect(entryHeader.x, 0);
+    expect(entryHeader.y, 0);
+    expect(entryHeader.width, HudLayout.canvasWidth - HudLayoutConfig.counterWidth - HudLayoutConfig.gap);
+    expect(entryHeader.height, 68);
+    expect(entryHeader.content, 'Modal Labs\nDescription: Serverless GPUs');
     expect(entry.id, 3);
     expect(entry.name, 'entry');
     expect(entry.x, 0);
-    expect(entry.y, 0);
+    expect(entry.y, 72);
     expect(entry.width, HudLayout.canvasWidth);
-    expect(entry.height, HudLayout.canvasHeight);
+    expect(entry.height, 216);
     expect(entry.capture, isTrue);
-    expect(entry.content, contains('Modal Labs'));
+    expect(entry.content, contains('Source: https://example.com/Modal Labs'));
+    expect(entry.content, isNot(contains('Description: Serverless GPUs')));
     expect(entry.content, isNot(contains('[1/2]')));
     expect(entry.content, isNot(contains('Name: Modal Labs')));
-    expect(entry.content, contains('Description: Serverless GPUs'));
-    expect(entry.content, contains('Source: https://example.com/Modal Labs'));
     expect(entryCounter.content, '1/2');
     expect(entryCounter.capture, isFalse);
 
@@ -206,15 +212,18 @@ void main() {
     expect(hud.screen, HudScreen.entry);
     expect(hud.rowIndex, 1);
     expect(hud.entryScrollOffset, 0);
-    expect(glasses.updates[3], contains('Together AI'));
-    expect(glasses.updates[3], contains('Description: Open-source inference'));
+    expect(
+      glasses.updates[5],
+      'Together AI\nDescription: Open-source inference',
+    );
+    expect(glasses.updates[3], contains('Source: https://example.com/Together AI'));
     expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
     expect(hud.rowIndex, 0);
-    expect(glasses.updates[3], contains('Modal Labs'));
-    expect(glasses.updates[3], contains('Description: Serverless GPUs'));
+    expect(glasses.updates[5], 'Modal Labs\nDescription: Serverless GPUs');
+    expect(glasses.updates[3], contains('Source: https://example.com/Modal Labs'));
     expect(glasses.updates[6], '1/2');
 
     glasses.emit(GlassesEventKind.text, 2);
@@ -255,8 +264,19 @@ void main() {
       160,
       (i) => 'finding-$i',
     ).join(' ');
+    final longRow = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Long Entry'},
+      'stage': <String, dynamic>{'value': 'Seed'},
+      'description': <String, dynamic>{
+        'value': longDescription,
+        'source_id': 's1',
+      },
+      '_sources': <String, dynamic>{
+        's1': 'https://example.com/Long Entry',
+      },
+    });
     final rows = <AutumnRow>[
-      row('Long Entry', longDescription, stage: 'Seed'),
+      longRow,
       row('Second Entry', 'Short'),
     ];
 
@@ -268,12 +288,16 @@ void main() {
     expect(hud.entryMaxScroll, greaterThan(0));
 
     final firstWindow = pageContainer(glasses.lastPage, 'entry').content;
-    expect(firstWindow, startsWith('Long Entry'));
+    expect(
+      pageContainer(glasses.lastPage, 'profile').content,
+      'Long Entry\nStage: Seed',
+    );
+    expect(firstWindow, startsWith('Description: finding-0'));
     expect(firstWindow, isNot(contains('[1/2]')));
     expect(pageContainer(glasses.lastPage, 'counter').content, '1/2');
     expect(
       firstWindow.split('\n').length,
-      lessThanOrEqualTo(entryVisibleLines),
+      lessThanOrEqualTo(profileBodyMaxLines),
     );
 
     glasses.emit(GlassesEventKind.text, 2);
@@ -284,7 +308,7 @@ void main() {
     expect(glasses.updates[6], '1/2');
     expect(
       glasses.updates[3]!.split('\n').length,
-      lessThanOrEqualTo(entryVisibleLines),
+      lessThanOrEqualTo(profileBodyMaxLines),
     );
 
     while (hud.entryScrollOffset < hud.entryMaxScroll) {
@@ -298,13 +322,18 @@ void main() {
     await settle();
     expect(hud.rowIndex, 1);
     expect(hud.entryScrollOffset, 0);
-    expect(glasses.updates[3], startsWith('Second Entry'));
+    expect(
+      glasses.updates[5],
+      'Second Entry\nDescription: Short',
+    );
+    expect(glasses.updates[3], startsWith('Source: https://example.com/Second Entry'));
     expect(glasses.updates[6], '2/2');
 
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
     expect(hud.rowIndex, 0);
     expect(hud.entryScrollOffset, maxOffset);
+    expect(glasses.updates[5], 'Long Entry\nStage: Seed');
     expect(glasses.updates[6], '1/2');
 
     await hud.dispose();
@@ -695,8 +724,12 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.entry);
     expect(
+      pageContainer(glasses.lastPage, 'profile').content,
+      'Modal Labs\nDescription: Serverless GPUs',
+    );
+    expect(
       pageContainer(glasses.lastPage, 'entry').content,
-      contains('Description: Serverless GPUs'),
+      contains('Source: https://example.com/Modal Labs'),
     );
     expect(pageContainer(glasses.lastPage, 'counter').content, '1/1');
 
