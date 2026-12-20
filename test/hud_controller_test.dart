@@ -879,7 +879,7 @@ void main() {
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(hud.screen, HudScreen.chat);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     final chat = pageContainer(glasses.lastPage, 'chat');
     expect(chat.name, 'chat');
     expect(chat.id, 3);
@@ -902,10 +902,23 @@ void main() {
     expect(chatFooter.padding, 7);
     expect(chatFooter.textColor, 4);
     expect(chatFooter.zOrder, 1);
-    expect(chatFooter.content, startsWith('$chatDivider\n'));
-    expect(chatFooter.content, contains('/ Waiting input...'));
-    expect(chatFooter.content, contains('[Tap & hold to input]'));
-    expect(chatFooter.content.split('\n'), hasLength(2));
+    expect(
+      chatFooter.content,
+      '$chatDivider\n'
+      '/ Waiting input...${' ' * 20}0:00',
+    );
+    final chatHint = pageContainer(glasses.lastPage, 'chat-hint');
+    expect(chatHint.id, 13);
+    expect(chatHint.x, HudLayout.canvasWidth - 7 - 178);
+    expect(chatHint.y, 250);
+    expect(chatHint.width, 178);
+    expect(chatHint.height, 27);
+    expect(chatHint.capture, isFalse);
+    expect(chatHint.borderWidth, 0);
+    expect(chatHint.padding, 0);
+    expect(chatHint.textColor, 2);
+    expect(chatHint.zOrder, 2);
+    expect(chatHint.content, '[Tap & hold to input]');
 
     // Hold to talk opens the bottom composer over the dimmed chat.
     glasses.emit(GlassesEventKind.system, 9);
@@ -931,22 +944,23 @@ void main() {
     expect(compose.zOrder, 1);
     expect(compose.y, 195);
     expect(compose.height, 89);
-    expect(compose.content, 'Listening...');
+    final pad = '\u00A0' * composeLeftPadSpaces;
+    expect(compose.content, '${pad}Listening...');
     expect(compose.content, isNot(contains('Release to finish')));
     expect(glasses.lastHudPage, isNull);
     expect(composeFooter.id, 10);
-    expect(composeFooter.x, 4);
-    expect(composeFooter.y, 216);
-    expect(composeFooter.width, HudLayout.canvasWidth - 8);
-    expect(composeFooter.height, 62);
+    expect(composeFooter.x, 18);
+    expect(composeFooter.y, 220);
+    expect(composeFooter.width, 540);
+    expect(composeFooter.height, 54);
     expect(composeFooter.capture, isFalse);
     expect(composeFooter.borderWidth, 0);
-    expect(composeFooter.padding, 4);
+    expect(composeFooter.padding, 0);
     expect(composeFooter.textColor, 1);
     expect(composeFooter.zOrder, 2);
     expect(
       composeFooter.content,
-      '$chatDivider\n[Release to finish recording]',
+      '${'─' * 27}\n[Release to finish recording]',
     );
 
     // Release swaps the Listening line for Send/Cancel controls; box stays
@@ -958,19 +972,19 @@ void main() {
     expect(reviewCompose.height, 143);
     expect(
       reviewCompose.content,
-      startsWith('also drop active professors'),
+      startsWith('${pad}also drop active professors'),
     );
     expect(reviewCompose.content.split('\n'), hasLength(2));
     expect(reviewCompose.content, isNot(contains('·')));
     expect(reviewCompose.content, isNot(contains('Send')));
     final reviewFooter = pageContainer(glasses.lastPage, 'compose-footer');
-    expect(reviewFooter.y, 195);
-    expect(reviewFooter.height, 89);
-    expect(reviewFooter.x, 4);
-    expect(reviewFooter.width, HudLayout.canvasWidth - 8);
-    expect(reviewFooter.padding, 4);
+    expect(reviewFooter.y, 199);
+    expect(reviewFooter.height, 81);
+    expect(reviewFooter.x, 18);
+    expect(reviewFooter.width, 540);
+    expect(reviewFooter.padding, 0);
     expect(reviewFooter.textColor, 4);
-    expect(reviewFooter.content, '$chatDivider\n> Send\n  Cancel');
+    expect(reviewFooter.content, '${'─' * 27}\n> Send\n  Cancel');
 
     // Scroll down selects Cancel; scroll up goes back to Send.
     glasses.emit(GlassesEventKind.text, 2);
@@ -997,7 +1011,7 @@ void main() {
     expect(followUp, isNotEmpty);
     expect(hud.chatComposerOpen, isFalse);
     expect(hud.working, isTrue);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     final workingChat = pageContainer(glasses.lastPage, 'chat');
     expect(workingChat.capture, isTrue);
     expect(workingChat.content, isNot(contains('Working')));
@@ -1008,8 +1022,14 @@ void main() {
     expect(
       workingFooter.content,
       '$chatDivider\n'
-      '${spinnerIndent}Working...${' ' * 39}[Tap & hold to stop response]',
+      '${spinnerIndent}Working...${' ' * 26}'
+      '${formatHudTimer(hud.chatTimerSeconds)}',
     );
+    final workingHint = pageContainer(glasses.lastPage, 'chat-hint');
+    expect(workingHint.x, HudLayout.canvasWidth - 7 - 255);
+    expect(workingHint.width, 255);
+    expect(workingHint.textColor, 2);
+    expect(workingHint.content, '[Tap & hold to stop response]');
     final workingPage = glasses.lastHudPage!;
     final workingSpinner = workingPage.imageContainers.single;
     expect(workingSpinner.id, 12);
@@ -1018,7 +1038,7 @@ void main() {
     expect(workingSpinner.y, 253);
     expect(workingSpinner.width, 20);
     expect(workingSpinner.height, 20);
-    expect(workingSpinner.zOrder, 2);
+    expect(workingSpinner.zOrder, 3);
     expect(workingPage.imageData.single.containerName, 'chat-spin');
 
     // Holding while working requests stop.
@@ -1040,14 +1060,17 @@ void main() {
     await settle();
     await settle();
     expect(hud.chatComposerOpen, isFalse);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     final idleChat = pageContainer(glasses.lastPage, 'chat');
     expect(idleChat.capture, isTrue);
     expect(idleChat.content, isNot(contains('/ Waiting input...')));
     final idleFooter = pageContainer(glasses.lastPage, 'chat-footer');
     expect(idleFooter.content, startsWith('$chatDivider\n'));
     expect(idleFooter.content, contains('/ Waiting input...'));
-    expect(idleFooter.content, contains('[Tap & hold to input]'));
+    expect(idleFooter.content, isNot(contains('Tap & hold')));
+    final idleHint = pageContainer(glasses.lastPage, 'chat-hint');
+    expect(idleHint.content, '[Tap & hold to input]');
+    expect(idleHint.textColor, 2);
 
     await hud.dispose();
     await glasses.dispose();

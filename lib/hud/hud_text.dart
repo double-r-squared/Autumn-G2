@@ -306,10 +306,9 @@ const int chatPageContentLines = 8;
 // U+2500 box drawings light horizontal is in the G2 cn fallback font
 // (20px advance) and tiles into a continuous solid rule.
 const int _g2SpacePx = 5;
-const int _chatInnerWidthPx = 562;
-const int _rightAlignSlackPx = 2;
 const String _g2RuleChar = '─';
 const int hudSpinnerIndentSpaces = 5;
+const int composeLeftPadSpaces = 2;
 final String chatDivider = _g2RuleChar * 28;
 
 const Map<String, int> _g2TextWidthsPx = <String, int>{
@@ -338,23 +337,29 @@ int g2TextWidthPx(String text) {
   return text.length * _g2SpacePx;
 }
 
-String _footerLine(String left, String right, {bool indent = false}) {
-  final prefix = indent ? '\u00A0' * hudSpinnerIndentSpaces : '';
-  final indentPx = indent ? hudSpinnerIndentSpaces * _g2SpacePx : 0;
-  final width = indentPx + g2TextWidthPx(left) + g2TextWidthPx(right);
-  final gap = ((_chatInnerWidthPx - width - _rightAlignSlackPx) / _g2SpacePx)
-      .floor();
-  return '$prefix$left${' ' * (gap < 1 ? 1 : gap)}$right';
+const int _chatFooterInsetPx = 7;
+const int _chatTimerStartPx = 246;
+
+String formatHudTimer(int seconds) {
+  final total = seconds < 0 ? 0 : seconds;
+  final minutes = total ~/ 60;
+  final secs = (total % 60).toString().padLeft(2, '0');
+  return '$minutes:$secs';
 }
 
-String chatFooterLine({required bool working}) {
-  return working
-      ? _footerLine(
-          'Working...',
-          '[Tap & hold to stop response]',
-          indent: true,
-        )
-      : _footerLine('/ Waiting input...', '[Tap & hold to input]');
+String chatFooterLine({required bool working, int elapsedSeconds = 0}) {
+  final prefix = working ? '\u00A0' * hudSpinnerIndentSpaces : '';
+  final left = working ? 'Working...' : '/ Waiting input...';
+  final indentPx = working ? hudSpinnerIndentSpaces * _g2SpacePx : 0;
+  final usedPx =
+      _chatFooterInsetPx + indentPx + g2TextWidthPx(left);
+  final gap = ((_chatTimerStartPx - usedPx) / _g2SpacePx).floor();
+  final timer = formatHudTimer(elapsedSeconds);
+  return '$prefix$left${' ' * (gap < 1 ? 1 : gap)}$timer';
+}
+
+String chatHintText({required bool working}) {
+  return working ? '[Tap & hold to stop response]' : '[Tap & hold to input]';
 }
 
 List<String> chatContentLines({
@@ -393,15 +398,16 @@ String chatPageText(List<String> contentChunk) {
   return '${contentChunk.join('\n')}\n';
 }
 
-String chatFooterText({required bool working}) {
-  return '$chatDivider\n${chatFooterLine(working: working)}';
+String chatFooterText({required bool working, int elapsedSeconds = 0}) {
+  return '$chatDivider\n'
+      '${chatFooterLine(working: working, elapsedSeconds: elapsedSeconds)}';
 }
 
 String chatBackgroundText(List<String> contentChunk) {
   return contentChunk.take(4).join('\n');
 }
 
-final String _composeDivider = _g2RuleChar * 28;
+final String _composeDivider = _g2RuleChar * 27;
 const int composeVisiblePromptLines = 4;
 
 List<String> _tailLines(List<String> lines, int maxLines) {
@@ -417,8 +423,11 @@ List<String> _composePromptLines(String prompt) {
 
 List<String> composeListeningLines(String transcript) {
   final promptLines = _composePromptLines(transcript);
-  if (promptLines.isEmpty) return <String>['Listening...'];
-  return _tailLines(promptLines, composeVisiblePromptLines);
+  final lines = promptLines.isEmpty
+      ? <String>['Listening...']
+      : _tailLines(promptLines, composeVisiblePromptLines);
+  final pad = '\u00A0' * composeLeftPadSpaces;
+  return lines.map((line) => '$pad$line').toList();
 }
 
 String composeListeningContent(String transcript) {
@@ -430,7 +439,10 @@ String composeListeningFooter() {
 }
 
 List<String> composeReviewLines(String prompt) {
-  return _tailLines(_composePromptLines(prompt), composeVisiblePromptLines);
+  final pad = '\u00A0' * composeLeftPadSpaces;
+  return _tailLines(_composePromptLines(prompt), composeVisiblePromptLines)
+      .map((line) => '$pad$line')
+      .toList();
 }
 
 String composeReviewContent(String prompt) {

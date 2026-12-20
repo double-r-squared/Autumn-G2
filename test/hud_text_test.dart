@@ -375,7 +375,9 @@ void main() {
     expect(footerSplit, hasLength(2));
     expect(footerSplit.first, chatDivider);
     expect(footerSplit.last, contains('/ Waiting input...'));
-    expect(footerSplit.last, contains('[Tap & hold to input]'));
+    expect(footerSplit.last, endsWith('0:00'));
+    expect(footerSplit.last, isNot(contains('Tap & hold')));
+    expect(chatHintText(working: false), '[Tap & hold to input]');
     expect(chatDivider, '─' * 28);
     expect(chatDivider, isNot(contains('-')));
 
@@ -385,23 +387,26 @@ void main() {
     final workingFooter = chatFooterText(working: true);
     expect(workingFooter.split('\n').first, chatDivider);
     expect(workingFooter.split('\n').last, contains('Working...'));
+    expect(workingFooter.split('\n').last, endsWith('0:00'));
     expect(
       workingFooter.split('\n').last,
-      contains('[Tap & hold to stop response]'),
+      isNot(contains('Tap & hold')),
     );
+    expect(chatHintText(working: true), '[Tap & hold to stop response]');
   });
 
   test('chat composer grows up to three prompt lines above fixed controls', () {
+    final pad = '\u00A0' * composeLeftPadSpaces;
     final listening = composeListeningContent('');
-    expect(listening, 'Listening...');
+    expect(listening, '${pad}Listening...');
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
     expect(listeningLines, <String>[
-      '─' * 28,
+      '─' * 27,
       '[Release to finish recording]',
     ]);
     final withWord = composeListeningContent('find graph');
-    expect(withWord, 'find graph');
+    expect(withWord, '${pad}find graph');
     expect(withWord, isNot(contains('Listening')));
     expect(withWord, isNot(contains('·')));
     expect(composeListeningFooter(), listeningFooter);
@@ -412,43 +417,53 @@ void main() {
     ).join(' ');
     final listeningLinesFull = composeListeningLines(longPrompt);
     expect(listeningLinesFull, hasLength(composeVisiblePromptLines));
-    expect(listeningLinesFull.first, isNot(startsWith('\u00A0')));
+    expect(listeningLinesFull.first, startsWith(pad));
     expect(listeningLinesFull.last, contains('word39'));
     expect(listeningLinesFull.join('\n'), isNot(contains('word0 ')));
     expect(listeningLinesFull.join('\n'), isNot(contains('Listening')));
     final reviewLinesFull = composeReviewLines(longPrompt);
     expect(reviewLinesFull, hasLength(composeVisiblePromptLines));
-    expect(reviewLinesFull.first, isNot(startsWith('\u00A0')));
+    expect(reviewLinesFull.first, startsWith(pad));
     expect(reviewLinesFull.last, contains('word39'));
 
     final review = composeReviewContent('find graph theory researchers');
-    expect(review, 'find graph theory researchers');
+    expect(review, '${pad}find graph theory researchers');
     expect(review, isNot(contains('·')));
     expect(review, isNot(contains('Send')));
     final reviewFooter = composeReviewFooter(cancelSelected: false);
     expect(reviewFooter.split('\n'), <String>[
-      '─' * 28,
+      '─' * 27,
       '> Send',
       '  Cancel',
     ]);
     final cancel = composeReviewFooter(cancelSelected: true);
     expect(cancel.split('\n'), <String>[
-      '─' * 28,
+      '─' * 27,
       '  Send',
       '> Cancel',
     ]);
   });
 
-  test('chat footer keeps bracketed hint pinned to the far right edge', () {
+  test('chat footer keeps bright status, timer, and dim hint separate', () {
     expect(
       chatFooterLine(working: false),
-      '/ Waiting input...${' ' * 48}[Tap & hold to input]',
+      '/ Waiting input...${' ' * 20}0:00',
+    );
+    expect(
+      chatFooterLine(working: false, elapsedSeconds: 65),
+      '/ Waiting input...${' ' * 20}1:05',
     );
     final indent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
       chatFooterLine(working: true),
-      '${indent}Working...${' ' * 39}[Tap & hold to stop response]',
+      '${indent}Working...${' ' * 26}0:00',
     );
+    expect(formatHudTimer(0), '0:00');
+    expect(formatHudTimer(65), '1:05');
+    expect(chatHintText(working: false), '[Tap & hold to input]');
+    expect(chatHintText(working: true), '[Tap & hold to stop response]');
+    expect(g2TextWidthPx('[Tap & hold to input]'), 178);
+    expect(g2TextWidthPx('[Tap & hold to stop response]'), 255);
     expect(g2TextWidthPx('+ New Task'), 98);
   });
 }

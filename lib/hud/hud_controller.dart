@@ -49,14 +49,18 @@ class HudController {
   static const int _composeId = 7;
   static const int _chatFooterId = 9;
   static const int _chatFooterHeight = 72;
+  static const int _chatHintId = 13;
   static const int _composeFooterId = 10;
   static const int _composeX = 4;
   static const int _composeWidth = HudLayout.canvasWidth - 8;
   static const int _composeBottom = HudLayout.canvasHeight - 4;
   static const int _composeChromePx = 8;
   static const int _composeLinePx = 27;
-  static const int _composeFooterChromePx = 8;
   static const int _composeFooterLiftPx = 6;
+  static const int _composeContentInsetPx = 14;
+  static const int _composeFooterX = _composeX + _composeContentInsetPx;
+  static const int _composeFooterWidth =
+      _composeWidth - _composeContentInsetPx * 2;
   static const int _chatSpinnerId = 12;
   static const int _spinnerSize = 20;
   static const int _chatSpinnerX = 7;
@@ -110,6 +114,8 @@ class HudController {
   int _workingTick = 0;
   Timer? _workingTimer;
   Timer? _spinnerTimer;
+  Timer? _chatTimer;
+  int _chatTimerSeconds = 0;
   int _spinnerFrame = 0;
   bool _spinnerUpdating = false;
   bool _chatWorkingSpinnerRendered = false;
@@ -143,6 +149,7 @@ class HudController {
   bool get newTaskFocused => _newTaskFocused;
   bool get chatComposerOpen => _chatComposerOpen;
   bool get working => _workingTaskId != null;
+  int get chatTimerSeconds => _chatTimerSeconds;
 
   AutumnRow? get _row =>
       _rows.isEmpty ? null : _rows[_rowIndex.clamp(0, _rows.length - 1)];
@@ -281,6 +288,7 @@ class HudController {
     _stopVoice();
     _stopWorkingTimer();
     _stopSpinnerTimer();
+    _stopChatTimer();
     await _glasses.shutdownPage();
     _open = false;
   }
@@ -289,12 +297,15 @@ class HudController {
     _stopVoice();
     _stopWorkingTimer();
     _stopSpinnerTimer();
+    _stopChatTimer();
     await _subscription?.cancel();
     _imageLoader.dispose();
   }
 
   void _resetChatState() {
     _stopSpinnerTimer();
+    _stopChatTimer();
+    _chatTimerSeconds = 0;
     _chatComposerOpen = false;
     _composerPhase = null;
     _composerPrompt = null;
@@ -371,6 +382,35 @@ class HudController {
       // Keep the text HUD usable if the animated frame fails.
     } finally {
       _spinnerUpdating = false;
+    }
+  }
+
+  void _stopChatTimer() {
+    _chatTimer?.cancel();
+    _chatTimer = null;
+  }
+
+  void _syncChatTimer() {
+    if (_open && _screen == HudScreen.chat) {
+      if (_chatTimer != null) return;
+      _chatTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!_open || _screen != HudScreen.chat) {
+          _stopChatTimer();
+          return;
+        }
+        _chatTimerSeconds++;
+        if (!_chatComposerOpen) {
+          unawaited(
+            _updateContainerSafe(
+              _chatFooterId,
+              'chat-footer',
+              _chatFooterText(),
+            ),
+          );
+        }
+      });
+    } else {
+      _stopChatTimer();
     }
   }
 
@@ -841,6 +881,8 @@ class HudController {
     _rebuildChatPages(item);
     _chatContentPageIndex = _chatContentPages.length - 1;
     _screen = HudScreen.chat;
+    _chatTimerSeconds = 0;
+    _syncChatTimer();
     await _pushPage(_chatPage(), rebuild: true);
   }
 
@@ -903,7 +945,14 @@ class HudController {
   }
 
   String _chatFooterText() {
-    return chatFooterText(working: _isWorking(_chatTaskId));
+    return chatFooterText(
+      working: _isWorking(_chatTaskId),
+      elapsedSeconds: _chatTimerSeconds,
+    );
+  }
+
+  String _chatHintText() {
+    return chatHintText(working: _isWorking(_chatTaskId));
   }
 
   String _chatBackground() {
@@ -923,8 +972,8 @@ class HudController {
     final footerLift =
         _composerPhase == _ComposerPhase.listening ? _composeFooterLiftPx : 0;
     final footerY =
-        composeTop + contentLines.length * _composeLinePx - footerLift;
-    final footerHeight = _composeFooterChromePx + footerLines * _composeLinePx;
+        composeTop + 4 + contentLines.length * _composeLinePx - footerLift;
+    final footerHeight = footerLines * _composeLinePx;
     return (
       top: composeTop,
       height: composeHeight,
@@ -942,7 +991,7 @@ class HudController {
       y: _chatSpinnerY,
       width: _spinnerSize,
       height: _spinnerSize,
-      zOrder: 2,
+      zOrder: 3,
     );
   }
 
@@ -1008,18 +1057,22 @@ class HudController {
         HudTextContainer(
           id: _composeFooterId,
           name: 'compose-footer',
-          x: _composeX,
+          x: _composeFooterX,
           y: footerY,
-          width: _composeWidth,
+          width: _composeFooterWidth,
           height: footerHeight,
           content: _composeFooterText(),
-          padding: 4,
+          padding: 0,
           textColor: _composerPhase == _ComposerPhase.listening ? 1 : 4,
           zOrder: 2,
         ),
       ];
     }
-    _chatWorkingSpinnerRendered = _isWorking(_chatTaskId);
+    final working = _isWorking(_chatTaskId);
+    _chatWorkingSpinnerRendered = working;
+    final hint = _chatHintText();
+    final hintWidth = g2TextWidthPx(hint);
+    final hintX = HudLayout.canvasWidth - 7 - hintWidth;
     return <HudTextContainer>[
       HudTextContainer(
         id: _chatId,
@@ -1048,6 +1101,18 @@ class HudController {
         padding: 7,
         textColor: 4,
         zOrder: 1,
+      ),
+      HudTextContainer(
+        id: _chatHintId,
+        name: 'chat-hint',
+        x: hintX,
+        y: 250,
+        width: hintWidth,
+        height: 27,
+        content: hint,
+        padding: 0,
+        textColor: 2,
+        zOrder: 2,
       ),
     ];
   }
@@ -1116,6 +1181,8 @@ class HudController {
       _rebuildChatPages(item);
       _chatContentPageIndex = _chatContentPages.length - 1;
       _screen = HudScreen.chat;
+      _chatTimerSeconds = 0;
+      _syncChatTimer();
       await _pushPage(_chatPage(), rebuild: true);
       return;
     }
