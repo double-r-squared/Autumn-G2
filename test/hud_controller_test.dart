@@ -1021,7 +1021,7 @@ void main() {
     expect(
       workingFooter.content,
       '$chatDivider\n'
-      '┏ Working...${' ' * 29}'
+      '┏┛ Working...${' ' * 25}'
       '${formatHudTimer(hud.chatTimerSeconds)}',
     );
     final workingHint = pageContainer(glasses.lastPage, 'chat-hint');
