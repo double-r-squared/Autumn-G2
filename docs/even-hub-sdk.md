@@ -130,11 +130,19 @@ text container keeps `isEventCapture: 1`).
 
 - Creation only reserves the image placeholder; call
   `bridge.updateImageRawData({containerID, containerName, imageData})` after
-  create/rebuild succeeds. In this app the data is a base64 PNG string; the
-  simulator/device decodes PNG/JPEG and converts to its 4-bit greyscale display.
+  create/rebuild succeeds. Profile/company images are sent as base64 PNG; the
+  host decodes and converts them to 4-bit greyscale.
+- The 20×20 working spinner sends **raw packed Gray4** instead: 200 bytes
+  (2 pixels per byte, high nibble = left pixel, row-major), base64-encoded.
+  SDK `0.0.16` stamps `compressMode: 2` on `ImageRawDataUpdate`, so Even App
+  LZ4-compresses the payload in transit; the simulator (`0.9.2+`) accepts raw
+  Gray4 directly. Raw Gray4 skips host PNG decode, resize, and greyscale
+  conversion. The spinner's byte-aligned border and bar compress to ~33–37
+  bytes per frame (141 bytes for all four frames).
 - Wait ~100 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
-  a time and await each.
+  a time and await each. Since SDK `0.0.14`, calls are paced at a 100 ms floor;
+  the spinner skips a tick rather than queuing when a send is still in flight.
 - Profile entry layout uses image container `4` / `headshot` and company logo
   entries use `4` / `logo`, both at `x=6, y=6, 64 × 64`; see
   [hud-ui.md](hud-ui.md). The service exposes this via `HudImageRenderer`

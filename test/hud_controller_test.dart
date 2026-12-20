@@ -10,6 +10,7 @@ import 'package:autumn_g2/models/saved_task.dart';
 import 'package:autumn_g2/models/hud_layout.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 import 'package:autumn_g2/services/glasses/glasses_service.dart';
+import 'package:autumn_g2/services/images/hud_spinner.dart';
 import 'package:autumn_g2/services/images/image_loader.dart';
 
 class FakeGlasses implements GlassesService, HudRenderer, HudImageRenderer {
@@ -1018,10 +1019,11 @@ void main() {
     expect(workingChat.content, contains('/ Find researchers'));
     expect(workingChat.content, contains('> Found 1 result.'));
     final workingFooter = pageContainer(glasses.lastPage, 'chat-footer');
+    final spinnerIndent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
       workingFooter.content,
       '$chatDivider\n'
-      '┓┗ Working...${' ' * 25}'
+      '${spinnerIndent}Working...${' ' * 29}'
       '${formatHudTimer(hud.chatTimerSeconds)}',
     );
     final workingHint = pageContainer(glasses.lastPage, 'chat-hint');
@@ -1029,7 +1031,33 @@ void main() {
     expect(workingHint.width, 255);
     expect(workingHint.textColor, 1);
     expect(workingHint.content, '[Tap & hold to stop response]');
-    expect(glasses.lastHudPage, isNull);
+    final workingPage = glasses.lastHudPage!;
+    final workingSpinner = workingPage.imageContainers.single;
+    expect(workingSpinner.id, 12);
+    expect(workingSpinner.name, 'chat-spin');
+    expect(workingSpinner.x, 7);
+    expect(workingSpinner.y, 253);
+    expect(workingSpinner.width, 20);
+    expect(workingSpinner.height, 20);
+    expect(workingSpinner.zOrder, 3);
+    expect(workingPage.imageData.single.containerName, 'chat-spin');
+    expect(
+      workingPage.imageData.single.base64Data,
+      HudSpinner.framesBase64.first,
+    );
+    expect(
+      base64Decode(workingPage.imageData.single.base64Data),
+      hasLength(200),
+    );
+
+    // The spinner advances by sending the next raw Gray4 frame.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await settle();
+    expect(glasses.imageUpdates, isNotEmpty);
+    expect(glasses.imageUpdates.last.containerId, 12);
+    expect(glasses.imageUpdates.last.containerName, 'chat-spin');
+    expect(glasses.imageUpdates.last.base64Data, HudSpinner.framesBase64[1]);
+    expect(base64Decode(glasses.imageUpdates.last.base64Data), hasLength(200));
 
     // Holding while working requests stop.
     glasses.emit(GlassesEventKind.system, 9);

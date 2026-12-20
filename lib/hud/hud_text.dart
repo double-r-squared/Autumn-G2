@@ -307,11 +307,7 @@ const int chatPageContentLines = 8;
 // (20px advance) and tiles into a continuous solid rule.
 const int _g2SpacePx = 5;
 const String _g2RuleChar = '─';
-const List<String> hudWorkingSpinnerFrames = <String>[
-  '┓┗', // top-right / bottom-left diagonal
-  '┛┏', // bottom-right / top-left diagonal
-];
-const int _workingSpinnerPrefixPx = 45; // two 20px corners + 5px space
+const int hudSpinnerIndentSpaces = 5;
 const int composeLeftPadSpaces = 2;
 final String chatDivider = _g2RuleChar * 28;
 
@@ -380,16 +376,10 @@ String formatHudTimer(int seconds) {
   return '$minutes:$secs';
 }
 
-String chatFooterLine({
-  required bool working,
-  int elapsedSeconds = 0,
-  int spinnerFrame = 0,
-}) {
-  final spinner = hudWorkingSpinnerFrames[
-      spinnerFrame.abs() % hudWorkingSpinnerFrames.length];
-  final prefix = working ? '$spinner ' : '';
+String chatFooterLine({required bool working, int elapsedSeconds = 0}) {
+  final prefix = working ? '\u00A0' * hudSpinnerIndentSpaces : '';
   final left = working ? 'Working...' : '/ Waiting input...';
-  final indentPx = working ? _workingSpinnerPrefixPx : 0;
+  final indentPx = working ? hudSpinnerIndentSpaces * _g2SpacePx : 0;
   final hint = chatHintText(working: working);
   final hintX = HudLayout.canvasWidth - _chatFooterInsetPx - g2TextWidthPx(hint);
   final timer = formatHudTimer(elapsedSeconds);
@@ -441,17 +431,9 @@ String chatPageText(List<String> contentChunk) {
   return '${contentChunk.join('\n')}\n';
 }
 
-String chatFooterText({
-  required bool working,
-  int elapsedSeconds = 0,
-  int spinnerFrame = 0,
-}) {
+String chatFooterText({required bool working, int elapsedSeconds = 0}) {
   return '$chatDivider\n'
-      '${chatFooterLine(
-    working: working,
-    elapsedSeconds: elapsedSeconds,
-    spinnerFrame: spinnerFrame,
-  )}';
+      '${chatFooterLine(working: working, elapsedSeconds: elapsedSeconds)}';
 }
 
 String chatBackgroundText(List<String> contentChunk) {

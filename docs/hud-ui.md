@@ -121,7 +121,8 @@ when the SDK adds one.
 
 ## Glasses image preprocessing
 
-Images sent to the glasses go through `MonotoneGlassesImageFilter`
+Profile and company images sent to the glasses go through
+`MonotoneGlassesImageFilter`
 (`lib/services/images/glasses_image_filter.dart`) before base64 PNG encoding,
 with results cached by URL + kind in `HudController`. Output is always 64×64
 RGB PNG composited on black, quantized to 16 greyscale levels.
@@ -147,6 +148,19 @@ RGB PNG composited on black, quantized to 16 greyscale levels.
 
 Malformed/unsupported image bytes fall back to the original bytes so the HUD
 never drops an image. The phone continues to display the original images.
+
+### Working spinner
+
+While a chat task is working, image container `12` / `chat-spin` (`x=7, y=253`,
+20×20, `zOrder: 3`) sits over the footer's 5-space (25px) status indent and
+bounces across four raw packed Gray4 frames (`0 → 1 → 2 → 3 → 2 → 1`) every
+180ms. Each frame is a dim 1px full border (level 5) with a 4px bright vertical
+bar (level 15) moving across four byte-aligned columns. The 200-byte frames are
+generated once by `HudSpinner` and cached as base64; no PNG encoding or image
+decode is involved. The byte-aligned layout is LZ4-friendly (~33–37 compressed
+bytes per frame) and the serialized update loop skips ticks while a send is in
+flight. When the task stops or the composer opens, the image container is
+dropped from the rebuilt page.
 
 ## Text budget
 
