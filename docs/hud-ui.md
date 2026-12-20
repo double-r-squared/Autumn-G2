@@ -53,9 +53,9 @@ host/contextual menu.
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Tasks root | `1` / `nav` | `x=-8, y=0, width=navWidth+8, height=288` default | width 1, color 8, radius 4, padding 12 | 0 |
+| Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Results | `1` / `nav` | `x=-8, y=0, width=navWidth+8, height=288` default | width 1, color 8, radius 4, padding 12 | 0 |
+| Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
 | Results with image | `7` / `previewhdr` | `x=210, y=0, 310 × 68` default | none, padding 6 | 0 |
@@ -65,9 +65,8 @@ host/contextual menu.
 
 The Tasks root no longer has a `tasks-title` container: New Task lives in the
 contextual menu and the task menu starts at `y=0` with full height. Both left
-menus share the same geometry with the left border/rounded curve shifted 8px
-past the screen edge (`x=-8`, width increased by 8 so the right edge stays at
-`navWidth`). Results nav lists window to 7 rows and add centered `↑` / `↓`
+menus share the same on-screen geometry (`x=0`, `width=navWidth`, border 1,
+radius 4, padding 6). Results nav lists window to 7 rows and add centered `↑` / `↓`
 glyph rows when entries exist above or below the window (matching nutshell-G2),
 up to 9 lines; Tasks nav windows to 6 rows. Results preview titles/headers use
 the full width to the right edge—there is no `counter` in Results anymore; the
@@ -183,7 +182,7 @@ The footer animations are text-only and use no image containers or spinner.
   root nav windows to 6 rows. Rows are prefixed with `> ` when active,
   truncated dynamically from menu width (max 24 characters per label), and use
   centered `↑` / `↓` overflow markers (at most 9 lines on Results, 8 on Tasks,
-  fitting inside the 12px-padded menu without a host scrollbar).
+  fitting inside the padded menu without a host scrollbar).
 - Task preview keeps the task name to one line at 444px (cut with `...` if
   needed), puts the result count (`16 results`) on a second line underneath,
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`

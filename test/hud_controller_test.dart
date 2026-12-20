@@ -405,8 +405,8 @@ void main() {
     expect(glasses.createCalls, 1);
     var nav = pageContainer(glasses.lastPage, 'nav');
     var preview = pageContainer(glasses.lastPage, 'preview');
-    expect(nav.x, -8);
-    expect(nav.width, 144 + 8);
+    expect(nav.x, 0);
+    expect(nav.width, 144);
     expect(preview.x, 148);
     expect(preview.width, HudLayout.canvasWidth - 144 - 4);
     expect(nav.content.split('\n').first.length, 12);
@@ -421,7 +421,7 @@ void main() {
     expect(glasses.rebuildCalls, 1);
     nav = pageContainer(glasses.lastPage, 'nav');
     preview = pageContainer(glasses.lastPage, 'preview');
-    expect(nav.width, 240 + 8);
+    expect(nav.width, 240);
     expect(preview.x, 244);
     expect(preview.width, 576 - 240 - 4);
     expect(preview.content.length, lessThanOrEqualTo(300));
@@ -438,7 +438,7 @@ void main() {
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
     expect(hud.screen, HudScreen.results);
-    expect(glasses.lastPage.first.width, 144 + 8);
+    expect(glasses.lastPage.first.width, 144);
 
     await hud.dispose();
     await glasses.dispose();
@@ -650,13 +650,13 @@ void main() {
     expect(glasses.createCalls, 1);
     expect(glasses.lastPage, hasLength(2));
     final taskNav = pageContainer(glasses.lastPage, 'nav');
-    expect(taskNav.x, -8);
-    expect(taskNav.width, 160 + 8);
+    expect(taskNav.x, 0);
+    expect(taskNav.width, 160);
     expect(taskNav.y, 0);
     expect(taskNav.height, 288);
     expect(taskNav.borderWidth, 1);
     expect(taskNav.borderRadius, 4);
-    expect(taskNav.padding, 12);
+    expect(taskNav.padding, 6);
     expect(taskNav.content, contains('> Task B'));
     expect(taskNav.content, contains('  Task A'));
     expect(taskNav.textColor, isNull);
@@ -871,8 +871,8 @@ void main() {
     final taskNav = pageContainer(glasses.lastPage, 'nav');
     expect(taskNav.borderWidth, 1);
     expect(taskNav.borderRadius, 4);
-    expect(taskNav.padding, 12);
-    expect(taskNav.x, -8);
+    expect(taskNav.padding, 6);
+    expect(taskNav.x, 0);
     expect(taskNav.content, contains('> Task A'));
 
     // Unknown contextual-menu ids are ignored; tasks stay in the on-screen nav.

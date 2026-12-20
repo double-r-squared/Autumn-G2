@@ -1779,15 +1779,15 @@ class HudController {
     return HudTextContainer(
       id: _navId,
       name: 'nav',
-      x: -8,
+      x: 0,
       y: 0,
-      width: _layout.navWidth + 8,
+      width: _layout.navWidth,
       height: HudLayout.canvasHeight,
       content: content,
       borderWidth: borderWidth,
       borderColor: 8,
       borderRadius: 4,
-      padding: 12,
+      padding: 6,
       textColor: textColor,
     );
   }

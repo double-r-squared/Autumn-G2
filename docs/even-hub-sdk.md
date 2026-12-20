@@ -74,8 +74,8 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
 page shape. The tasks and results split views both use two text containers:
-`nav` (`x=-8`, width `navWidth+8`, border 1 / radius 4 / padding 12, shifted
-left so the left border/curve are off-screen) and `preview` (`x=navWidth+4`,
+`nav` (`x=0`, width `navWidth`, border 1 / radius 4 / padding 6) and `preview`
+(`x=navWidth+4`,
 full height, capture 1). Results has no `counter`; the entry count appears only
 on the full-screen entry page. `menuObject` carries the contextual menu item
 `New Task` (id 1); tasks stay in the on-screen menu.
@@ -85,9 +85,9 @@ on the full-screen entry page. `menuObject` carries the contextual menu item
   "containerTotalNum": 2,
   "textObject": [
     {
-      "xPosition": -8, "yPosition": 0,
-      "width": 168, "height": 288,
-      "borderWidth": 1, "borderColor": 8, "borderRadius": 4, "paddingLength": 12,
+      "xPosition": 0, "yPosition": 0,
+      "width": 160, "height": 288,
+      "borderWidth": 1, "borderColor": 8, "borderRadius": 4, "paddingLength": 6,
       "containerID": 1, "containerName": "nav",
       "isEventCapture": 0,
       "content": "..."
