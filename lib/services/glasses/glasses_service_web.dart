@@ -60,6 +60,21 @@ class WebGlassesService
     if (bridge == null) return;
 
     final listener = ((JSObject event) {
+      final menuEvent = event['menuItemClickEvent'];
+      if (menuEvent != null && menuEvent.isA<JSObject>()) {
+        final itemId = _intValue((menuEvent as JSObject)['itemID']) ?? 0;
+        if (itemId > 0 && !_disposed) {
+          _inputController.add(
+            GlassesInputEvent(
+              kind: GlassesEventKind.menu,
+              type: itemId,
+              index: itemId,
+              itemName: 'menu-$itemId',
+            ),
+          );
+        }
+        return;
+      }
       final listEvent = event['listEvent'];
       if (listEvent != null && listEvent.isA<JSObject>()) {
         _emit(GlassesEventKind.list, listEvent as JSObject);
@@ -147,27 +162,33 @@ class WebGlassesService
   }
 
   @override
-  Future<void> createPage(List<HudTextContainer> containers) async {
+  Future<void> createPage(
+    List<HudTextContainer> containers, {
+    List<HudMenuItem> menuItems = const <HudMenuItem>[],
+  }) async {
     final bridge = _bridge;
     if (bridge == null) return;
 
     await bridge
         .callMethod<JSPromise<JSAny?>>(
           'createStartUpPageContainer'.toJS,
-          HudLayout.pagePayload(containers).jsify(),
+          HudLayout.pagePayload(containers, menuItems: menuItems).jsify(),
         )
         .toDart;
   }
 
   @override
-  Future<void> rebuildPage(List<HudTextContainer> containers) async {
+  Future<void> rebuildPage(
+    List<HudTextContainer> containers, {
+    List<HudMenuItem> menuItems = const <HudMenuItem>[],
+  }) async {
     final bridge = _bridge;
     if (bridge == null) return;
 
     await bridge
         .callMethod<JSPromise<JSAny?>>(
           'rebuildPageContainer'.toJS,
-          HudLayout.pagePayload(containers).jsify(),
+          HudLayout.pagePayload(containers, menuItems: menuItems).jsify(),
         )
         .toDart;
   }
@@ -183,6 +204,7 @@ class WebGlassesService
           HudLayout.pagePayloadWithImages(
             page.textContainers,
             page.imageContainers,
+            menuItems: page.menuItems,
           ).jsify(),
         )
         .toDart;
@@ -200,6 +222,7 @@ class WebGlassesService
           HudLayout.pagePayloadWithImages(
             page.textContainers,
             page.imageContainers,
+            menuItems: page.menuItems,
           ).jsify(),
         )
         .toDart;

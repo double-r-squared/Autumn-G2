@@ -230,8 +230,9 @@ elsewhere):
   three local fixtures together as saved tasks when no task has rows:
   **Cascadia Graph Theory Researchers** (16 rows), **Sample Doctoral Ancestry
   Tree** (15 rows), and the **people profile sample** (12 rows).
-  `?seed=1` triggers seeding explicitly; `openHud()` / `?autostart=1` ensure
-  the fixtures are seeded before opening the HUD. The glasses root task list
+  `?seed=1` triggers seeding explicitly; connecting the bridge / `openHud()`
+  ensures the fixtures are seeded before opening the HUD. The glasses root task
+  list
   then shows all three tasks, mirroring an account loaded from a live API key.
   Each seeded task carries the fixture's name/prompts, responses, activity
   groups, and tool/credit/elapsed metadata when present, plus schema metadata

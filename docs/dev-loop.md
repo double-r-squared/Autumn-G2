@@ -86,7 +86,7 @@ Notes:
 
 ```bash
 # Needs the local fixtures in web/dev/ (gitignored); see autumn.md
-evenhub-simulator "http://127.0.0.1:5173/?autostart=1" --automation-port 9898
+evenhub-simulator "http://127.0.0.1:5173" --automation-port 9898
 # or: npm run sim:demo
 ```
 
@@ -95,8 +95,8 @@ task has rows: Cascadia graph theory (`web/dev/autumn_response.json`, 16 rows),
 sample doctoral ancestry (`web/dev/autumn_doctoral_response.json`, 15 rows),
 and the people profile sample (`web/dev/autumn_profile_response.json`, 12
 rows). `?seed=1` runs that
-seed step explicitly. `?autostart=1` ensures the fixtures exist once the bridge
-reports `connected`, then opens the HUD **tasks** list showing all three tasks.
+seed step explicitly. Connecting the bridge always ensures the fixtures exist,
+then opens the HUD **tasks** list showing all three tasks.
 Add `&profile=1` or `&doctoral=1` to select that sample initially; `?demo=1`
 runs the selected canned fixture in a task view in a plain browser tab (no
 bridge) for phone UI screenshots (graph theory by default;
@@ -127,52 +127,52 @@ Input is silently dropped until an event-capturing container exists; allow
 
 Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
-1. `?autostart=1&reset=1` → auto-seeds all three canned tasks (Cascadia graph
+1. Bridge connected → auto-seeds all three canned tasks (Cascadia graph
    theory 16 rows, doctoral ancestry 15 rows, people profile 12 rows) and opens
-   the **tasks** split view: `CreateStartUpPageContainer` with `tasks-title`
-   (8, 128×40 at y=0, content `TASKS`), `nav` (1, 128×248 at y=40, capture 0,
-   6-row window), and `preview` (2, 444×288 at x=132, y=0, capture 1; no
-   task-level counter); nav shows the three task titles (`> Cascadi...`,
-   `  Sample ...`, `  Build m...`), preview shows `Cascadia Graph Theory
-   Researchers`, `16 results` on the next line, then a short list
-   (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`, `· Riley Nakamura`,
-   and `...`) that fits without triggering a scrollbar.
+   the **tasks** split view: `CreateStartUpPageContainer` with 2 containers,
+   `nav` (1, x=-8 width 168, height 288, border 2 / radius 4 / padding 12,
+   6-row window) and `preview` (2, 444×288 at x=164, y=0, capture 1), plus
+   `menuObject` items New Task + task titles; nav shows the three task titles
+   (`> Cascadia G...`, `  Sample Doc...`, `  Build me t...`), preview shows
+   `Cascadia Graph Theory Researchers`, `16 results` on the next line, then a
+   short list (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`,
+   `· Riley Nakamura`, and `...`). The left menu border curve is shifted past
+   the screen edge.
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
-   `RebuildPageContainer` (nav rows dimmed via `textColor: 2` + selected
-   preview + top-right `counter` 64×40 showing `1/16`; nav returns to
-   `y=0, height=288`). With 16 entries the nav windows to 8 rows and shows a
+   `RebuildPageContainer` (`nav` dimmed via `textColor: 2` + selected preview;
+   no counter in results). With 16 entries the nav windows to 8 rows and shows a
    centered `↓` glyph at the bottom initially, `↑` above and `↓` below when
    scrolled into the middle, and `↑` at the top when at the end. Rows with a
    headshot/logo use `previewimg` (4) + `previewhdr` (7) + compact `preview`
    body (2) mirroring the entry layout, with top-level summary details; text
    rows (including schema-driven graph theory/doctoral rows) use full-height
    `preview` (2) with schema-ordered fields.
-3. In results, `down` / `up` updates containers 1, 6, and the preview
-   container; `click` opens the entry view. Company rows with `logo_url` use
-   header `company` (id 5) + logo image `logo` (id 4) + compact entry body
-   (id 3) + `counter` (id 6); generic rows use full-screen `entry` +
-   `counter` (graph theory entry shows Avery Chen's schema fields and
-   `1/16`). Titles omit the `[i/total]` prefix and lines wrap at 62 columns to
-   use the full canvas width.
-4. `down`/`up` in entry → `TextContainerUpgrade` on container 3 (and profile
-   header when present; `counter` updates when crossing entries); scrolling
-   past the last page flows to the next entry's first page, and up past the
-   first page flows to the previous entry's last page (wrapping across entries).
-   Images sent to the glasses are filtered 64×64 monotone PNGs with rounded
-   corners.
+3. In results, `down` / `up` updates containers 1 and the preview container;
+   `click` opens the entry view. Company rows with `logo_url` use header
+   `company` (id 5) + logo image `logo` (id 4) + compact entry body (id 3) +
+   `counter` (id 6); generic rows use full-screen `entry` + `counter` (graph
+   theory entry shows Avery Chen's schema fields and `1/16`). Titles omit the
+   `[i/total]` prefix and lines wrap at 62 columns to use the full canvas width.
+4. `down`/`up` in entry scrolls one line at a time through the full entry line
+   list via `TextContainerUpgrade` on container 3 (and profile header when
+   present; `counter` updates when crossing entries); scrolling past the last
+   line flows to the next entry's first line, and up past the first line flows
+   to the previous entry's last window (wrapping across entries). Images sent
+   to the glasses are filtered 64×64 monotone PNGs with rounded corners.
 5. `double_click` in entry → back to results with current row selected;
-   `double_click` in results → back to tasks; `double_click` on tasks →
-   `ShutDownPageContainer`.
+   `double_click` in results → back to tasks; `double_click` on tasks does not
+   power off the display (host/contextual menu owns that). Contextual menu
+   `New Task` starts the draft composer; task items select/switch tasks.
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
-7. Profile sample (`?autostart=1&profile=1&reset=1`): opens tasks with the
-   profile preview; `click` opens profile results (12 rows with `↓` overflow
-   arrow); `click` opens entry with `RebuildPageContainer` containing `profile`
-   header text (name + headline, no page count), `entry` body, top-right
-   `counter` (`1/12`), and image object `headshot` (64×64); simulator logs
-   `update_image_raw_data container=4` with PNG bytes and renders the
-   headshot. `down` pages via `TextContainerUpgrade` on `profile` + `entry`;
+7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;
+   `click` opens profile results (12 rows with `↓` overflow arrow); `click`
+   opens entry with `RebuildPageContainer` containing `profile` header text
+   (name + headline), `entry` body, top-right `counter` (`1/12`), and image
+   object `headshot` (64×64); simulator logs `update_image_raw_data
+   container=4` with PNG bytes and renders the headshot. `down` scrolls the
+   body line by line via `TextContainerUpgrade` on `profile` + `entry`;
    crossing to the next person sends `UpdateImageRawData` for the new headshot
    and updates `counter`. Profiles after the first six have no image URL and
    use the text-only header layout with an initials fallback on the phone.

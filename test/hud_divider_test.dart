@@ -58,7 +58,7 @@ void main() {
     );
     expect(
       chatFooterText(working: false),
-      '$chatDivider\n/ Waiting input...${' ' * 39}0:00',
+      '$chatDivider\n/ Waiting input...',
     );
   });
 }

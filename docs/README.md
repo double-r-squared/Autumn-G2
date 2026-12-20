@@ -153,27 +153,30 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    phone and glasses; the canned profile fixture is seeded alongside the other
    sample tasks and selectable initially with `?profile=1`.
 9. **Glasses HUD** — tasks split view → task results split view (nav + live
-   preview + top-right `counter`) → full-screen entry page with its own
-   top-right `counter`, paginated when needed with continuous cross-entry
-   scrolling. Results rows with images use the same image+header+body layout
-   inside the preview pane (`previewimg`/`previewhdr`/`preview`) while keeping
-   top-level summary details; the Results nav is dimmed (`textColor: 2`) and
-   brightens back on Tasks. Selection/page changes use `textContainerUpgrade`;
-   click drills in; double-click backs up one level or closes from tasks.
+   preview; no counter there) → full-screen entry page with its own top-right
+   `counter`. Chat history and full entry data are continuous line-scrolled
+   windows (not paginated chunks); entry scrolling crosses into the next/previous
+   entry at the bottom/top. Results rows with images use the same
+   image+header+body layout inside the preview pane
+   (`previewimg`/`previewhdr`/`preview`) while keeping top-level summary
+   details; the Results nav is dimmed (`textColor: 2`) and brightens back on
+   Tasks. Both split menus use border 2, radius 4, padding 12, and are shifted
+   left 8px so the left border/curve sit off-screen. New Task and task
+   switching live in the contextual menu (`menuObject`), letting the task menu
+   start at y=0. Selection/scroll changes use `textContainerUpgrade`; click
+   drills in; double-click backs up (it no longer powers off the display).
    Person profiles/company logos use fixed image containers (rounded corners
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
    [hud-ui.md](hud-ui.md).
 10. **Dev hooks** — canned mode auto-seeds all three local fixtures together
     when no saved task has rows: Cascadia graph theory (16 rows), sample
     doctoral ancestry (15 rows), and the people profile sample (12 rows).
-    `?seed=1` forces that seed step explicitly; `?autostart=1` seeds on bridge
-    connect and opens the HUD tasks list; `?profile=1` / `?doctoral=1` select
-    that sample initially; `?demo=1` runs the selected fixture in a task view in
-    a plain browser tab (default graph theory); `?reset=1` clears saved tasks
-    before hooks. The HUD Tasks root labels the menu box with `TASKS` (no
-    task-level counter), keeps the preview task name to one cut line with `N
-    results` underneath and a few result names below, and the longer 16/15-row
-    result lists show centered `↑` / `↓` overflow arrows while scrolling.
+    Connecting the bridge always opens the HUD tasks list. `?seed=1` forces
+    that seed step explicitly; `?profile=1` / `?doctoral=1` select that sample
+    initially; `?demo=1` runs the selected fixture in a task view in a plain
+    browser tab (default graph theory); `?reset=1` clears saved tasks before
+    hooks. The longer 16/15-row result lists show centered `↑` / `↓` overflow
+    arrows while scrolling.
 
 In a plain browser tab there is no host, so the service settles on
 `browserPreview` and HUD calls are no-ops so the phone UI stays clickable.
@@ -190,22 +193,23 @@ In a plain browser tab there is no host, so the service settles on
 
 `HudRenderer` (implemented by `WebGlassesService`) adds:
 
-- `createPage(List<HudTextContainer>)` → `createStartUpPageContainer`
-- `rebuildPage(List<HudTextContainer>)` → `rebuildPageContainer`
+- `createPage(List<HudTextContainer>, {menuItems})` / `rebuildPage(...)` →
+  `createStartUpPageContainer` / `rebuildPageContainer` (menu payload included)
 
 `HudImageRenderer` (also `WebGlassesService`, kept separate from the mobile
 stub) adds:
 
 - `createImagePage(HudPage)` / `rebuildImagePage(HudPage)` → page payload with
-  text + `imageObject`, then image send
+  text + `imageObject` + optional `menuObject`, then image send
 - `updateImageRawData(HudImageData)` → `updateImageRawData` (base64 PNG for
   profile/logo images)
 
-`GlassesInputEvent` carries `kind` (`system`, `text`, `list`), numeric `type`
-(host event enum), `containerName`, optional list `index`/`itemName`, and a
-human-readable `label`.
+`GlassesInputEvent` carries `kind` (`system`, `text`, `list`, `menu`), numeric
+`type` (host event enum or menu item ID), `containerName`, optional list
+`index`/`itemName`, and a human-readable `label`.
 
-`HudTextContainer` / `HudImageContainer` page payloads drive the HUD:
+`HudTextContainer` / `HudImageContainer` / `HudMenuItem` page payloads drive
+the HUD (including contextual `menuObject` items):
 `HudController` exposes `openTasks`, `showTaskResults`, and the original
 direct-results helpers used by tests. Screens are `HudScreen.tasks`,
 `HudScreen.results`, and `HudScreen.entry`.

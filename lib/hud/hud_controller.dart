@@ -43,7 +43,9 @@ class HudController {
   static const int _profileHeaderId = 5;
   static const int _counterId = 6;
   static const int _previewHeaderId = 7;
-  static const int _tasksTitleId = 8;
+  static const int _menuNewTaskId = 1;
+  static const int _menuTaskBaseId = 2;
+  static const int _menuTaskLimit = 9;
   static const int _chatId = 3;
   static const int _composeId = 7;
   static const int _chatFooterId = 9;
@@ -60,8 +62,6 @@ class HudController {
   static const int _composeFooterX = _composeX + _composeContentInsetPx;
   static const int _composeFooterWidth =
       _composeWidth - _composeContentInsetPx * 2;
-  static const int _tasksTitleHeight = 40;
-  static const int _tasksButtonGap = 4;
 
   static const String _demoNewTaskPrompt =
       'find graph theory researchers working in Cascadia for at least five years';
@@ -88,8 +88,11 @@ class HudController {
   int _taskIndex = 0;
   List<AutumnRow> _rows = const <AutumnRow>[];
   int _rowIndex = 0;
-  List<HudEntryPage> _pages = const <HudEntryPage>[];
-  int _pageIndex = 0;
+  HudEntryData? _entryData;
+  List<String> _entryLines = const <String>[];
+  int _entryScrollOffset = 0;
+  String? _entryHeader;
+  bool _entryIsCompany = false;
   HudScreen _screen = HudScreen.tasks;
   String? _outputKind;
   AutumnSchema? _outputSchema;
@@ -100,7 +103,6 @@ class HudController {
   bool _open = false;
   bool _busy = false;
 
-  bool _newTaskFocused = false;
   String? _draftTaskId;
   _ComposerPhase? _draftPhase;
   String? _draftPrompt;
@@ -123,8 +125,8 @@ class HudController {
   int _composerSelection = 0;
   int _composeContentLineCount = 0;
   String? _chatTaskId;
-  List<List<String>> _chatContentPages = const <List<String>>[];
-  int _chatContentPageIndex = 0;
+  List<String> _chatLines = const <String>[];
+  int _chatScrollOffset = 0;
 
   bool _voiceActive = false;
   bool _voiceForDraft = false;
@@ -139,11 +141,13 @@ class HudController {
   int get taskIndex => _taskIndex;
   List<AutumnRow> get rows => _rows;
   int get rowIndex => _rowIndex;
-  int get pageIndex => _pageIndex;
-  int get pageCount => _pages.length;
+  int get entryScrollOffset => _entryScrollOffset;
+  int get entryMaxScroll => entryMaxScrollOffset(
+        _entryLines,
+        visibleLines: _entryVisibleLines,
+      );
   String? get outputKind => _outputKind;
   HudLayoutConfig get layout => _layout;
-  bool get newTaskFocused => _newTaskFocused;
   bool get chatComposerOpen => _chatComposerOpen;
   bool get working => _workingTaskId != null;
   int get chatTimerSeconds => _chatTimerSeconds;
@@ -151,9 +155,14 @@ class HudController {
   AutumnRow? get _row =>
       _rows.isEmpty ? null : _rows[_rowIndex.clamp(0, _rows.length - 1)];
 
-  HudEntryPage get _currentPage => _pages.isEmpty
-      ? const HudEntryPage('No results yet.')
-      : _pages[_pageIndex.clamp(0, _pages.length - 1)];
+  int get _entryVisibleLines =>
+      _entryHeader == null ? entryVisibleLines : profileBodyMaxLines;
+
+  String _entryWindowText() => entryWindowText(
+        _entryLines,
+        _entryScrollOffset,
+        visibleLines: _entryVisibleLines,
+      );
 
   SavedTask? get _chatTask => _chatTaskId == null ? null : _taskById(_chatTaskId!);
 
@@ -192,7 +201,6 @@ class HudController {
   }) async {
     _tasks = List<SavedTask>.from(tasks);
     _taskIndex = _taskIndexFor(activeTaskId);
-    _newTaskFocused = _tasks.isEmpty;
     _draftTaskId = null;
     _draftPhase = null;
     _draftPrompt = null;
@@ -216,7 +224,6 @@ class HudController {
   }) async {
     _tasks = List<SavedTask>.from(tasks);
     _taskIndex = _taskIndexFor(taskId);
-    _newTaskFocused = false;
     _draftTaskId = null;
     _draftPhase = null;
     _draftPrompt = null;
@@ -243,7 +250,6 @@ class HudController {
   }) async {
     _tasks = const <SavedTask>[];
     _taskIndex = 0;
-    _newTaskFocused = false;
     _resetChatState();
     if (rows != null) _rows = rows;
     _outputKind = kind;
@@ -264,7 +270,6 @@ class HudController {
   }) async {
     _tasks = const <SavedTask>[];
     _taskIndex = 0;
-    _newTaskFocused = false;
     _resetChatState();
     _rows = rows;
     _outputKind = kind;
@@ -309,8 +314,8 @@ class HudController {
     _composerSelection = 0;
     _composeContentLineCount = 0;
     _chatTaskId = null;
-    _chatContentPages = const <List<String>>[];
-    _chatContentPageIndex = 0;
+    _chatLines = const <String>[];
+    _chatScrollOffset = 0;
     _dividerStep = 0;
     _composeDividerStep = 0;
     _chatWorkingDividerRendered = false;
@@ -494,9 +499,13 @@ class HudController {
   Future<void> _refreshChatView() async {
     final item = _chatTask;
     if (item == null) return;
-    final wasLast = _chatContentPageIndex >= _chatContentPages.length - 1;
-    _rebuildChatPages(item);
-    if (wasLast) _chatContentPageIndex = _chatContentPages.length - 1;
+    final wasAtBottom =
+        _chatScrollOffset >= chatMaxScrollOffset(_chatLines);
+    _rebuildChatLines(item);
+    final maxOffset = chatMaxScrollOffset(_chatLines);
+    _chatScrollOffset = wasAtBottom
+        ? maxOffset
+        : _chatScrollOffset.clamp(0, maxOffset);
     if (_chatComposerOpen) {
       await _updateContainerSafe(_chatId, 'chat', _chatBackground());
     } else if (_isWorking(item.id) != _chatWorkingDividerRendered) {
@@ -511,6 +520,10 @@ class HudController {
 
   void _handle(GlassesInputEvent event) {
     if (!_open || _busy) return;
+    if (event.kind == GlassesEventKind.menu) {
+      _handleMenu(event.type);
+      return;
+    }
 
     final isClick =
         event.kind == GlassesEventKind.system && event.type == 0;
@@ -545,13 +558,7 @@ class HudController {
         } else if (isDown) {
           _moveTask(1);
         } else if (isClick) {
-          if (_newTaskFocused) {
-            _startNewTaskDraft();
-          } else {
-            unawaited(_openTaskResults());
-          }
-        } else if (isDouble) {
-          unawaited(close());
+          unawaited(_openTaskResults());
         }
         break;
       case HudScreen.results:
@@ -568,8 +575,6 @@ class HudController {
         } else if (isDouble) {
           if (_tasks.isNotEmpty) {
             unawaited(_backToTasks());
-          } else {
-            unawaited(close());
           }
         }
         break;
@@ -595,6 +600,41 @@ class HudController {
         );
         break;
     }
+  }
+
+  void _handleMenu(int itemId) {
+    if (itemId == _menuNewTaskId) {
+      if (_draftTaskId != null) return;
+      _screen = HudScreen.tasks;
+      _rows = const <AutumnRow>[];
+      _outputKind = null;
+      _outputSchema = null;
+      _rowIndex = 0;
+      _resetEntry();
+      _resetChatState();
+      _startNewTaskDraft();
+      return;
+    }
+    final index = itemId - _menuTaskBaseId;
+    if (index < 0 || index >= _tasks.length) return;
+    _taskIndex = index;
+    if (_screen == HudScreen.tasks && _draftTaskId == null) {
+      unawaited(_updateTaskSelection());
+      return;
+    }
+    _rows = const <AutumnRow>[];
+    _outputKind = null;
+    _outputSchema = null;
+    _rowIndex = 0;
+    _draftTaskId = null;
+    _draftPhase = null;
+    _draftPrompt = null;
+    _stopVoice();
+    onMicStop?.call();
+    _resetEntry();
+    _resetChatState();
+    _screen = HudScreen.tasks;
+    unawaited(_push(_taskContainers(), rebuild: true));
   }
 
   void _handleChatInput({
@@ -660,7 +700,6 @@ class HudController {
       _tasks = <SavedTask>[draft, ..._tasks];
     }
     _taskIndex = 0;
-    _newTaskFocused = false;
     _draftTaskId = draft.id;
     _draftPhase = _ComposerPhase.listening;
     _draftPrompt = null;
@@ -682,7 +721,6 @@ class HudController {
       _tasks = _tasks.where((item) => item.id != id).toList();
       onDiscardDraftTask?.call(id);
     }
-    _newTaskFocused = _tasks.isEmpty;
     _taskIndex = 0;
     unawaited(_push(_taskContainers(), rebuild: true));
   }
@@ -818,8 +856,8 @@ class HudController {
     _dividerStep = 0;
     _syncWorkingTimer();
     unawaited(onSendFollowUp?.call(task.id, prompt) ?? Future<void>.value());
-    _rebuildChatPages(task);
-    _chatContentPageIndex = _chatContentPages.length - 1;
+    _rebuildChatLines(task);
+    _chatScrollOffset = chatMaxScrollOffset(_chatLines);
     unawaited(_pushPage(_chatPage(), rebuild: true));
   }
 
@@ -883,15 +921,15 @@ class HudController {
     _composerPrompt = null;
     _composerSelection = 0;
     _composeDividerStep = 0;
-    _rebuildChatPages(item);
-    _chatContentPageIndex = _chatContentPages.length - 1;
+    _rebuildChatLines(item);
+    _chatScrollOffset = chatMaxScrollOffset(_chatLines);
     _screen = HudScreen.chat;
     _chatTimerSeconds = 0;
     _syncChatTimer();
     await _pushPage(_chatPage(), rebuild: true);
   }
 
-  void _rebuildChatPages(SavedTask item) {
+  void _rebuildChatLines(SavedTask item) {
     final responses = <String>[
       for (final response in item.responses)
         if (response.trim().isNotEmpty) response.trim(),
@@ -905,19 +943,18 @@ class HudController {
         responses.add(message);
       }
     }
-    final lines = chatContentLines(
+    _chatLines = chatContentLines(
       prompts: item.prompts,
       responses: responses,
     );
-    _chatContentPages = paginateChatContent(lines);
   }
 
   Future<void> _scrollChat(int delta) async {
-    if (_chatContentPages.length < 2) return;
-    final next = (_chatContentPageIndex + delta)
-        .clamp(0, _chatContentPages.length - 1);
-    if (next == _chatContentPageIndex) return;
-    _chatContentPageIndex = next;
+    if (_chatLines.length <= chatPageContentLines) return;
+    final next = (_chatScrollOffset + delta)
+        .clamp(0, chatMaxScrollOffset(_chatLines));
+    if (next == _chatScrollOffset) return;
+    _chatScrollOffset = next;
     await _updateContainerSafe(_chatId, 'chat', _chatPageText());
   }
 
@@ -943,10 +980,7 @@ class HudController {
   }
 
   String _chatPageText() {
-    final pages = _chatContentPages;
-    if (pages.isEmpty) return chatPageText(const <String>[]);
-    final index = _chatContentPageIndex.clamp(0, pages.length - 1);
-    return chatPageText(pages[index]);
+    return chatPageText(chatWindowLines(_chatLines, _chatScrollOffset));
   }
 
   String _chatFooterText() {
@@ -962,10 +996,10 @@ class HudController {
   }
 
   String _chatBackground() {
-    final pages = _chatContentPages;
-    if (pages.isEmpty) return '';
-    final index = _chatContentPageIndex.clamp(0, pages.length - 1);
-    return chatBackgroundText(pages[index]);
+    if (_chatLines.isEmpty) return '';
+    return chatBackgroundText(
+      chatWindowLines(_chatLines, _chatScrollOffset),
+    );
   }
 
   ({int top, int height, int footerY, int footerHeight}) _composeGeometry(
@@ -989,7 +1023,10 @@ class HudController {
   }
 
   HudPage _chatPage() {
-    return HudPage(textContainers: _chatContainers());
+    return HudPage(
+      textContainers: _chatContainers(),
+      menuItems: _menuItems(),
+    );
   }
 
   List<HudTextContainer> _chatContainers() {
@@ -1108,24 +1145,7 @@ class HudController {
 
   void _moveTask(int delta) {
     if (_draftTaskId != null) return;
-    if (_tasks.isEmpty) {
-      _newTaskFocused = true;
-      unawaited(_push(_taskContainers(), rebuild: true));
-      return;
-    }
-    if (_newTaskFocused) {
-      if (delta > 0) {
-        _newTaskFocused = false;
-        _taskIndex = 0;
-        unawaited(_push(_taskContainers(), rebuild: true));
-      }
-      return;
-    }
-    if (delta < 0 && _taskIndex == 0) {
-      _newTaskFocused = true;
-      unawaited(_push(_taskContainers(), rebuild: true));
-      return;
-    }
+    if (_tasks.isEmpty) return;
     if (_tasks.length < 2) return;
     _taskIndex = (_taskIndex + delta) % _tasks.length;
     if (_taskIndex < 0) _taskIndex += _tasks.length;
@@ -1158,8 +1178,8 @@ class HudController {
     final item = _tasks[_taskIndex.clamp(0, _tasks.length - 1)];
     if (item.rows.isEmpty && (item.hasPrompted || _isWorking(item.id))) {
       _chatTaskId = item.id;
-      _rebuildChatPages(item);
-      _chatContentPageIndex = _chatContentPages.length - 1;
+      _rebuildChatLines(item);
+      _chatScrollOffset = chatMaxScrollOffset(_chatLines);
       _screen = HudScreen.chat;
       _chatTimerSeconds = 0;
       _syncChatTimer();
@@ -1180,7 +1200,6 @@ class HudController {
     _outputKind = null;
     _outputSchema = null;
     _rowIndex = 0;
-    _newTaskFocused = _tasks.isEmpty;
     _resetEntry();
     _resetChatState();
     _screen = HudScreen.tasks;
@@ -1211,11 +1230,6 @@ class HudController {
           containerId: _navId,
           containerName: 'nav',
           content: _navText(),
-        ),
-        _glasses.updateText(
-          containerId: _counterId,
-          containerName: 'counter',
-          content: _entryCounterText(),
         ),
         _glasses.updateText(
           containerId: _previewId,
@@ -1250,36 +1264,40 @@ class HudController {
     if (_busy) return;
     final row = _row;
     if (row == null) return;
-    final pages = entryPages(
+    final data = entryDataForRow(
       row,
-      index: _rowIndex,
-      total: _rows.length,
       kind: _outputKind,
       schema: _outputSchema,
     );
-    if (pages.isEmpty) return;
+    if (data.lines.isEmpty) return;
 
     _busy = true;
     try {
-      final page = pages.first;
-      final image = await _loadEntryImage(page);
-      _pages = pages;
-      _pageIndex = 0;
+      final image = await _loadEntryImage(data);
+      _entryData = data;
+      _entryLines = data.lines;
+      _entryScrollOffset = 0;
+      _entryHeader = data.header;
+      _entryIsCompany = data.isCompany;
       _screen = HudScreen.entry;
-      _entryMode = _modeFor(page, image != null);
+      _entryMode = _modeFor(data, image != null);
       _entryImageUrl = image?.url;
-      await _renderEntryPage(page, image: image, rebuild: true);
+      await _renderEntryPage(data, image: image, rebuild: true);
     } finally {
       _busy = false;
     }
   }
 
   Future<void> _scrollEntry(int delta) async {
-    if (_busy || _rows.isEmpty || _pages.isEmpty) return;
+    if (_busy || _rows.isEmpty || _entryData == null) return;
 
-    final nextPage = _pageIndex + delta;
-    if (nextPage >= 0 && nextPage < _pages.length) {
-      _pageIndex = nextPage;
+    final maxOffset = entryMaxScrollOffset(
+      _entryLines,
+      visibleLines: _entryVisibleLines,
+    );
+    final nextOffset = (_entryScrollOffset + delta).clamp(0, maxOffset);
+    if (nextOffset != _entryScrollOffset) {
+      _entryScrollOffset = nextOffset;
       await _updateEntryText();
       return;
     }
@@ -1290,30 +1308,34 @@ class HudController {
       final next = (_rowIndex + delta) % _rows.length;
       final nextRow = next < 0 ? next + _rows.length : next;
       final row = _rows[nextRow];
-      final pages = entryPages(
+      final data = entryDataForRow(
         row,
-        index: nextRow,
-        total: _rows.length,
         kind: _outputKind,
         schema: _outputSchema,
       );
-      if (pages.isEmpty) return;
-      final nextPageIndex = delta > 0 ? 0 : pages.length - 1;
-      final page = pages[nextPageIndex];
-      final image = await _loadEntryImage(page);
-      final mode = _modeFor(page, image != null);
-      final previousCompany = _currentPage.isCompany;
+      if (data.lines.isEmpty) return;
+      final nextVisible =
+          data.header == null ? entryVisibleLines : profileBodyMaxLines;
+      final startOffset = delta > 0
+          ? 0
+          : entryMaxScrollOffset(data.lines, visibleLines: nextVisible);
+      final image = await _loadEntryImage(data);
+      final mode = _modeFor(data, image != null);
+      final previousCompany = _entryIsCompany;
 
       _rowIndex = nextRow;
-      _pages = pages;
-      _pageIndex = nextPageIndex;
+      _entryData = data;
+      _entryLines = data.lines;
+      _entryScrollOffset = startOffset;
+      _entryHeader = data.header;
+      _entryIsCompany = data.isCompany;
 
       final layoutChanged = mode != _entryMode ||
-          (page.header != null && page.isCompany != previousCompany);
+          (data.header != null && data.isCompany != previousCompany);
       if (layoutChanged) {
         _entryMode = mode;
         _entryImageUrl = image?.url;
-        await _renderEntryPage(page, image: image, rebuild: true);
+        await _renderEntryPage(data, image: image, rebuild: true);
         return;
       }
 
@@ -1323,7 +1345,7 @@ class HudController {
       if (mode == _EntryMode.headerImage &&
           image != null &&
           image.url != previousImageUrl) {
-        await _updateEntryImage(image, page);
+        await _updateEntryImage(image, data);
       }
     } finally {
       _busy = false;
@@ -1331,7 +1353,7 @@ class HudController {
   }
 
   Future<void> _updateEntryText() async {
-    if (_busy || _pages.isEmpty) return;
+    if (_busy || _entryData == null) return;
     _busy = true;
     try {
       await _writeEntryText();
@@ -1341,19 +1363,19 @@ class HudController {
   }
 
   Future<void> _writeEntryText() async {
-    if (_pages.isEmpty) return;
-    final page = _currentPage;
-    if (_entryMode != _EntryMode.generic && page.header != null) {
+    if (_entryData == null) return;
+    final header = _entryHeader;
+    if (_entryMode != _EntryMode.generic && header != null) {
       await _glasses.updateText(
         containerId: _profileHeaderId,
-        containerName: _headerContainerName(page),
-        content: page.header!,
+        containerName: _headerContainerName(_entryData!),
+        content: header,
       );
     }
     await _glasses.updateText(
       containerId: _entryId,
       containerName: 'entry',
-      content: page.text,
+      content: _entryWindowText(),
     );
     await _glasses.updateText(
       containerId: _counterId,
@@ -1369,18 +1391,21 @@ class HudController {
   }
 
   void _resetEntry() {
-    _pages = const <HudEntryPage>[];
-    _pageIndex = 0;
+    _entryData = null;
+    _entryLines = const <String>[];
+    _entryScrollOffset = 0;
+    _entryHeader = null;
+    _entryIsCompany = false;
     _entryMode = _EntryMode.generic;
     _entryImageUrl = null;
   }
 
-  Future<_LoadedImage?> _loadEntryImage(HudEntryPage page) async {
-    if (page.header == null || page.images.isEmpty) return null;
-    final image = page.images.first;
+  Future<_LoadedImage?> _loadEntryImage(HudEntryData data) async {
+    if (data.header == null || data.images.isEmpty) return null;
+    final image = data.images.first;
     return _loadImageString(
       image.url,
-      kind: page.isCompany
+      kind: data.isCompany
           ? GlassesImageKind.logo
           : GlassesImageKind.face,
     );
@@ -1407,21 +1432,21 @@ class HudController {
     return _LoadedImage(url, processed);
   }
 
-  _EntryMode _modeFor(HudEntryPage page, bool hasImage) {
-    if (page.header == null) return _EntryMode.generic;
+  _EntryMode _modeFor(HudEntryData data, bool hasImage) {
+    if (data.header == null) return _EntryMode.generic;
     return hasImage ? _EntryMode.headerImage : _EntryMode.headerText;
   }
 
-  String _headerContainerName(HudEntryPage page) =>
-      page.isCompany ? 'company' : 'profile';
+  String _headerContainerName(HudEntryData data) =>
+      data.isCompany ? 'company' : 'profile';
 
-  String _entryImageContainerName(HudEntryPage page) =>
-      page.isCompany ? 'logo' : 'headshot';
+  String _entryImageContainerName(HudEntryData data) =>
+      data.isCompany ? 'logo' : 'headshot';
 
-  HudImageContainer _headshotContainer(HudEntryPage page) {
+  HudImageContainer _headshotContainer(HudEntryData data) {
     return HudImageContainer(
       id: _headshotId,
-      name: _entryImageContainerName(page),
+      name: _entryImageContainerName(data),
       x: 6,
       y: 6,
       width: profileEntryImageSize,
@@ -1430,7 +1455,7 @@ class HudController {
   }
 
   HudTextContainer _profileHeaderContainer(
-    HudEntryPage page, {
+    HudEntryData data, {
     required bool withImage,
   }) {
     final width = HudLayout.canvasWidth -
@@ -1439,12 +1464,12 @@ class HudController {
         HudLayoutConfig.gap;
     return HudTextContainer(
       id: _profileHeaderId,
-      name: _headerContainerName(page),
+      name: _headerContainerName(data),
       x: withImage ? 78 : 0,
       y: 0,
       width: width,
       height: 68,
-      content: page.header ?? '',
+      content: data.header ?? '',
       padding: 6,
     );
   }
@@ -1476,50 +1501,54 @@ class HudController {
     );
   }
 
-  HudPage _buildEntryPage(HudEntryPage page, {_LoadedImage? image}) {
+  HudPage _buildEntryPage(HudEntryData data, {_LoadedImage? image}) {
     final counter = _counterContainer(_entryCounterText());
+    final body = _entryWindowText();
     switch (_entryMode) {
       case _EntryMode.generic:
         return HudPage(
           textContainers: <HudTextContainer>[
-            _entryContainer(page.text, compact: false),
+            _entryContainer(body, compact: false),
             counter,
           ],
+          menuItems: _menuItems(),
         );
       case _EntryMode.headerText:
         return HudPage(
           textContainers: <HudTextContainer>[
-            _profileHeaderContainer(page, withImage: false),
-            _entryContainer(page.text, compact: true),
+            _profileHeaderContainer(data, withImage: false),
+            _entryContainer(body, compact: true),
             counter,
           ],
+          menuItems: _menuItems(),
         );
       case _EntryMode.headerImage:
-        final data = image == null
+        final imageData = image == null
             ? null
             : HudImageData(
                 containerId: _headshotId,
-                containerName: _entryImageContainerName(page),
+                containerName: _entryImageContainerName(data),
                 base64Data: base64Encode(image.bytes),
               );
         return HudPage(
           textContainers: <HudTextContainer>[
-            _profileHeaderContainer(page, withImage: true),
-            _entryContainer(page.text, compact: true),
+            _profileHeaderContainer(data, withImage: true),
+            _entryContainer(body, compact: true),
             counter,
           ],
-          imageContainers: <HudImageContainer>[_headshotContainer(page)],
-          imageData: <HudImageData>[?data],
+          imageContainers: <HudImageContainer>[_headshotContainer(data)],
+          imageData: <HudImageData>[?imageData],
+          menuItems: _menuItems(),
         );
     }
   }
 
   Future<void> _renderEntryPage(
-    HudEntryPage page, {
+    HudEntryData data, {
     required _LoadedImage? image,
     required bool rebuild,
   }) async {
-    final hudPage = _buildEntryPage(page, image: image);
+    final hudPage = _buildEntryPage(data, image: image);
     await _renderHudPage(hudPage, rebuild: rebuild);
   }
 
@@ -1536,9 +1565,15 @@ class HudController {
       return;
     }
     if (rebuild) {
-      await renderer.rebuildPage(page.textContainers);
+      await renderer.rebuildPage(
+        page.textContainers,
+        menuItems: page.menuItems,
+      );
     } else {
-      await renderer.createPage(page.textContainers);
+      await renderer.createPage(
+        page.textContainers,
+        menuItems: page.menuItems,
+      );
     }
   }
 
@@ -1562,7 +1597,7 @@ class HudController {
 
   Future<void> _updateEntryImage(
     _LoadedImage image,
-    HudEntryPage page,
+    HudEntryData data,
   ) async {
     final renderer = _glasses is HudImageRenderer
         ? _glasses as HudImageRenderer
@@ -1572,7 +1607,7 @@ class HudController {
       await renderer.updateImageRawData(
         HudImageData(
           containerId: _headshotId,
-          containerName: _entryImageContainerName(page),
+          containerName: _entryImageContainerName(data),
           base64Data: base64Encode(image.bytes),
         ),
       );
@@ -1581,11 +1616,49 @@ class HudController {
     }
   }
 
+  String _menuItemName(String raw) {
+    final text = oneLine(raw);
+    var out = '';
+    var bytes = 0;
+    for (final rune in text.runes) {
+      final glyph = String.fromCharCode(rune);
+      final length = utf8.encode(glyph).length;
+      if (bytes + length > 32) break;
+      out += glyph;
+      bytes += length;
+    }
+    return out.isEmpty ? 'Task' : out;
+  }
+
+  List<HudMenuItem> _menuItems() {
+    final items = <HudMenuItem>[
+      const HudMenuItem(id: _menuNewTaskId, name: 'New Task'),
+    ];
+    if (_tasks.isEmpty) return items;
+    final start = _tasks.length <= _menuTaskLimit
+        ? 0
+        : (_taskIndex - _menuTaskLimit ~/ 2)
+            .clamp(0, _tasks.length - _menuTaskLimit);
+    final end = (start + _menuTaskLimit).clamp(0, _tasks.length);
+    for (var i = start; i < end; i++) {
+      items.add(
+        HudMenuItem(
+          id: _menuTaskBaseId + i,
+          name: _menuItemName(_tasks[i].title),
+        ),
+      );
+    }
+    return items;
+  }
+
   Future<void> _push(
     List<HudTextContainer> containers, {
     required bool rebuild,
   }) {
-    return _pushPage(HudPage(textContainers: containers), rebuild: rebuild);
+    return _pushPage(
+      HudPage(textContainers: containers, menuItems: _menuItems()),
+      rebuild: rebuild,
+    );
   }
 
   Future<void> _pushPage(
@@ -1617,17 +1690,15 @@ class HudController {
     if (_tasks.isEmpty) return '(no tasks)';
     return windowedNav(
       _tasks.map((item) => item.title).toList(),
-      _newTaskFocused ? -1 : _taskIndex,
+      _taskIndex,
       window: taskNavWindow,
       maxChars: _layout.navMaxChars,
-      showSelection: !_newTaskFocused,
     );
   }
 
   String _taskPreviewText() {
-    if (_newTaskFocused) return 'Press to start a new task.';
     if (_tasks.isEmpty) {
-      return 'Press + New Task to create a new task.';
+      return 'No tasks yet.\n\nUse the menu to start a new task.';
     }
     final index = _taskIndex.clamp(0, _tasks.length - 1);
     final item = _tasks[index];
@@ -1651,44 +1722,9 @@ class HudController {
   }
 
   List<HudTextContainer> _taskContainers() => <HudTextContainer>[
-        _tasksTitleContainer(),
-        _navContainer(
-          _taskNavText(),
-          belowTitle: true,
-          textColor: _newTaskFocused ? 2 : null,
-          borderWidth: _newTaskFocused ? 0 : 1,
-        ),
-        _previewContainer(
-          _taskPreviewText(),
-          textColor: _newTaskFocused ? 3 : null,
-        ),
+        _navContainer(_taskNavText()),
+        _previewContainer(_taskPreviewText()),
       ];
-
-  HudTextContainer _tasksTitleContainer() {
-    return HudTextContainer(
-      id: _tasksTitleId,
-      name: 'tasks-title',
-      x: 0,
-      y: 0,
-      width: _layout.navWidth,
-      height: _tasksTitleHeight,
-      content: _newTaskButtonContent(),
-      borderWidth: _newTaskFocused ? 2 : 1,
-      borderColor: _newTaskFocused ? 15 : 8,
-      borderRadius: 12,
-      padding: 4,
-      textColor: _newTaskFocused ? 4 : 2,
-    );
-  }
-
-  String _newTaskButtonContent() {
-    const label = '+ New Task';
-    final border = _newTaskFocused ? 2 : 1;
-    final inner = _layout.navWidth - 2 * (4 + border);
-    final leadingPx = ((inner - g2TextWidthPx(label)) / 2).clamp(0, inner);
-    final spaces = (leadingPx / 5).round().clamp(0, 48);
-    return '${'\u00A0' * spaces}$label';
-  }
 
   String _navText() {
     return windowedNav(
@@ -1733,19 +1769,15 @@ class HudController {
   int get _previewTitleMaxChars {
     const padding = 6;
     final available = HudLayout.canvasWidth -
-        HudLayoutConfig.counterWidth -
         (_layout.navWidth + HudLayoutConfig.gap + padding) -
-        HudLayoutConfig.gap -
         padding;
     return _clampColumns(available ~/ 8);
   }
 
   int get _previewHeaderMaxChars {
     final headerX = _layout.navWidth + HudLayoutConfig.gap + 78;
-    final headerWidth = HudLayout.canvasWidth -
-        HudLayoutConfig.counterWidth -
-        HudLayoutConfig.gap -
-        headerX;
+    final headerWidth =
+        HudLayout.canvasWidth - HudLayoutConfig.gap - headerX;
     return _clampColumns((headerWidth - 12) ~/ 10);
   }
 
@@ -1759,7 +1791,6 @@ class HudController {
     final preview = _previewContent();
     final image = preview.image;
     final nav = _navContainer(_navText(), textColor: 2);
-    final counter = _counterContainer(_entryCounterText());
     if (image == null) {
       _resultsHasImageLayout = false;
       _resultsPreviewImageUrl = null;
@@ -1767,8 +1798,8 @@ class HudController {
         textContainers: <HudTextContainer>[
           nav,
           _previewContainer(preview.body),
-          counter,
         ],
+        menuItems: _menuItems(),
       );
     }
     final loaded = await _loadImageString(
@@ -1789,32 +1820,30 @@ class HudController {
         nav,
         _previewHeaderContainer(preview.header),
         _previewContainer(preview.body, compact: true),
-        counter,
       ],
       imageContainers: <HudImageContainer>[_previewImageContainer()],
       imageData: <HudImageData>[?data],
+      menuItems: _menuItems(),
     );
   }
 
   HudTextContainer _navContainer(
     String content, {
     int? textColor,
-    bool belowTitle = false,
-    int borderWidth = 1,
+    int borderWidth = 2,
   }) {
-    final top = belowTitle ? _tasksTitleHeight + _tasksButtonGap : 0;
     return HudTextContainer(
       id: _navId,
       name: 'nav',
-      x: 0,
-      y: top,
-      width: _layout.navWidth,
-      height: HudLayout.canvasHeight - top,
+      x: -8,
+      y: 0,
+      width: _layout.navWidth + 8,
+      height: HudLayout.canvasHeight,
       content: content,
       borderWidth: borderWidth,
       borderColor: 8,
-      borderRadius: 12,
-      padding: 6,
+      borderRadius: 4,
+      padding: 12,
       textColor: textColor,
     );
   }
@@ -1840,10 +1869,8 @@ class HudController {
 
   HudTextContainer _previewHeaderContainer(String content) {
     final headerX = _layout.navWidth + HudLayoutConfig.gap + 78;
-    final width = HudLayout.canvasWidth -
-        HudLayoutConfig.counterWidth -
-        HudLayoutConfig.gap -
-        headerX;
+    final width =
+        HudLayout.canvasWidth - HudLayoutConfig.gap - headerX;
     return HudTextContainer(
       id: _previewHeaderId,
       name: 'previewhdr',

@@ -9,7 +9,7 @@
     "dev:live": "flutter run -d web-server --web-port 5173 --web-hostname 127.0.0.1 --dart-define=AUTUMN_API_BASE=http://127.0.0.1:8787",
     "proxy": "node tool/autumn_proxy.mjs",
     "sim": "evenhub-simulator http://localhost:5173",
-    "sim:demo": "evenhub-simulator \"http://localhost:5173/?autostart=1\"",
+    "sim:demo": "evenhub-simulator \"http://localhost:5173\"",
     "analyze": "flutter analyze",
     "test": "flutter test",
     "build:web": "flutter build web --release && rm -rf build/web/dev",

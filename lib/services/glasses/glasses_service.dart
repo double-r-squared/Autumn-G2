@@ -9,7 +9,7 @@ enum GlassesConnectionState {
   browserPreview,
 }
 
-enum GlassesEventKind { system, text, list }
+enum GlassesEventKind { system, text, list, menu }
 
 class GlassesInputEvent {
   final GlassesEventKind kind;
@@ -27,7 +27,9 @@ class GlassesInputEvent {
     this.itemName,
   }) : timestamp = DateTime.now();
 
-  String get label => switch (type) {
+  String get label {
+    if (kind == GlassesEventKind.menu) return 'MENU_ITEM_$type';
+    return switch (type) {
         0 => 'CLICK',
         1 => 'SCROLL_UP',
         2 => 'SCROLL_DOWN',
@@ -41,6 +43,7 @@ class GlassesInputEvent {
         10 => 'LONG_PRESS_RELEASE',
         _ => 'EVENT_$type',
       };
+  }
 }
 
 abstract class GlassesService {
@@ -68,8 +71,14 @@ abstract class GlassesService {
 }
 
 abstract class HudRenderer {
-  Future<void> createPage(List<HudTextContainer> containers);
-  Future<void> rebuildPage(List<HudTextContainer> containers);
+  Future<void> createPage(
+    List<HudTextContainer> containers, {
+    List<HudMenuItem> menuItems = const <HudMenuItem>[],
+  });
+  Future<void> rebuildPage(
+    List<HudTextContainer> containers, {
+    List<HudMenuItem> menuItems = const <HudMenuItem>[],
+  });
 }
 
 abstract class GlassesMicrophone {

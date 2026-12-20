@@ -100,26 +100,25 @@ void main() {
     expect(preview.split('\n').first, 'A very long compa...');
   });
 
-  test('short entry fits one flat page with all fields and sources', () {
+  test('short entry keeps all fields and sources in one line list', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Modal Labs'},
       'stage': <String, dynamic>{'value': 'Series B', 'source_id': 's1'},
       '_sources': <String, dynamic>{'s1': 'https://modal.com'},
     });
 
-    final pages = entryPages(row, index: 0, total: 3);
-    expect(pages, hasLength(1));
-    final text = pages.single.text;
+    final data = entryDataForRow(row);
+    expect(data.header, isNull);
+    final text = data.lines.join('\n');
     expect(text, startsWith('Modal Labs'));
     expect(text, isNot(contains('[1/3]')));
     expect(text, isNot(contains('name\nModal Labs')));
     expect(text, contains('Stage: Series B'));
     expect(text, contains('Source: https://modal.com'));
-    expect(text.split('\n').length, lessThanOrEqualTo(entryPageMaxLines));
-    expect(pages.single.images, isEmpty);
+    expect(data.images, isEmpty);
   });
 
-  test('longer entries paginate without dropping fields or exceeding lines', () {
+  test('long entry data stays in one scrollable line list', () {
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Modal Labs'},
       'description': <String, dynamic>{
@@ -131,28 +130,27 @@ void main() {
       'stage': <String, dynamic>{'value': 'Series B'},
     });
 
-    final pages = entryPages(row, index: 0, total: 2);
-    expect(pages.length, greaterThan(1));
-
-    final joined = pages.map((page) => page.text).join('\n');
-    expect(joined, isNot(contains('name\nModal Labs')));
-    expect(joined, contains('Description:'));
-    expect(joined, contains('training.'));
-    expect(joined, contains('Stage: Series B'));
-
-    for (var i = 0; i < pages.length; i++) {
-      final text = pages[i].text;
-      expect(text, startsWith('Modal Labs'));
-      expect(text, isNot(contains('· ${i + 1}/${pages.length}')));
-      expect(text.split('\n').length, lessThanOrEqualTo(entryPageMaxLines));
-      expect(utf8ByteLength(text), lessThanOrEqualTo(entryPageMaxBytes));
-      for (final line in text.split('\n')) {
-        expect(line.runes.length, lessThanOrEqualTo(entryLineMaxColumns));
-      }
+    final data = entryDataForRow(row);
+    expect(data.lines.length, greaterThan(entryVisibleLines));
+    expect(entryMaxScrollOffset(data.lines), greaterThan(0));
+    final text = data.lines.join('\n');
+    expect(text, isNot(contains('name\nModal Labs')));
+    expect(text, contains('Description:'));
+    expect(text, contains('training.'));
+    expect(text, contains('Stage: Series B'));
+    for (final line in data.lines) {
+      expect(line.runes.length, lessThanOrEqualTo(entryLineMaxColumns));
     }
+    final first = entryWindowText(data.lines, 0);
+    final last = entryWindowText(
+      data.lines,
+      entryMaxScrollOffset(data.lines),
+    );
+    expect(first.split('\n').length, lessThanOrEqualTo(entryVisibleLines));
+    expect(last.split('\n').length, lessThanOrEqualTo(entryVisibleLines));
   });
 
-  test('entry pagination stays under byte budget for long text', () {
+  test('entry scroll windows traverse all lines of a long value', () {
     final long = List<String>.generate(200, (i) => 'finding-$i').join(' ');
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Long Entry'},
@@ -160,18 +158,17 @@ void main() {
       'stage': <String, dynamic>{'value': 'Seed'},
     });
 
-    final pages = entryPages(row, index: 0, total: 2);
-    expect(pages.length, greaterThan(1));
-    final joined = pages.map((page) => page.text).join('\n');
-    expect(joined, contains('Stage: Seed'));
-
-    for (var i = 0; i < pages.length; i++) {
-      final text = pages[i].text;
-      expect(text, startsWith('Long Entry'));
-      expect(text, isNot(contains('· ${i + 1}/${pages.length}')));
-      expect(text.split('\n').length, lessThanOrEqualTo(entryPageMaxLines));
-      expect(utf8ByteLength(text), lessThanOrEqualTo(entryPageMaxBytes));
+    final data = entryDataForRow(row);
+    expect(data.lines.length, greaterThan(entryVisibleLines));
+    expect(data.lines.join('\n'), contains('Stage: Seed'));
+    final seen = <String>{};
+    final maxOffset = entryMaxScrollOffset(data.lines);
+    for (var offset = 0; offset <= maxOffset; offset++) {
+      final window = entryWindowLines(data.lines, offset);
+      expect(window.length, lessThanOrEqualTo(entryVisibleLines));
+      seen.addAll(window);
     }
+    expect(data.lines.every(seen.contains), isTrue);
   });
 
   test('company logo rows build a header, logo image, and skip header fields', () {
@@ -185,26 +182,17 @@ void main() {
       'website': <String, dynamic>{'value': 'https://modal.com'},
     });
 
-    final pages = entryPages(row, index: 0, total: 3, kind: 'company');
-    expect(pages, isNotEmpty);
-    expect(pages.first.isCompany, isTrue);
-    expect(pages.first.header, 'Modal Labs\nNew York, NY');
-    expect(pages.first.images, hasLength(1));
-    expect(pages.first.images.single.url, '/dev/logo_modal.png');
-    final allText = pages.map((page) => page.text).join('\n');
+    final data = entryDataForRow(row, kind: 'company');
+    expect(data.isCompany, isTrue);
+    expect(data.header, 'Modal Labs\nNew York, NY');
+    expect(data.images, hasLength(1));
+    expect(data.images.single.url, '/dev/logo_modal.png');
+    final allText = data.lines.join('\n');
     expect(allText, isNot(contains('Logo url')));
     expect(allText, isNot(contains('name\nModal Labs')));
     expect(allText, isNot(contains('New York, NY')));
     expect(allText, contains('Description: Serverless'));
     expect(allText, contains('Website: https://modal.com'));
-    for (final page in pages) {
-      expect(page.isCompany, isTrue);
-      expect(page.images, hasLength(1));
-      expect(
-        page.text.split('\n').length,
-        lessThanOrEqualTo(profileBodyMaxLines),
-      );
-    }
   });
 
   test('nested sections and images are preserved for future formats', () {
@@ -233,19 +221,16 @@ void main() {
       ],
     );
 
-    final pages = paginateEntryDocument(document, index: 1, total: 4);
-    final joined = pages.map((page) => page.text).join('\n');
+    final lines = entryDocumentLines(document);
+    final joined = lines.join('\n');
     expect(joined, startsWith('Research Brief'));
     expect(joined, contains('Overview'));
     expect(joined, contains('Summary: Line one\nLine two'));
     expect(joined, contains('People'));
     expect(joined, contains('Founder: Ada Lovelace'));
     expect(joined, contains('Source: https://example.com/ada'));
-    expect(pages.first.images, hasLength(1));
-    expect(pages.first.images.single.name, 'Chart');
-    for (final page in pages.skip(1)) {
-      expect(page.images, isEmpty);
-    }
+    expect(document.images, hasLength(1));
+    expect(document.images.single.name, 'Chart');
   });
 
   test('value text preserves line breaks and flattens labels', () {
@@ -294,19 +279,19 @@ void main() {
       },
     });
 
-    final pages = entryPages(row, index: 0, total: 3, kind: 'person');
-    expect(pages.length, greaterThan(1));
-    expect(pages.first.images, hasLength(1));
-    expect(pages.first.images.single.name, 'Headshot');
+    final data = entryDataForRow(row, kind: 'person');
+    expect(data.lines.length, greaterThan(profileBodyMaxLines));
+    expect(data.images, hasLength(1));
+    expect(data.images.single.name, 'Headshot');
     expect(
-      pages.first.images.single.url,
+      data.images.single.url,
       '/dev/profile_claude_shannon.png',
     );
-    expect(pages.first.header, startsWith('Claude Shannon'));
-    expect(pages.first.header, isNot(contains('1/${pages.length}')));
-    expect(pages.first.header!.split('\n').length, lessThanOrEqualTo(2));
+    expect(data.header, startsWith('Claude Shannon'));
+    expect(data.header, isNot(contains('1/')));
+    expect(data.header!.split('\n').length, lessThanOrEqualTo(2));
 
-    final joined = pages.map((page) => page.text).join('\n');
+    final joined = data.lines.join('\n');
     expect(joined, contains('LOCATION: Cambridge, Massachusetts'));
     expect(joined, contains('Claude Elwood Shannon'));
     expect(joined, contains('EXPERIENCE'));
@@ -317,15 +302,19 @@ void main() {
     expect(joined, isNot(contains('https://')));
     expect(joined, isNot(contains('website')));
 
-    for (final page in pages) {
+    final maxOffset = entryMaxScrollOffset(
+      data.lines,
+      visibleLines: profileBodyMaxLines,
+    );
+    expect(maxOffset, greaterThan(0));
+    for (var offset = 0; offset <= maxOffset; offset++) {
       expect(
-        page.text.split('\n').length,
+        entryWindowLines(
+          data.lines,
+          offset,
+          visibleLines: profileBodyMaxLines,
+        ).length,
         lessThanOrEqualTo(profileBodyMaxLines),
-      );
-      expect(page.images, hasLength(1));
-      expect(
-        utf8ByteLength(page.header ?? '') + utf8ByteLength(page.text),
-        lessThanOrEqualTo(entryPageMaxBytes),
       );
     }
 
@@ -347,8 +336,8 @@ void main() {
       'graph_theory_focus': <String, dynamic>{'value': 'Graph theory'},
     });
 
-    final pages = entryPages(row, index: 0, total: 1);
-    final text = pages.map((page) => page.text).join('\n');
+    final data = entryDataForRow(row);
+    final text = data.lines.join('\n');
     expect(text, startsWith('Avery Chen'));
     expect(text, contains('Institution: Northwind Computing Center'));
     expect(text, contains('Studies graph theory: match'));
@@ -366,22 +355,21 @@ void main() {
     );
     expect(lines, contains('/ Find graph theory researchers'));
     expect(lines, contains('> Found 16 rows.'));
-    final pages = paginateChatContent(lines);
-    final text = chatPageText(pages.first);
+    final text = chatPageText(chatWindowLines(lines, 0));
     expect(text, '/ Find graph theory researchers\n> Found 16 rows.\n');
     expect(text, isNot(contains('/ Waiting input...')));
     final footer = chatFooterText(working: false);
     final footerSplit = footer.split('\n');
     expect(footerSplit, hasLength(2));
     expect(footerSplit.first, chatDivider);
-    expect(footerSplit.last, contains('/ Waiting input...'));
-    expect(footerSplit.last, endsWith('0:00'));
+    expect(footerSplit.last, '/ Waiting input...');
+    expect(footerSplit.last, isNot(contains('0:00')));
     expect(footerSplit.last, isNot(contains('Tap & hold')));
     expect(chatHintText(working: false), '[Tap & hold to input]');
     expect(chatDivider, '─' * 28);
     expect(chatDivider, isNot(contains('-')));
 
-    final working = chatPageText(pages.first);
+    final working = chatPageText(chatWindowLines(lines, 0));
     expect(working, text);
     expect(working, isNot(contains('Working')));
     final workingFooter = chatFooterText(working: true, dividerStep: 5);
@@ -456,11 +444,11 @@ void main() {
   test('chat footer keeps bright status, timer, and dim hint separate', () {
     expect(
       chatFooterLine(working: false),
-      '/ Waiting input...${' ' * 39}0:00',
+      '/ Waiting input...',
     );
     expect(
       chatFooterLine(working: false, elapsedSeconds: 65),
-      '/ Waiting input...${' ' * 39}1:05',
+      '/ Waiting input...',
     );
     expect(
       chatFooterLine(working: true),

@@ -73,52 +73,50 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 ### Page payload used (`HudLayout.pagePayload`)
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
-page shape. The results split view uses three text containers (`nav` +
-`preview` + top-right `counter`, shown below). The tasks split view also uses
-three text containers, swapping the counter for the root label: `tasks-title`
-(`containerID: 8`, `128 × 40` at `x=0, y=0`, content `TASKS`), `nav` below it
-(`x=0, y=40`, height `248`), and `preview` (`x=132, y=0, 444 × 288`, capture
-1). No other page uses `tasks-title`.
+page shape. The tasks and results split views both use two text containers:
+`nav` (`x=-8`, width `navWidth+8`, border 2 / radius 4 / padding 12, shifted
+left so the left border/curve are off-screen) and `preview` (`x=navWidth+4`,
+full height, capture 1). Results has no `counter`; the entry count appears only
+on the full-screen entry page. `menuObject` carries the contextual menu items
+(`New Task` id 1 plus up to 9 task titles truncated to 32 UTF-8 bytes).
 
 ```json
 {
-  "containerTotalNum": 3,
+  "containerTotalNum": 2,
   "textObject": [
     {
-      "xPosition": 0, "yPosition": 0,
-      "width": 128, "height": 288,
-      "borderWidth": 1, "borderColor": 8, "borderRadius": 12, "paddingLength": 6,
+      "xPosition": -8, "yPosition": 0,
+      "width": 168, "height": 288,
+      "borderWidth": 2, "borderColor": 8, "borderRadius": 4, "paddingLength": 12,
       "containerID": 1, "containerName": "nav",
       "isEventCapture": 0,
       "content": "..."
     },
     {
-      "xPosition": 132, "yPosition": 0,
-      "width": 444, "height": 288,
+      "xPosition": 164, "yPosition": 0,
+      "width": 412, "height": 288,
       "borderWidth": 0, "borderColor": 5, "borderRadius": 0, "paddingLength": 6,
       "containerID": 2, "containerName": "preview",
       "isEventCapture": 1,
       "content": "..."
-    },
-    {
-      "xPosition": 512, "yPosition": 0,
-      "width": 64, "height": 40,
-      "borderWidth": 0, "borderColor": 5, "borderRadius": 0, "paddingLength": 6,
-      "containerID": 6, "containerName": "counter",
-      "isEventCapture": 0,
-      "content": "1/8"
     }
-  ]
+  ],
+  "menuObject": {
+    "menuItems": [
+      {"itemID": 1, "itemName": "New Task"},
+      {"itemID": 2, "itemName": "Cascadia Graph..."}
+    ]
+  }
 }
 ```
 
 The entry screen rebuilds to a full-screen container (`containerID: 3`,
 `containerName: "entry"`, `576 × 288`, `isEventCapture: 1`, padding 6) holding
-all fields and sources for the selected result, paginated if needed, plus the
-same top-right `counter` container (`6` / `counter`, capture 0) showing the
-entry position `i/total`. Profile entries add the pinned `headshot` image
-container and `profile` header; company rows with a logo add `logo` and
-`company` containers instead (see [hud-ui.md](hud-ui.md)).
+the complete entry line list scrolled through a 10-line window one line per
+input (plus the top-right `counter` container `6` showing `i/total`). Profile
+entries add the pinned `headshot` image container and `profile` header;
+company rows with a logo add `logo` and `company` containers instead (see
+[hud-ui.md](hud-ui.md)).
 
 ### Image containers (profile headshots and company logos)
 
@@ -206,12 +204,18 @@ Routing rules:
   (`currentSelectItemIndex` / `currentSelectItemName`); double press →
   `sysEvent`.
 - Lifecycle, IMU, and long-press events arrive on `sysEvent`.
+- Contextual menu selection arrives as `menuItemClickEvent.itemID`;
+  `WebGlassesService` maps it to `GlassesEventKind.menu` (`type`/`index` = item
+  ID). `HudLayout.pagePayload` serializes `menuObject.menuItems` for
+  create/rebuild; omitting it clears the custom menu.
+- Double-click no longer shuts down the page; display power stays with the
+  host/contextual menu.
 - **Zero values may be omitted by the host.** If an event object exists but
   has no `eventType`, treat it as `CLICK_EVENT` (0). Only default after
   confirming that event object exists.
-- `WebGlassesService` checks `listEvent`, then `textEvent`, then `sysEvent`,
-  and emits a `GlassesInputEvent` with `kind`, `type`, `containerName`,
-  optional list fields, and a readable `label`.
+- `WebGlassesService` checks `menuItemClickEvent`, then `listEvent`, then
+  `textEvent`, then `sysEvent`, and emits a `GlassesInputEvent` with `kind`,
+  `type`, `containerName`, optional list fields, and a readable `label`.
 - `eventSource` (when provided): `1` right temple, `2` R1 ring, `3` left temple.
 - Long press/release requires SDK ≥ 0.0.14 and app ≥ 2.2.9.
 

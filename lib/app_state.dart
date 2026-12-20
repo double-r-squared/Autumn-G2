@@ -122,7 +122,6 @@ class AppState extends ChangeNotifier {
   String? get outputKind => activeTask?.outputKind;
   String? get error => activeTask?.error;
 
-  bool get _autostart => Uri.base.queryParameters['autostart'] == '1';
   bool get _seedHook => Uri.base.queryParameters['seed'] == '1';
   bool get _demo => Uri.base.queryParameters['demo'] == '1';
   bool get _profileHook => Uri.base.queryParameters['profile'] == '1';
@@ -1049,7 +1048,6 @@ class AppState extends ChangeNotifier {
 
     if (state != GlassesConnectionState.connected || _autostarted) return;
     _autostarted = true;
-    if (!_autostart) return;
     unawaited(_runAutostart());
   }
 

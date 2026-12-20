@@ -11,10 +11,7 @@ import '../services/autumn/profile_schema.dart';
 const int navWindow = 8;
 const int taskNavWindow = 6;
 const int navMaxChars = 24;
-const int entryPageMaxBytes = 960;
-const int entryPageMaxLines = 10;
-const int entryHeaderLines = 2;
-const int entryBodyMaxLines = entryPageMaxLines - entryHeaderLines;
+const int entryVisibleLines = 10;
 const int entryLineMaxColumns = 62;
 const int entryTitleMaxChars = 50;
 const int profileHeaderNameMaxChars = 28;
@@ -423,7 +420,8 @@ String formatHudTimer(int seconds) {
 }
 
 String chatFooterLine({required bool working, int elapsedSeconds = 0}) {
-  final left = working ? 'Working...' : '/ Waiting input...';
+  if (!working) return '/ Waiting input...';
+  const left = 'Working...';
   final hint = chatHintText(working: working);
   final hintX = HudLayout.canvasWidth - _chatFooterInsetPx - g2TextWidthPx(hint);
   final timer = formatHudTimer(elapsedSeconds);
@@ -453,21 +451,18 @@ List<String> chatContentLines({
   return lines;
 }
 
-List<List<String>> paginateChatContent(List<String> contentLines) {
-  final pages = <List<String>>[];
-  if (contentLines.isEmpty) {
-    return <List<String>>[<String>[]];
-  }
-  for (var i = 0; i < contentLines.length; i += chatPageContentLines) {
-    final end = i + chatPageContentLines;
-    pages.add(
-      contentLines.sublist(
-        i,
-        end > contentLines.length ? contentLines.length : end,
-      ),
-    );
-  }
-  return pages;
+int chatMaxScrollOffset(List<String> contentLines) =>
+    contentLines.length <= chatPageContentLines
+        ? 0
+        : contentLines.length - chatPageContentLines;
+
+List<String> chatWindowLines(List<String> contentLines, int offset) {
+  if (contentLines.isEmpty) return const <String>[];
+  final start = offset.clamp(0, chatMaxScrollOffset(contentLines));
+  final end = start + chatPageContentLines > contentLines.length
+      ? contentLines.length
+      : start + chatPageContentLines;
+  return contentLines.sublist(start, end);
 }
 
 String chatPageText(List<String> contentChunk) {
@@ -627,15 +622,15 @@ class HudEntryDocument {
   });
 }
 
-class HudEntryPage {
-  final String text;
+class HudEntryData {
   final String? header;
+  final List<String> lines;
   final List<HudEntryImage> images;
   final bool isCompany;
 
-  const HudEntryPage(
-    this.text, {
+  const HudEntryData({
     this.header,
+    required this.lines,
     this.images = const <HudEntryImage>[],
     this.isCompany = false,
   });
@@ -672,53 +667,46 @@ HudEntryDocument entryDocumentForRow(
   );
 }
 
-List<HudEntryPage> entryPages(
+HudEntryData entryDataForRow(
   AutumnRow row, {
-  required int index,
-  required int total,
   String? kind,
   AutumnSchema? schema,
-  int maxBytes = entryPageMaxBytes,
 }) {
   final profile = AutumnProfileSchema.tryParse(row, outputKind: kind);
-  if (profile != null) {
-    return profileEntryPages(
-      profile,
-      index: index,
-      total: total,
-      maxBytes: maxBytes,
-    );
-  }
+  if (profile != null) return _profileEntryData(profile);
   final company = AutumnCompanySchema.parse(
     row,
     outputKind: kind,
     schema: schema,
   );
   if (company.logoUrl != null) {
-    return companyEntryPages(
+    return _companyEntryData(
       row,
       company,
-      index: index,
-      total: total,
       schema: schema,
-      maxBytes: maxBytes,
     );
   }
-  return paginateEntryDocument(
-    entryDocumentForRow(row, schema: schema),
-    index: index,
-    total: total,
-    maxBytes: maxBytes,
+  final document = entryDocumentForRow(row, schema: schema);
+  return HudEntryData(
+    lines: entryDocumentLines(document),
+    images: document.images,
   );
 }
 
-List<HudEntryPage> companyEntryPages(
+List<String> entryDocumentLines(HudEntryDocument document) {
+  final title = truncate(oneLine(document.title), entryTitleMaxChars);
+  final body = _flattenSegments(_entrySegments(document));
+  return <String>[
+    title,
+    '',
+    if (body.isEmpty) '(no fields)' else ...body,
+  ];
+}
+
+HudEntryData _companyEntryData(
   AutumnRow row,
   AutumnCompany company, {
-  required int index,
-  required int total,
   AutumnSchema? schema,
-  int maxBytes = entryPageMaxBytes,
 }) {
   final name = truncate(oneLine(company.name), profileHeaderNameMaxChars);
   final location = company.location == null
@@ -728,9 +716,6 @@ List<HudEntryPage> companyEntryPages(
     name,
     if (location.isNotEmpty) location,
   ].join('\n');
-  final headerReserve = utf8ByteLength(header) + 4;
-  final bodyBudget = maxBytes - headerReserve;
-  final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
   final document = entryDocumentForRow(
     row,
     skipLogoFields: true,
@@ -740,74 +725,35 @@ List<HudEntryPage> companyEntryPages(
     },
     schema: schema,
   );
-  final segments = _entrySegments(document);
-  final bodyPages = segments.isEmpty
-      ? const <List<String>>[
-          <String>['(no fields)'],
-        ]
-      : _paginateSegments(
-          segments,
-          maxLines: profileBodyMaxLines,
-          maxBytes: bodyByteLimit,
-        );
-  final images = <HudEntryImage>[
-    HudEntryImage(name: 'Logo', url: company.logoUrl!),
-  ];
-  return <HudEntryPage>[
-    for (final bodyPage in bodyPages)
-      HudEntryPage(
-        bodyPage.join('\n'),
-        header: header,
-        images: images,
-        isCompany: true,
-      ),
-  ];
+  final body = _flattenSegments(_entrySegments(document));
+  return HudEntryData(
+    header: header,
+    lines: body.isEmpty ? const <String>['(no fields)'] : body,
+    images: <HudEntryImage>[
+      HudEntryImage(name: 'Logo', url: company.logoUrl!),
+    ],
+    isCompany: true,
+  );
 }
 
-List<HudEntryPage> profileEntryPages(
-  AutumnProfile profile, {
-  required int index,
-  required int total,
-  int maxBytes = entryPageMaxBytes,
-}) {
+HudEntryData _profileEntryData(AutumnProfile profile) {
   final name = truncate(oneLine(profile.name), profileHeaderNameMaxChars);
   final headline = profile.headline == null
       ? ''
       : truncate(oneLine(profile.headline!), profileHeaderHeadlineMaxChars);
-  final headerReserve = utf8ByteLength('$name\n$headline') + 4;
-  final bodyBudget = maxBytes - headerReserve;
-  final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
-  final segments = _profileSegments(profile);
-  final bodyPages = segments.isEmpty
-      ? const <List<String>>[
-          <String>['(no profile details)'],
-        ]
-      : _paginateSegments(
-          segments,
-          maxLines: profileBodyMaxLines,
-          maxBytes: bodyByteLimit,
-        );
-
-  final images = <HudEntryImage>[
-    if (profile.imageUrl != null)
-      HudEntryImage(name: 'Headshot', url: profile.imageUrl!),
-  ];
-
   final headerLines = <String>[
     name,
     if (headline.isNotEmpty) headline,
   ];
-  final pages = <HudEntryPage>[];
-  for (var i = 0; i < bodyPages.length; i++) {
-    pages.add(
-      HudEntryPage(
-        bodyPages[i].join('\n'),
-        header: headerLines.join('\n'),
-        images: images,
-      ),
-    );
-  }
-  return pages;
+  final body = _flattenSegments(_profileSegments(profile));
+  return HudEntryData(
+    header: headerLines.join('\n'),
+    lines: body.isEmpty ? const <String>['(no profile details)'] : body,
+    images: <HudEntryImage>[
+      if (profile.imageUrl != null)
+        HudEntryImage(name: 'Headshot', url: profile.imageUrl!),
+    ],
+  );
 }
 
 List<List<String>> _profileSegments(AutumnProfile profile) {
@@ -858,38 +804,34 @@ List<String> _bulletLines(String item) {
   ];
 }
 
-List<HudEntryPage> paginateEntryDocument(
-  HudEntryDocument document, {
-  required int index,
-  required int total,
-  int maxBytes = entryPageMaxBytes,
+int entryMaxScrollOffset(
+  List<String> lines, {
+  int visibleLines = entryVisibleLines,
+}) =>
+    lines.length <= visibleLines ? 0 : lines.length - visibleLines;
+
+List<String> entryWindowLines(
+  List<String> lines,
+  int offset, {
+  int visibleLines = entryVisibleLines,
 }) {
-  final baseHeader = truncate(oneLine(document.title), entryTitleMaxChars);
-  final headerReserve = utf8ByteLength(baseHeader) + 2;
-  final bodyBudget = maxBytes - headerReserve;
-  final bodyByteLimit = bodyBudget < 64 ? 64 : bodyBudget;
-  final segments = _entrySegments(document);
-  final bodyPages = segments.isEmpty
-      ? const <List<String>>[
-          <String>['(no fields)'],
-        ]
-      : _paginateSegments(
-          segments,
-          maxLines: entryBodyMaxLines,
-          maxBytes: bodyByteLimit,
-        );
-
-  final pages = <HudEntryPage>[];
-  for (final bodyPage in bodyPages) {
-    pages.add(HudEntryPage('$baseHeader\n\n${bodyPage.join('\n')}'));
-  }
-
-  if (document.images.isNotEmpty) {
-    final first = pages.first;
-    pages[0] = HudEntryPage(first.text, images: document.images);
-  }
-  return pages;
+  if (lines.isEmpty) return const <String>[];
+  final start = offset.clamp(
+    0,
+    entryMaxScrollOffset(lines, visibleLines: visibleLines),
+  );
+  final end = start + visibleLines > lines.length
+      ? lines.length
+      : start + visibleLines;
+  return lines.sublist(start, end);
 }
+
+String entryWindowText(
+  List<String> lines,
+  int offset, {
+  int visibleLines = entryVisibleLines,
+}) =>
+    entryWindowLines(lines, offset, visibleLines: visibleLines).join('\n');
 
 List<List<String>> _entrySegments(HudEntryDocument document) {
   final segments = <List<String>>[];
@@ -912,49 +854,14 @@ List<List<String>> _entrySegments(HudEntryDocument document) {
   return segments;
 }
 
-List<List<String>> _paginateSegments(
-  List<List<String>> segments, {
-  required int maxLines,
-  required int maxBytes,
-}) {
-  final pages = <List<String>>[];
-  var current = <String>[];
-
-  bool fits(List<String> lines) =>
-      lines.length <= maxLines && utf8ByteLength(lines.join('\n')) <= maxBytes;
-
-  void flush() {
-    if (current.isEmpty) return;
-    pages.add(current);
-    current = <String>[];
-  }
-
+List<String> _flattenSegments(List<List<String>> segments) {
+  final lines = <String>[];
   for (final segment in segments) {
-    final withGap = <String>[
-      ...current,
-      if (current.isNotEmpty) '',
-      ...segment,
-    ];
-    if (fits(withGap)) {
-      current = withGap;
-      continue;
-    }
-    if (fits(segment)) {
-      flush();
-      current = <String>[...segment];
-      continue;
-    }
-    flush();
-    for (final line in segment) {
-      final next = <String>[...current, line];
-      if (current.isNotEmpty && !fits(next)) {
-        flush();
-      }
-      current.add(line);
-    }
+    if (segment.isEmpty) continue;
+    if (lines.isNotEmpty) lines.add('');
+    lines.addAll(segment);
   }
-  flush();
-  return pages;
+  return lines;
 }
 
 List<String> _wrapText(String text, {int maxColumns = entryLineMaxColumns}) {

@@ -41,6 +41,33 @@ void main() {
     expect(texts[0].containsKey('textColor'), isFalse);
   });
 
+  test('menu payload serializes contextual menu items', () {
+    final payload = HudLayout.pagePayload(
+      const <HudTextContainer>[
+        HudTextContainer(
+          id: 1,
+          name: 'nav',
+          x: 0,
+          y: 0,
+          width: 168,
+          height: 288,
+          content: 'rows',
+        ),
+      ],
+      menuItems: const <HudMenuItem>[
+        HudMenuItem(id: 1, name: 'New Task'),
+        HudMenuItem(id: 2, name: 'Task A'),
+      ],
+    );
+
+    final menu = payload['menuObject'] as Map<String, dynamic>;
+    final items = (menu['menuItems'] as List).cast<Map<String, dynamic>>();
+    expect(items, <Map<String, dynamic>>[
+      <String, dynamic>{'itemID': 1, 'itemName': 'New Task'},
+      <String, dynamic>{'itemID': 2, 'itemName': 'Task A'},
+    ]);
+  });
+
   test('default split layout uses the narrower menu and wider preview', () {
     const layout = HudLayoutConfig();
     expect(layout.navWidth, 160);

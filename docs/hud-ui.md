@@ -13,23 +13,31 @@ Tasks (split view) ──click──► Results (split view) ──click──�
       ▲                              ▲                              │
       │                              └────────double-click──────────┘
       └────────double-click──────────┘
-      │
-      └──double-click──► close page (shutDownPageContainer)
 ```
+
+Contextual menu items (`menuObject`, custom top-level items): **New Task**
+opens the draft task composer; the task titles switch/select a task (up to 9
+around the current selection). Double-click no longer closes the HUD; display
+power is left to the host/contextual menu.
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Tasks | Task titles, windowed | Selected task name (one cut line), count underneath, then a few entry names | Scroll: change task (wraps); click: open task results; double-click: close HUD |
-| Results | Row titles, windowed | Selected row summary / profile preview | Scroll: change row (wraps); click: open entry at top; double-click: back to tasks |
-| Entry | — | All fields + sources, paginated if needed | Scroll: page within entry, then previous/next entry (wraps); double-click: back to results; click ignored |
-| Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same paging/cross-entry controls as Entry; headshot stays pinned |
-| Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) | Same paging/cross-entry controls as Entry; logo stays pinned |
+| Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names | Scroll: change task (wraps); click: open task results; double-click ignored |
+| Results | Row titles, windowed | Selected row summary / profile preview (no entry counter) | Scroll: change row (wraps); click: open entry at top; double-click: back to tasks |
+| Entry | — | All fields + sources in one scrollable line list | Scroll: one line at a time; past bottom opens next entry at top, past top opens previous entry at bottom (wraps); double-click: back to results; click ignored |
+| Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same line scrolling/cross-entry controls as Entry; header stays pinned |
+| Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) | Same line scrolling/cross-entry controls as Entry; logo stays pinned |
 
 - Scroll events are boundary `textEvent`s (`1` = top, `2` = bottom) and wrap
   around lists so every swipe moves the selection.
-- Entry scrolling is continuous across entries: scrolling past an entry's
-  bottom opens the next entry at page 1; scrolling up past the first page opens
-  the previous entry's last page. With multiple rows, boundaries wrap around.
+- Entries keep **all** data lines in memory and scroll a visible line window
+  (10 lines generic, 7 lines with pinned profile/company header) one line per
+  scroll; chat keeps the full history and scrolls an 8-line window line by
+  line, starting at the newest lines.
+- Entry scrolling is continuous across entries: scrolling past the last line
+  opens the next entry at its first line; scrolling up past the first line
+  opens the previous entry at its last window. With multiple rows, boundaries
+  wrap around.
 - On returning to results, the results selection follows the row most recently
   viewed in the entry. Opening HUD normally lands on **Tasks** with the active
   phone task selected; **Show on glasses** deep-links to that task's Results at
@@ -37,35 +45,32 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 - Navigation only listens while the page is open and no render/update is in
   flight.
 - With no tasks, the tasks split view opens with `(no tasks)` and a "No tasks
-  yet" hint (click ignored, double-click closes). With no rows, a task's
-  results view opens with `(no results)` and "No entries yet".
+  yet" hint (click ignored). With no rows, a task's results view opens with
+  `(no results)` and "No entries yet".
 
 ## Container layout
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Tasks root | `8` / `tasks-title` | `x=0, y=0, 128 × 40` default (menu width) | none, padding 6 | 0 |
-| Tasks root | `1` / `nav` | `x=0, y=40, 128 × 248` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
+| Tasks root | `1` / `nav` | `x=-8, y=0, width=navWidth+8, height=288` default | width 2, color 8, radius 4, padding 12 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Results | `1` / `nav` | `x=0, y=0, 128 × 288` default (menu width) | width 1, color 8, radius 12, padding 6 | 0 |
+| Results | `1` / `nav` | `x=-8, y=0, width=navWidth+8, height=288` default | width 2, color 8, radius 4, padding 12 | 0 |
 | Text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
-| Results with image | `7` / `previewhdr` | `x=210, y=0, 298 × 68` default | none, padding 6 | 0 |
+| Results with image | `7` / `previewhdr` | `x=210, y=0, 310 × 68` default | none, padding 6 | 0 |
 | Results with image | `2` / `preview` | `x=132, y=72, 444 × 216` default | none, padding 6 | 1 |
-| Results & Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
+| Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Entry | `3` / `entry` | `x=0, y=0, 576 × 288` | none, padding 6 | 1 |
 
-The Tasks root puts the static all-caps `TASKS` label container (`8` /
-`tasks-title`) above the bordered menu box so the root level is explicit. The
-`preview` fills the full canvas height beside the split (`y=0, height=288`) and
-there is no `counter` container on the Tasks screen—tasks are coarse enough
-that only Results and Entry show `i/total` in the top-right `counter`. Results
-nav lists window to 8 rows and add centered `↑` / `↓` glyph rows when entries
-exist above or below the window (matching nutshell-G2), up to 10 lines; the
-shorter 248px Tasks nav box windows to 6 rows so its arrow rows fit comfortably.
-The `counter` height is 40px so the host does not draw a built-in scrollbar
-inside it. Results preview titles are truncated to fit left of the counter; the
-Tasks preview has no `[i/total]` prefix.
+The Tasks root no longer has a `tasks-title` container: New Task lives in the
+contextual menu and the task menu starts at `y=0` with full height. Both left
+menus share the same geometry with the left border/rounded curve shifted 8px
+past the screen edge (`x=-8`, width increased by 8 so the right edge stays at
+`navWidth`). Results nav lists window to 8 rows and add centered `↑` / `↓`
+glyph rows when entries exist above or below the window (matching nutshell-G2),
+up to 10 lines; Tasks nav windows to 6 rows. Results preview titles/headers use
+the full width to the right edge—there is no `counter` in Results anymore; the
+`i/total` entry counter appears only on the full-screen Entry page.
 
 Results rows with a headshot or company logo use the same image + header +
 body layout as the expanded entry, just sized inside the preview pane: the
@@ -96,23 +101,22 @@ beside a two-line header and a shorter body container.
 | --- | --- | --- | --- |
 | Image | `4` / `headshot` (person) or `logo` (company) | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
 | Header text | `5` / `profile` (person) or `company` (company) | `x=78, y=0, 430 × 68` | capture 0, padding 6; person: name + headline; company: name + location |
-| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; up to 7 wrapped lines per page; company body omits logo + name/title keys |
+| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; scrolls a 7-line window over all body lines; company body omits logo + name/title keys |
 | Entry counter | `6` / `counter` | `x=512, y=0, 64 × 40` | capture 0, padding 6; `i/total` entry position |
 
 When a profile or company has no loaded image, the header uses the width left
 of the counter (`x=0, width=508`) and only header + body + counter text
-containers are created. Page
-changes update both `profile` and `entry` via `textContainerUpgrade`; crossing
-to another profile updates the header/body text and sends new headshot bytes
+containers are created. Window changes update both `profile` and `entry` via
+`textContainerUpgrade`; crossing to another profile updates the header/body
+text and sends new headshot bytes
 (serial `updateImageRawData`) when the image changes. If the container set
 changes (image ↔ no image), the controller uses rebuild. Image sends wait
 100 ms after create/rebuild and are additive to the text HUD, so text remains
 usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
 
-`textColor` (brightness 0–4) is omitted on the active tasks-title, Tasks nav,
-preview, entry, header, and counter containers so the host defaults to
-brightness 4.
+`textColor` (brightness 0–4) is omitted on the Tasks nav, preview, entry,
+header, and counter containers so the host defaults to brightness 4.
 The Results nav is the one exception: it is dimmed to `textColor: 2` while the
 preview is focused, then rebuilt at brightness 4 when double-clicking back to
 Tasks. SDK `0.0.16` has no container fill/shading field; the palette uses
@@ -174,16 +178,19 @@ The footer animations are text-only and use no image containers or spinner.
 
 - Canvas content limit for create/rebuild is 1000 chars/bytes; `updateText`
   allows 2000.
-- Results nav shows a window of up to 8 rows around the active item; the
-  shorter Tasks-root nav below the `TASKS` label windows to 6 rows. Rows are
-  prefixed with `> ` when active, truncated dynamically from menu width (max
-  24 characters per label), and use centered `↑` / `↓` overflow markers (at
-  most 10 lines on Results, 8 on Tasks).
+- Results nav shows a window of up to 8 rows around the active item; the Tasks
+  root nav windows to 6 rows. Rows are prefixed with `> ` when active,
+  truncated dynamically from menu width (max 24 characters per label), and use
+  centered `↑` / `↓` overflow markers (at most 10 lines on Results, 8 on
+  Tasks).
 - Task preview keeps the task name to one line at 444px (cut with `...` if
   needed), puts the result count (`16 results`) on a second line underneath,
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
+- The contextual menu carries `New Task` plus up to 9 windowed task titles
+  (32 UTF-8 bytes max each); selecting a task names switches to it, selecting
+  New Task opens the draft composer.
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research
@@ -191,29 +198,29 @@ The footer animations are text-only and use no image containers or spinner.
   doctoral ancestry samples exercise this with schema-shaped outputs (local
   live references stay in gitignored `web/dev/reference/`); known person/company
   templates still layer their richer layouts on top.
-- Results preview shows `Title` (truncated to fit left of the top-right
-  counter) plus the first non-title fields for text-only rows, truncated to
-  330 characters. Image rows split into a two-line header beside the image
-  (name + headline, or name + location) and a body with the top-level summary
-  fields; both are truncated to the preview budget.
+- Results preview shows `Title` (truncated to the available preview width,
+  now that the counter is gone) plus the first non-title fields for text-only
+  rows, truncated to 330 characters. Image rows split into a two-line header
+  beside the image (name + headline, or name + location) and a body with the
+  top-level summary fields; both are truncated to the preview budget.
 - Entry pages render each field inline as `Label: value` (humanized labels,
   e.g. `Studies graph theory: match`), dropping the title field from the body
-  so the name is not repeated under the page title, and keeping each
-  `Source: <url>` line with its field on one flat page when they fit. Pages
-  are capped at 10 rendered lines (header + blank + up to 8 body lines) and 960
-  bytes, with a plain `Title` header (truncated to 50 chars) and no entry page
-  count. The entry counter `i/total` is in the separate top-right `counter`
-  container. Long lines word-wrap at 62 columns to use the full 576px width
-  and field blocks stay together on a page unless a single block is taller
-  than a page.
-- Profile body pages are capped at 7 rendered lines and stay within the
-  960-byte total together with the two-line profile header. Profile formatting
-  uses inline all-caps labels (`LOCATION: ...`), dissolves about prose (no
-  "about" label), uses `EXPERIENCE` / `EDUCATION` / `NOTES` headings with
-  hyphen bullets, and omits links/sources/website from the glasses entry.
-- Keeping each page within the viewport means no host-internal scrolling: every
-  touchpad/ring scroll reaches a page boundary and produces the boundary
-  `textEvent` the controller uses for page/entry transitions.
+  so the name is not repeated under the page title, keeping each
+  `Source: <url>` line with its field. The complete entry is one line list
+  scrolled one line at a time through a 10-line generic window (7-line compact
+  window with pinned profile/company header), with a plain `Title` header
+  truncated to 50 chars. The entry counter `i/total` lives in the separate
+  top-right `counter` container only. Long lines word-wrap at 62 columns to use
+  the full 576px width.
+- Profile body lines use inline all-caps labels (`LOCATION: ...`), dissolve
+  about prose (no "about" label), use `EXPERIENCE` / `EDUCATION` / `NOTES`
+  headings with hyphen bullets, and omit links/sources/website from the glasses
+  entry.
+- Chat history keeps all lines in memory and scrolls an 8-line window one line
+  at a time; it starts at the newest lines. Entry scrolling is line-by-line
+  across the whole entry and crosses to the next/previous entry at the bottom
+  and top. The waiting input footer has no timer; the timer appears only while
+  the agent is working.
 - Entry labels and source URLs are flattened to one line; field values keep
   line breaks.
 - Row title resolution prefers `title`, `name`, `company`, `person`, or
@@ -223,12 +230,13 @@ The footer animations are text-only and use no image containers or spinner.
 
 ## Extensible entry model
 
-`lib/hud/hud_text.dart` maps rows into pages via `HudEntryPage`. Generic rows
-use `HudEntryDocument` with `HudEntrySection` groups (optional heading +
-blocks); profile rows map through `AutumnProfileSchema` to dedicated profile
-pages with a two-line header, inline all-caps metadata, dissolved prose and
-bullet sections. Future nested `research` responses can add sections/entries
-without rewriting navigation. Headshot images render through
+`lib/hud/hud_text.dart` maps rows into continuous entry data via
+`HudEntryData` and window helpers (`entryWindowLines` / `entryWindowText`).
+Generic rows use `HudEntryDocument` with `HudEntrySection` groups (optional
+heading + blocks); profile rows map through `AutumnProfileSchema` to dedicated
+profile data with a two-line header, inline all-caps metadata, dissolved prose
+and bullet sections. Future nested `research` responses can add
+sections/entries without rewriting navigation. Headshot images render through
 `HudImageRenderer` with the name/headline header beside them.
 
 Generic field formatting uses inline `Label: value` rows with humanized labels
@@ -381,14 +389,13 @@ approximates nutshell's FK Grotesk.
   sample doctoral ancestry (`web/dev/autumn_doctoral_response.json`, 15 rows),
   and the people profile sample (`web/dev/autumn_profile_response.json`, 12
   rows).
-- `?autostart=1` — when the bridge connects, ensure those three canned tasks
-  exist and open the HUD **tasks** list with all three visible. Used by
-  simulator automation.
+- Bridge connection always ensures the three canned tasks exist and opens the
+  HUD **tasks** list with all three visible (no query flag required).
 - `?seed=1` — explicitly run the fixture seed step in the constructor.
 - `?profile=1` — select the people profile sample initially in the seeded list;
-  combine with `?demo=1` or `?autostart=1` to run it directly.
+  combine with `?demo=1` to run it directly.
 - `?doctoral=1` — select the sample doctoral ancestry task initially;
-  combine with `?demo=1` or `?autostart=1` to run it directly.
+  combine with `?demo=1` to run it directly.
 - `?demo=1` — create one task, run the selected canned fixture immediately
   (graph theory by default), and open it in the task view even in a plain
   browser tab with no bridge, for phone UI screenshots.

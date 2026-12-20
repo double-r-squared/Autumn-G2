@@ -4,7 +4,17 @@ class HudLayout {
   static const int canvasWidth = 576;
   static const int canvasHeight = 288;
 
-  static Map<String, dynamic> pagePayload(List<HudTextContainer> containers) {
+  static Map<String, dynamic> _menuPayload(List<HudMenuItem> items) =>
+      <String, dynamic>{
+        'menuItems': <Map<String, dynamic>>[
+          for (final item in items) item.toJson(),
+        ],
+      };
+
+  static Map<String, dynamic> pagePayload(
+    List<HudTextContainer> containers, {
+    List<HudMenuItem> menuItems = const <HudMenuItem>[],
+  }) {
     final hasZOrder = containers.any((c) => c.zOrder != null);
     final textObjects = <Map<String, dynamic>>[];
     for (var i = 0; i < containers.length; i++) {
@@ -18,13 +28,15 @@ class HudLayout {
     return <String, dynamic>{
       'containerTotalNum': containers.length,
       'textObject': textObjects,
+      if (menuItems.isNotEmpty) 'menuObject': _menuPayload(menuItems),
     };
   }
 
   static Map<String, dynamic> pagePayloadWithImages(
     List<HudTextContainer> textContainers,
-    List<HudImageContainer> imageContainers,
-  ) {
+    List<HudImageContainer> imageContainers, {
+    List<HudMenuItem> menuItems = const <HudMenuItem>[],
+  }) {
     final hasZOrder = textContainers.any((c) => c.zOrder != null) ||
         imageContainers.any((c) => c.zOrder != null);
     final textObjects = <Map<String, dynamic>>[];
@@ -48,19 +60,34 @@ class HudLayout {
       'containerTotalNum': textContainers.length + imageContainers.length,
       'textObject': textObjects,
       if (imageContainers.isNotEmpty) 'imageObject': imageObjects,
+      if (menuItems.isNotEmpty) 'menuObject': _menuPayload(menuItems),
     };
   }
+}
+
+class HudMenuItem {
+  final int id;
+  final String name;
+
+  const HudMenuItem({required this.id, required this.name});
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'itemID': id,
+        'itemName': name,
+      };
 }
 
 class HudPage {
   final List<HudTextContainer> textContainers;
   final List<HudImageContainer> imageContainers;
   final List<HudImageData> imageData;
+  final List<HudMenuItem> menuItems;
 
   const HudPage({
     this.textContainers = const <HudTextContainer>[],
     this.imageContainers = const <HudImageContainer>[],
     this.imageData = const <HudImageData>[],
+    this.menuItems = const <HudMenuItem>[],
   });
 
   bool get hasImages => imageContainers.isNotEmpty && imageData.isNotEmpty;
