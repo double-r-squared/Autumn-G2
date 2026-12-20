@@ -149,22 +149,26 @@ RGB PNG composited on black, quantized to 16 greyscale levels.
 Malformed/unsupported image bytes fall back to the original bytes so the HUD
 never drops an image. The phone continues to display the original images.
 
-### Working spinner
+### Working and listening dividers
 
-While a chat task is working, image container `12` / `chat-spin` (`x=7, y=253`,
-20×20, `zOrder: 3`) sits over the footer's 5-space (25px) status indent and
-plays four raw packed Gray4 frames of a pixel-art radar pulse every 180ms. The
-bright 2×2 core sits inside a 4×4 center whose brightness shifts per frame,
-surrounded by a dim diamond halo and an expanding ring (`radius 4.5 → 6.5 →
-8.5 → 9.5`, levels `15 → 11 → 7 → 4`) with the previous ring left behind as a
-dimmer trail. The playback order ping-pongs (`0 → 1 → 2 → 3 → 2 → 1`) so the
-pulse expands and contracts without snapping back. The 200-byte frames are
-generated once by `HudSpinner` and cached as base64; no PNG encoding or image
-decode is involved. The quantized rings and core shading are not expressible
-with the G2 text glyph set. Each frame LZ4-compresses to ~64–129 bytes, and the
-serialized update loop skips ticks while a send is in flight. When the task
-stops or the composer opens, the image container is dropped from the rebuilt
-page.
+The footer animations are text-only and use no image containers or spinner.
+`HudController` advances the divider step on a 100ms timer and calls
+`textContainerUpgrade` on the footer container while the state is active.
+
+- **Working (agent running):** `chat-footer` container `9` shows a 28-cell
+  connected rule (`─`, 20px advance). The thinnest `─` cells form the full-width
+  base; a 20-cell stretched connected gradient
+  `────════━━━━════────` slides left-to-right two cells per tick over it
+  (24-frame loop: 20 visible positions + 4 base-only spacing ticks). The wave
+  enters and exits fully before the next pulse begins. `chat-footer` still
+  holds the status line and timer; the old image spinner and 5-space indent are
+  gone.
+- **Listening (user speaking):** `compose-footer` container `10` shows a
+  27-cell connected rule in the listening phase. A centered thick band (`━`,
+  1→17 cells) grows outward and shrinks back (16-frame ping-pong, 100ms/tick),
+  flanked by four-cell `═` bands over the full-width thinnest `─` base. The
+  center is never empty. Review mode keeps the static 27-cell `─` divider above
+  Send / Cancel.
 
 ## Text budget
 

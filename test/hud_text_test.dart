@@ -384,12 +384,14 @@ void main() {
     final working = chatPageText(pages.first);
     expect(working, text);
     expect(working, isNot(contains('Working')));
-    final workingIndent = '\u00A0' * hudSpinnerIndentSpaces;
-    final workingFooter = chatFooterText(working: true);
-    expect(workingFooter.split('\n').first, chatDivider);
+    final workingFooter = chatFooterText(working: true, dividerStep: 5);
+    expect(
+      workingFooter.split('\n').first,
+      chatDividerForStep(5),
+    );
     expect(
       workingFooter.split('\n').last,
-      '${workingIndent}Working...${' ' * 29}0:00',
+      'Working...${' ' * 34}0:00',
     );
     expect(
       workingFooter.split('\n').last,
@@ -405,9 +407,13 @@ void main() {
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
     expect(listeningLines, <String>[
-      '─' * 27,
+      composeListeningDividerForStep(0),
       '[Release to finish recording]',
     ]);
+    expect(
+      composeListeningFooter(dividerStep: 7).split('\n').first,
+      composeListeningDividerForStep(7),
+    );
     final withWord = composeListeningContent('find graph');
     expect(withWord, '${pad}find graph');
     expect(withWord, isNot(contains('Listening')));
@@ -456,10 +462,9 @@ void main() {
       chatFooterLine(working: false, elapsedSeconds: 65),
       '/ Waiting input...${' ' * 39}1:05',
     );
-    final indent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
       chatFooterLine(working: true),
-      '${indent}Working...${' ' * 29}0:00',
+      'Working...${' ' * 34}0:00',
     );
     expect(formatHudTimer(0), '0:00');
     expect(formatHudTimer(65), '1:05');

@@ -132,13 +132,10 @@ text container keeps `isEventCapture: 1`).
   `bridge.updateImageRawData({containerID, containerName, imageData})` after
   create/rebuild succeeds. Profile/company images are sent as base64 PNG; the
   host decodes and converts them to 4-bit greyscale.
-- The 20×20 working spinner sends **raw packed Gray4** instead: 200 bytes
-  (2 pixels per byte, high nibble = left pixel, row-major), base64-encoded.
-  SDK `0.0.16` stamps `compressMode: 2` on `ImageRawDataUpdate`, so Even App
-  LZ4-compresses the payload in transit; the simulator (`0.9.2+`) accepts raw
-  Gray4 directly. Raw Gray4 skips host PNG decode, resize, and greyscale
-  conversion. Its pixel-art radar pulse with 16-level rings and core compresses
-  to ~64–129 bytes per frame (404 bytes for the four unique frames).
+- Working and listening footer dividers animate through
+  `textContainerUpgrade` on ordinary text containers (20-cell connected wave
+  over a `─` base / 27-cell centered breathing band flanked by four-cell `═`
+  edges); no raw Gray4 image animation is shipped.
 - `zOrderIndex` can only be set at page create/rebuild; there is no in-place
   z-order update, and `rebuildPageContainer` clears image containers. Stacking
   four preloaded frame containers therefore cannot animate by reordering them
@@ -147,7 +144,8 @@ text container keeps `isEventCapture: 1`).
 - Wait ~100 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
   a time and await each. Since SDK `0.0.14`, calls are paced at a 100 ms floor;
-  the spinner skips a tick rather than queuing when a send is still in flight.
+  footer text animations skip a tick rather than queuing when an update is
+  still in flight.
 - Profile entry layout uses image container `4` / `headshot` and company logo
   entries use `4` / `logo`, both at `x=6, y=6, 64 × 64`; see
   [hud-ui.md](hud-ui.md). The service exposes this via `HudImageRenderer`

@@ -307,9 +307,55 @@ const int chatPageContentLines = 8;
 // (20px advance) and tiles into a continuous solid rule.
 const int _g2SpacePx = 5;
 const String _g2RuleChar = '─';
-const int hudSpinnerIndentSpaces = 5;
+const String _g2DoubleRuleChar = '═';
+const String _g2HeavyRuleChar = '━';
+const int chatDividerColumns = 28;
+const int _workingCoreCells = 20;
+const String _workingCore = '────════━━━━════────';
+const int hudWorkingDividerSteps = 24;
+const int _composeCenterColumns = 27;
+const int composeListeningDividerSteps = 16;
 const int composeLeftPadSpaces = 2;
-final String chatDivider = _g2RuleChar * 28;
+final String chatDivider = _g2RuleChar * chatDividerColumns;
+final String _composeDivider = _g2RuleChar * _composeCenterColumns;
+
+/// Builds the one-way working divider: a stretched connected gradient wave
+/// over the thinnest connected base rule (`─` cells).
+String chatDividerForStep(int step) {
+  final index = step % hudWorkingDividerSteps;
+  final cells = List<String>.filled(chatDividerColumns, _g2RuleChar);
+  if (index >= 20) return cells.join();
+  final startIndex = -15 + 2 * index;
+  for (var i = 0; i < _workingCoreCells; i++) {
+    final cell = startIndex + i;
+    if (cell < 0 || cell >= chatDividerColumns) continue;
+    cells[cell] = _workingCore[i];
+  }
+  return cells.join();
+}
+
+/// Builds the centered listening divider: a connected thinnest base rule with
+/// a thick center wave that grows outward and shrinks back in one cycle.
+String composeListeningDividerForStep(int step) {
+  const levels = <int>[1, 3, 5, 7, 9, 11, 13, 15, 17];
+  final sequence = <int>[
+    ...levels,
+    ...levels.sublist(1, levels.length - 1).reversed,
+  ];
+  final heavy = sequence[step % sequence.length];
+  final cells = List<String>.filled(_composeCenterColumns, _g2RuleChar);
+  const center = 13;
+  const doubleWidth = 4;
+  final heavyStart = center - (heavy - 1) ~/ 2;
+  for (var i = 0; i < doubleWidth; i++) {
+    cells[heavyStart - doubleWidth + i] = _g2DoubleRuleChar;
+    cells[heavyStart + heavy + i] = _g2DoubleRuleChar;
+  }
+  for (var i = 0; i < heavy; i++) {
+    cells[heavyStart + i] = _g2HeavyRuleChar;
+  }
+  return cells.join();
+}
 
 const Map<String, int> _g2TextWidthsPx = <String, int>{
   '+ New Task': 98,
@@ -377,18 +423,16 @@ String formatHudTimer(int seconds) {
 }
 
 String chatFooterLine({required bool working, int elapsedSeconds = 0}) {
-  final prefix = working ? '\u00A0' * hudSpinnerIndentSpaces : '';
   final left = working ? 'Working...' : '/ Waiting input...';
-  final indentPx = working ? hudSpinnerIndentSpaces * _g2SpacePx : 0;
   final hint = chatHintText(working: working);
   final hintX = HudLayout.canvasWidth - _chatFooterInsetPx - g2TextWidthPx(hint);
   final timer = formatHudTimer(elapsedSeconds);
   final timerRight = hintX - _chatHintGapPx;
   final timerStartInner =
       timerRight - g2TimerWidthPx(timer) - _chatFooterInsetPx;
-  final statusEndInner = indentPx + g2TextWidthPx(left);
+  final statusEndInner = g2TextWidthPx(left);
   final gap = ((timerStartInner - statusEndInner) / _g2SpacePx).floor();
-  return '$prefix$left${' ' * (gap < 1 ? 1 : gap)}$timer';
+  return '$left${' ' * (gap < 1 ? 1 : gap)}$timer';
 }
 
 String chatHintText({required bool working}) {
@@ -431,8 +475,13 @@ String chatPageText(List<String> contentChunk) {
   return '${contentChunk.join('\n')}\n';
 }
 
-String chatFooterText({required bool working, int elapsedSeconds = 0}) {
-  return '$chatDivider\n'
+String chatFooterText({
+  required bool working,
+  int elapsedSeconds = 0,
+  int dividerStep = 0,
+}) {
+  final divider = working ? chatDividerForStep(dividerStep) : chatDivider;
+  return '$divider\n'
       '${chatFooterLine(working: working, elapsedSeconds: elapsedSeconds)}';
 }
 
@@ -440,7 +489,6 @@ String chatBackgroundText(List<String> contentChunk) {
   return contentChunk.take(4).join('\n');
 }
 
-final String _composeDivider = _g2RuleChar * 27;
 const int composeVisiblePromptLines = 4;
 
 List<String> _tailLines(List<String> lines, int maxLines) {
@@ -467,8 +515,9 @@ String composeListeningContent(String transcript) {
   return composeListeningLines(transcript).join('\n');
 }
 
-String composeListeningFooter() {
-  return '$_composeDivider\n[Release to finish recording]';
+String composeListeningFooter({int dividerStep = 0}) {
+  return '${composeListeningDividerForStep(dividerStep)}\n'
+      '[Release to finish recording]';
 }
 
 List<String> composeReviewLines(String prompt) {

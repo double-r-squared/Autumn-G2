@@ -199,7 +199,7 @@ stub) adds:
 - `createImagePage(HudPage)` / `rebuildImagePage(HudPage)` → page payload with
   text + `imageObject`, then image send
 - `updateImageRawData(HudImageData)` → `updateImageRawData` (base64 PNG for
-  profile/logo images; raw packed Gray4 for the working spinner)
+  profile/logo images)
 
 `GlassesInputEvent` carries `kind` (`system`, `text`, `list`), numeric `type`
 (host event enum), `containerName`, optional list `index`/`itemName`, and a
@@ -221,9 +221,8 @@ direct-results helpers used by tests. Screens are `HudScreen.tasks`,
 | `lib/widgets/autumn_widgets.dart` | Shared nutshell-style Forui-based UI primitives |
 | `lib/widgets/glasses_card.dart` | Settings Glasses card with Connect control |
 | `lib/widgets/profile_headshot.dart` | Shared phone headshot/company-logo thumbnail with initials fallback |
-| `lib/hud/hud_text.dart` | Windowed nav, task/results/profile previews, entry/profile pages |
+| `lib/hud/hud_text.dart` | Windowed nav, task/results/profile previews, entry/profile pages, footer divider animations |
 | `lib/hud/hud_controller.dart` | Tasks ↔ results ↔ entry navigation, profile images, HUD rendering |
-| `lib/services/images/hud_spinner.dart` | Four 20×20 packed Gray4 working-spinner frames |
 | `lib/models/hud_layout.dart` | Canvas constants, text/image containers, page payloads |
 | `lib/views/tasks_view.dart` | Top-level task list and **New task** button |
 | `lib/views/task_view.dart` | Task header, collapsible entries + inline detail, growing composer |
