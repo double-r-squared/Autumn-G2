@@ -55,17 +55,12 @@ class HudController {
   static const int _composeBottom = HudLayout.canvasHeight - 4;
   static const int _composeChromePx = 8;
   static const int _composeLinePx = 27;
+  static const int _composeFooterChromePx = 8;
   static const int _composeFooterLiftPx = 6;
-  static const int _composeContentInsetPx = 14;
-  static const int _composeFooterX = _composeX + _composeContentInsetPx;
-  static const int _composeFooterWidth =
-      _composeWidth - _composeContentInsetPx * 2;
-  static const int _composeSpinnerId = 11;
   static const int _chatSpinnerId = 12;
   static const int _spinnerSize = 20;
   static const int _chatSpinnerX = 7;
   static const int _chatSpinnerY = 253;
-  static const int _composeSignifierY = 202;
   static const int _tasksTitleHeight = 40;
   static const int _tasksButtonGap = 4;
 
@@ -328,13 +323,7 @@ class HudController {
   }
 
   ({int id, String name})? _spinnerTarget() {
-    if (_screen != HudScreen.chat) return null;
-    if (_chatComposerOpen) {
-      if (_composerPhase == _ComposerPhase.listening) {
-        return (id: _composeSpinnerId, name: 'compose-spin');
-      }
-      return null;
-    }
+    if (_screen != HudScreen.chat || _chatComposerOpen) return null;
     if (_isWorking(_chatTaskId)) {
       return (id: _chatSpinnerId, name: 'chat-spin');
     }
@@ -934,8 +923,8 @@ class HudController {
     final footerLift =
         _composerPhase == _ComposerPhase.listening ? _composeFooterLiftPx : 0;
     final footerY =
-        composeTop + 4 + contentLines.length * _composeLinePx - footerLift;
-    final footerHeight = footerLines * _composeLinePx;
+        composeTop + contentLines.length * _composeLinePx - footerLift;
+    final footerHeight = _composeFooterChromePx + footerLines * _composeLinePx;
     return (
       top: composeTop,
       height: composeHeight,
@@ -945,19 +934,7 @@ class HudController {
   }
 
   HudImageContainer? _spinnerImageContainer() {
-    final target = _spinnerTarget();
-    if (target == null) return null;
-    if (target.id == _composeSpinnerId) {
-      return const HudImageContainer(
-        id: _composeSpinnerId,
-        name: 'compose-spin',
-        x: _composeX + _composeContentInsetPx,
-        y: _composeSignifierY,
-        width: _spinnerSize,
-        height: _spinnerSize,
-        zOrder: 3,
-      );
-    }
+    if (_spinnerTarget() == null) return null;
     return const HudImageContainer(
       id: _chatSpinnerId,
       name: 'chat-spin',
@@ -1031,12 +1008,12 @@ class HudController {
         HudTextContainer(
           id: _composeFooterId,
           name: 'compose-footer',
-          x: _composeFooterX,
+          x: _composeX,
           y: footerY,
-          width: _composeFooterWidth,
+          width: _composeWidth,
           height: footerHeight,
           content: _composeFooterText(),
-          padding: 0,
+          padding: 4,
           textColor: _composerPhase == _ComposerPhase.listening ? 1 : 4,
           zOrder: 2,
         ),

@@ -392,19 +392,16 @@ void main() {
   });
 
   test('chat composer grows up to three prompt lines above fixed controls', () {
-    final listenIndent = '\u00A0' *
-        (composeLeftPadSpaces + hudSpinnerIndentSpaces);
-    final baseIndent = '\u00A0' * composeLeftPadSpaces;
     final listening = composeListeningContent('');
-    expect(listening, '${listenIndent}Listening...');
+    expect(listening, 'Listening...');
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
     expect(listeningLines, <String>[
-      '─' * 27,
+      '─' * 28,
       '[Release to finish recording]',
     ]);
     final withWord = composeListeningContent('find graph');
-    expect(withWord, '${listenIndent}find graph');
+    expect(withWord, 'find graph');
     expect(withWord, isNot(contains('Listening')));
     expect(withWord, isNot(contains('·')));
     expect(composeListeningFooter(), listeningFooter);
@@ -415,28 +412,28 @@ void main() {
     ).join(' ');
     final listeningLinesFull = composeListeningLines(longPrompt);
     expect(listeningLinesFull, hasLength(composeVisiblePromptLines));
-    expect(listeningLinesFull.first, startsWith(listenIndent));
+    expect(listeningLinesFull.first, isNot(startsWith('\u00A0')));
     expect(listeningLinesFull.last, contains('word39'));
     expect(listeningLinesFull.join('\n'), isNot(contains('word0 ')));
     expect(listeningLinesFull.join('\n'), isNot(contains('Listening')));
     final reviewLinesFull = composeReviewLines(longPrompt);
     expect(reviewLinesFull, hasLength(composeVisiblePromptLines));
-    expect(reviewLinesFull.first, startsWith(baseIndent));
+    expect(reviewLinesFull.first, isNot(startsWith('\u00A0')));
     expect(reviewLinesFull.last, contains('word39'));
 
     final review = composeReviewContent('find graph theory researchers');
-    expect(review, '${baseIndent}find graph theory researchers');
+    expect(review, 'find graph theory researchers');
     expect(review, isNot(contains('·')));
     expect(review, isNot(contains('Send')));
     final reviewFooter = composeReviewFooter(cancelSelected: false);
     expect(reviewFooter.split('\n'), <String>[
-      '─' * 27,
+      '─' * 28,
       '> Send',
       '  Cancel',
     ]);
     final cancel = composeReviewFooter(cancelSelected: true);
     expect(cancel.split('\n'), <String>[
-      '─' * 27,
+      '─' * 28,
       '  Send',
       '> Cancel',
     ]);

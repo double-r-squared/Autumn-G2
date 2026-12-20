@@ -931,36 +931,22 @@ void main() {
     expect(compose.zOrder, 1);
     expect(compose.y, 195);
     expect(compose.height, 89);
-    expect(
-      compose.content,
-      '${'\u00A0' * (composeLeftPadSpaces + hudSpinnerIndentSpaces)}'
-      'Listening...',
-    );
+    expect(compose.content, 'Listening...');
     expect(compose.content, isNot(contains('Release to finish')));
-    final composePage = glasses.lastHudPage!;
-    final composeSpinner = composePage.imageContainers.single;
-    expect(composeSpinner.id, 11);
-    expect(composeSpinner.name, 'compose-spin');
-    expect(composeSpinner.x, 18);
-    expect(composeSpinner.y, 202);
-    expect(composeSpinner.width, 20);
-    expect(composeSpinner.height, 20);
-    expect(composeSpinner.zOrder, 3);
-    expect(composePage.imageData.single.containerId, 11);
-    expect(composePage.imageData.single.containerName, 'compose-spin');
+    expect(glasses.lastHudPage, isNull);
     expect(composeFooter.id, 10);
-    expect(composeFooter.x, 18);
-    expect(composeFooter.y, 220);
-    expect(composeFooter.width, 540);
-    expect(composeFooter.height, 54);
+    expect(composeFooter.x, 4);
+    expect(composeFooter.y, 216);
+    expect(composeFooter.width, HudLayout.canvasWidth - 8);
+    expect(composeFooter.height, 62);
     expect(composeFooter.capture, isFalse);
     expect(composeFooter.borderWidth, 0);
-    expect(composeFooter.padding, 0);
+    expect(composeFooter.padding, 4);
     expect(composeFooter.textColor, 1);
     expect(composeFooter.zOrder, 2);
     expect(
       composeFooter.content,
-      '${'─' * 27}\n[Release to finish recording]',
+      '$chatDivider\n[Release to finish recording]',
     );
 
     // Release swaps the Listening line for Send/Cancel controls; box stays
@@ -970,22 +956,21 @@ void main() {
     final reviewCompose = pageContainer(glasses.lastPage, 'compose');
     expect(reviewCompose.y, 141);
     expect(reviewCompose.height, 143);
-    final baseIndent = '\u00A0' * composeLeftPadSpaces;
     expect(
       reviewCompose.content,
-      startsWith('${baseIndent}also drop active professors'),
+      startsWith('also drop active professors'),
     );
     expect(reviewCompose.content.split('\n'), hasLength(2));
     expect(reviewCompose.content, isNot(contains('·')));
     expect(reviewCompose.content, isNot(contains('Send')));
     final reviewFooter = pageContainer(glasses.lastPage, 'compose-footer');
-    expect(reviewFooter.y, 199);
-    expect(reviewFooter.height, 81);
-    expect(reviewFooter.x, 18);
-    expect(reviewFooter.width, 540);
-    expect(reviewFooter.padding, 0);
+    expect(reviewFooter.y, 195);
+    expect(reviewFooter.height, 89);
+    expect(reviewFooter.x, 4);
+    expect(reviewFooter.width, HudLayout.canvasWidth - 8);
+    expect(reviewFooter.padding, 4);
     expect(reviewFooter.textColor, 4);
-    expect(reviewFooter.content, '${'─' * 27}\n> Send\n  Cancel');
+    expect(reviewFooter.content, '$chatDivider\n> Send\n  Cancel');
 
     // Scroll down selects Cancel; scroll up goes back to Send.
     glasses.emit(GlassesEventKind.text, 2);
