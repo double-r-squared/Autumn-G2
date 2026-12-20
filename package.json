@@ -2,7 +2,7 @@
   "name": "autumn-g2",
   "version": "0.1.0",
   "private": true,
-  "description": "Autumn G2 — Even G2 HUD research client (Flutter WebView phase)",
+  "description": "Autumn G2 \u2014 Even G2 HUD research client (Flutter WebView phase)",
   "scripts": {
     "build:sdk": "esbuild node_modules/@evenrealities/even_hub_sdk/dist/index.js --bundle --format=iife --global-name=EvenHubSDK --outfile=web/even_hub_sdk.js",
     "dev": "flutter run -d web-server --web-port 5173",
@@ -12,7 +12,8 @@
     "sim:demo": "evenhub-simulator \"http://localhost:5173/?autostart=1\"",
     "analyze": "flutter analyze",
     "test": "flutter test",
-    "build:web": "flutter build web --release && rm -rf build/web/dev"
+    "build:web": "flutter build web --release && rm -rf build/web/dev",
+    "pack:beta": "node tool/pack_beta.mjs"
   },
   "repository": {
     "type": "git",

@@ -6,7 +6,19 @@
   "min_app_version": "2.2.10",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
-  "permissions": [],
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Connects to the Autumn API when you add an API key for live research tasks.",
+      "whitelist": [
+        "https://api.autumn.ai"
+      ]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Captures voice input while you hold to talk on the glasses."
+    }
+  ],
   "supported_languages": [
     "en"
   ]
