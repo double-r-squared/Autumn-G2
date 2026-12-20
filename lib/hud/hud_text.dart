@@ -301,7 +301,6 @@ List<String> _prefixWrappedLines(
 }
 
 const int chatPageContentLines = 8;
-const int chatPageLines = 10;
 
 // Pixel metrics from @evenrealities/pretext for the G2 firmware fonts.
 // U+2500 box drawings light horizontal is in the G2 cn fallback font
@@ -400,18 +399,13 @@ List<List<String>> paginateChatContent(List<String> contentLines) {
   return pages;
 }
 
-String chatPageText(
-  List<String> contentChunk, {
-  required bool working,
-  int tick = 0,
-}) {
-  final lines = <String>[...contentChunk];
-  while (lines.length < chatPageContentLines) {
-    lines.add('');
-  }
-  lines.add(chatDivider);
-  lines.add(chatFooterLine(working: working, tick: tick));
-  return lines.join('\n');
+String chatPageText(List<String> contentChunk) {
+  if (contentChunk.isEmpty) return '';
+  return '${contentChunk.join('\n')}\n';
+}
+
+String chatFooterText({required bool working, int tick = 0}) {
+  return '$chatDivider\n${chatFooterLine(working: working, tick: tick)}';
 }
 
 String chatBackgroundText(List<String> contentChunk) {
@@ -420,7 +414,7 @@ String chatBackgroundText(List<String> contentChunk) {
 
 final String _composeDivider = _g2RuleChar * 28;
 
-String composeListeningText(String transcript) {
+String composeListeningContent(String transcript) {
   final lines = <String>[];
   final text = transcript.trim();
   if (text.isEmpty) {
@@ -430,38 +424,33 @@ String composeListeningText(String transcript) {
       _prefixWrappedLines(text, '· ', columns: 58, maxLines: 3),
     );
   }
-  while (lines.length < 3) {
-    lines.add('');
-  }
-  lines.add(_composeDivider);
-  lines.add(
-    _rightAlignLine(
-      '',
-      '[Release to finish recording]',
-      innerWidthPx: _composeInnerWidthPx,
-      pad: '\u00A0',
-    ),
-  );
-  return lines.join('\n');
+  return '${lines.join('\n')}\n';
 }
 
-String composeReviewText(
-  String prompt, {
-  required bool cancelSelected,
-}) {
+String composeListeningFooter() {
+  return '\n$_composeDivider\n'
+      '${_rightAlignLine(
+    '',
+    '[Release to finish recording]',
+    innerWidthPx: _composeInnerWidthPx,
+    pad: '\u00A0',
+  )}';
+}
+
+String composeReviewContent(String prompt) {
   final lines = _prefixWrappedLines(
     prompt,
     '· ',
     columns: 58,
     maxLines: 2,
   );
-  while (lines.length < 2) {
-    lines.add('');
-  }
-  lines.add(_composeDivider);
-  lines.add(cancelSelected ? '  Send' : '> Send');
-  lines.add(cancelSelected ? '> Cancel' : '  Cancel');
-  return lines.join('\n');
+  return '${lines.join('\n')}\n';
+}
+
+String composeReviewFooter({required bool cancelSelected}) {
+  return '$_composeDivider\n'
+      '${cancelSelected ? '  Send' : '> Send'}\n'
+      '${cancelSelected ? '> Cancel' : '  Cancel'}';
 }
 
 String draftComposerText({

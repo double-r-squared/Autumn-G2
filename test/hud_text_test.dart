@@ -368,12 +368,15 @@ void main() {
     expect(lines, contains('/ Find graph theory researchers'));
     expect(lines, contains('> Found 16 rows.'));
     final pages = paginateChatContent(lines);
-    final text = chatPageText(pages.first, working: false);
-    final split = text.split('\n');
-    expect(split, hasLength(chatPageLines));
-    expect(split.last, contains('/ Waiting input...'));
-    expect(split.last, contains('[Tap & hold to input]'));
-    expect(split[chatPageContentLines], chatDivider);
+    final text = chatPageText(pages.first);
+    expect(text, '/ Find graph theory researchers\n> Found 16 rows.\n');
+    expect(text, isNot(contains('/ Waiting input...')));
+    final footer = chatFooterText(working: false);
+    final footerSplit = footer.split('\n');
+    expect(footerSplit, hasLength(2));
+    expect(footerSplit.first, chatDivider);
+    expect(footerSplit.last, contains('/ Waiting input...'));
+    expect(footerSplit.last, contains('[Tap & hold to input]'));
     expect(chatDivider, '─' * 28);
     expect(chatDivider, isNot(contains('-')));
 
@@ -383,39 +386,52 @@ void main() {
       working: true,
       tick: 2,
     );
-    final working = chatPageText(
-      paginateChatContent(workingLines).first,
-      working: true,
-      tick: 2,
-    );
+    final working = chatPageText(paginateChatContent(workingLines).first);
     expect(working, contains('> Working...'));
-    expect(working.split('\n').last, contains('/ Working'));
-    expect(working.split('\n').last, contains('[Tap & hold to stop response]'));
+    expect(working, isNot(contains('/ Working')));
+    final workingFooter = chatFooterText(working: true, tick: 2);
+    expect(workingFooter.split('\n').first, chatDivider);
+    expect(workingFooter.split('\n').last, contains('/ Working...'));
+    expect(
+      workingFooter.split('\n').last,
+      contains('[Tap & hold to stop response]'),
+    );
   });
 
-  test('chat composer hides listening once transcript starts and shows Send/Cancel', () {
-    final listening = composeListeningText('');
-    expect(listening, contains('■ Listening...'));
+  test('chat composer splits growing content from fixed footer controls', () {
+    final listening = composeListeningContent('');
+    expect(listening, '■ Listening...\n');
+    final listeningFooter = composeListeningFooter();
+    final listeningLines = listeningFooter.split('\n');
+    expect(listeningLines, hasLength(3));
+    expect(listeningLines[0], isEmpty);
+    expect(listeningLines[1], '─' * 28);
     expect(
-      listening,
-      contains('${'\u00A0' * 63}[Release to finish recording]'),
+      listeningLines[2],
+      '${'\u00A0' * 63}[Release to finish recording]',
     );
-    final withWord = composeListeningText('find graph');
+    final withWord = composeListeningContent('find graph');
     expect(withWord, isNot(contains('Listening')));
     expect(withWord, contains('find graph'));
-    expect(withWord, contains('[Release to finish recording]'));
-    final review = composeReviewText(
-      'find graph theory researchers',
-      cancelSelected: false,
-    );
-    expect(review, contains('> Send'));
-    expect(review, contains('  Cancel'));
-    final cancel = composeReviewText(
-      'find graph theory researchers',
-      cancelSelected: true,
-    );
-    expect(cancel, contains('  Send'));
-    expect(cancel, contains('> Cancel'));
+    expect(withWord, endsWith('\n'));
+    expect(composeListeningFooter(), listeningFooter);
+
+    final review = composeReviewContent('find graph theory researchers');
+    expect(review, contains('· find graph theory researchers'));
+    expect(review, endsWith('\n'));
+    expect(review, isNot(contains('Send')));
+    final reviewFooter = composeReviewFooter(cancelSelected: false);
+    expect(reviewFooter.split('\n'), <String>[
+      '─' * 28,
+      '> Send',
+      '  Cancel',
+    ]);
+    final cancel = composeReviewFooter(cancelSelected: true);
+    expect(cancel.split('\n'), <String>[
+      '─' * 28,
+      '  Send',
+      '> Cancel',
+    ]);
   });
 
   test('chat footer keeps bracketed hint pinned to the far right edge', () {

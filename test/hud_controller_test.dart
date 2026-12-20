@@ -879,27 +879,47 @@ void main() {
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(hud.screen, HudScreen.chat);
-    final chat = glasses.lastPage.single;
+    expect(glasses.lastPage, hasLength(2));
+    final chat = pageContainer(glasses.lastPage, 'chat');
     expect(chat.name, 'chat');
     expect(chat.id, 3);
     expect(chat.capture, isTrue);
     expect(chat.borderWidth, 1);
     expect(chat.borderRadius, 12);
     expect(chat.textColor, 4);
-    expect(chat.content, contains('/ Find researchers'));
-    expect(chat.content, contains('> Found 1 result.'));
-    expect(chat.content, contains('/ Waiting input...'));
-    expect(chat.content, contains('[Tap & hold to input]'));
-    expect(chat.content.split('\n').last, contains('[Tap & hold to input]'));
+    expect(chat.zOrder, 0);
+    expect(chat.content, '/ Find researchers\n> Found 1 result.\n');
+    expect(chat.content, isNot(contains('/ Waiting input...')));
+    expect(chat.content, isNot(contains(chatDivider)));
+    final chatFooter = pageContainer(glasses.lastPage, 'chat-footer');
+    expect(chatFooter.id, 9);
+    expect(chatFooter.x, 0);
+    expect(chatFooter.y, 216);
+    expect(chatFooter.width, HudLayout.canvasWidth);
+    expect(chatFooter.height, 72);
+    expect(chatFooter.capture, isFalse);
+    expect(chatFooter.borderWidth, 0);
+    expect(chatFooter.padding, 7);
+    expect(chatFooter.textColor, 4);
+    expect(chatFooter.zOrder, 1);
+    expect(chatFooter.content, startsWith('$chatDivider\n'));
+    expect(chatFooter.content, contains('/ Waiting input...'));
+    expect(chatFooter.content, contains('[Tap & hold to input]'));
+    expect(chatFooter.content.split('\n'), hasLength(2));
 
     // Hold to talk opens the bottom composer over the dimmed chat.
     glasses.emit(GlassesEventKind.system, 9);
     await settle();
     await settle();
     expect(hud.chatComposerOpen, isTrue);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     final dimChat = pageContainer(glasses.lastPage, 'chat');
     final compose = pageContainer(glasses.lastPage, 'compose');
+    final composeFooter = pageContainer(glasses.lastPage, 'compose-footer');
+    expect(
+      glasses.lastPage.any((container) => container.name == 'chat-footer'),
+      isFalse,
+    );
     expect(dimChat.capture, isFalse);
     expect(dimChat.borderWidth, 0);
     expect(dimChat.textColor, 2);
@@ -909,24 +929,48 @@ void main() {
     expect(compose.padding, 3);
     expect(compose.textColor, 4);
     expect(compose.zOrder, 1);
-    expect(compose.content, contains('■ Listening...'));
-    expect(compose.content, contains('[Release to finish recording]'));
+    expect(compose.content, '■ Listening...\n');
+    expect(compose.content, isNot(contains('Release to finish')));
+    expect(composeFooter.id, 10);
+    expect(composeFooter.x, 4);
+    expect(composeFooter.y, 184);
+    expect(composeFooter.width, HudLayout.canvasWidth - 8);
+    expect(composeFooter.height, 89);
+    expect(composeFooter.capture, isFalse);
+    expect(composeFooter.borderWidth, 0);
+    expect(composeFooter.padding, 4);
+    expect(composeFooter.textColor, 4);
+    expect(composeFooter.zOrder, 2);
+    expect(composeFooter.content, startsWith('\n$chatDivider\n'));
+    expect(composeFooter.content, contains('[Release to finish recording]'));
 
-    // Release finishes listening and shows the fake Send/Cancel list.
+    // Release redraws the growing prompt and footer controls separately.
     glasses.emit(GlassesEventKind.system, 10);
     await settle();
-    expect(glasses.updates[7], contains('> Send'));
-    expect(glasses.updates[7], contains('  Cancel'));
-    expect(glasses.updates[7], isNot(contains('Listening')));
+    expect(glasses.updates[7], contains('· also drop active professors'));
+    expect(glasses.updates[7], endsWith('\n'));
+    expect(glasses.updates[7], isNot(contains('Send')));
+    expect(glasses.updates[10], startsWith('$chatDivider\n'));
+    expect(glasses.updates[10], contains('> Send'));
+    expect(glasses.updates[10], contains('  Cancel'));
 
     // Scroll down selects Cancel; scroll up goes back to Send.
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
-    expect(glasses.updates[7] ?? _lastComposerContent(glasses), contains('> Cancel'));
-    expect(glasses.updates[7] ?? _lastComposerContent(glasses), contains('  Send'));
+    expect(
+      glasses.updates[10] ?? _lastComposerFooterContent(glasses),
+      contains('> Cancel'),
+    );
+    expect(
+      glasses.updates[10] ?? _lastComposerFooterContent(glasses),
+      contains('  Send'),
+    );
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
-    expect(glasses.updates[7] ?? _lastComposerContent(glasses), contains('> Send'));
+    expect(
+      glasses.updates[10] ?? _lastComposerFooterContent(glasses),
+      contains('> Send'),
+    );
 
     // Send collapses the overlay and shows the working state.
     glasses.emit(GlassesEventKind.system, 0);
@@ -935,11 +979,15 @@ void main() {
     expect(followUp, isNotEmpty);
     expect(hud.chatComposerOpen, isFalse);
     expect(hud.working, isTrue);
+    expect(glasses.lastPage, hasLength(2));
     final workingChat = pageContainer(glasses.lastPage, 'chat');
     expect(workingChat.capture, isTrue);
-    expect(workingChat.content, contains('/ Working'));
-    expect(workingChat.content, contains('[Tap & hold to stop response]'));
     expect(workingChat.content, contains('> Working'));
+    expect(workingChat.content, isNot(contains('/ Working')));
+    final workingFooter = pageContainer(glasses.lastPage, 'chat-footer');
+    expect(workingFooter.content, startsWith('$chatDivider\n'));
+    expect(workingFooter.content, contains('/ Working'));
+    expect(workingFooter.content, contains('[Tap & hold to stop response]'));
 
     // Holding while working requests stop.
     glasses.emit(GlassesEventKind.system, 9);
@@ -960,15 +1008,20 @@ void main() {
     await settle();
     await settle();
     expect(hud.chatComposerOpen, isFalse);
+    expect(glasses.lastPage, hasLength(2));
     final idleChat = pageContainer(glasses.lastPage, 'chat');
     expect(idleChat.capture, isTrue);
-    expect(idleChat.content, contains('/ Waiting input...'));
-    expect(idleChat.content, contains('[Tap & hold to input]'));
+    expect(idleChat.content, isNot(contains('/ Waiting input...')));
+    final idleFooter = pageContainer(glasses.lastPage, 'chat-footer');
+    expect(idleFooter.content, startsWith('$chatDivider\n'));
+    expect(idleFooter.content, contains('/ Waiting input...'));
+    expect(idleFooter.content, contains('[Tap & hold to input]'));
 
     await hud.dispose();
     await glasses.dispose();
   });
 }
 
-String _lastComposerContent(FakeGlasses glasses) =>
-    glasses.lastPage.firstWhere((container) => container.name == 'compose').content;
+String _lastComposerFooterContent(FakeGlasses glasses) => glasses.lastPage
+    .firstWhere((container) => container.name == 'compose-footer')
+    .content;

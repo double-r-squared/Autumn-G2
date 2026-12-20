@@ -46,6 +46,9 @@ class HudController {
   static const int _tasksTitleId = 8;
   static const int _chatId = 3;
   static const int _composeId = 7;
+  static const int _chatFooterId = 9;
+  static const int _chatFooterHeight = 72;
+  static const int _composeFooterId = 10;
   static const int _tasksTitleHeight = 40;
   static const int _tasksButtonGap = 4;
 
@@ -322,6 +325,11 @@ class HudController {
         await _updateContainerSafe(_chatId, 'chat', _chatBackground());
       } else {
         await _updateContainerSafe(_chatId, 'chat', _chatPageText());
+        await _updateContainerSafe(
+          _chatFooterId,
+          'chat-footer',
+          _chatFooterText(),
+        );
       }
     }
   }
@@ -390,6 +398,11 @@ class HudController {
       await _updateContainerSafe(_chatId, 'chat', _chatBackground());
     } else {
       await _updateContainerSafe(_chatId, 'chat', _chatPageText());
+      await _updateContainerSafe(
+        _chatFooterId,
+        'chat-footer',
+        _chatFooterText(),
+      );
     }
   }
 
@@ -501,10 +514,10 @@ class HudController {
       if (_composerPhase == _ComposerPhase.review) {
         if (isDown && _composerSelection != 1) {
           _composerSelection = 1;
-          unawaited(_refreshComposer());
+          unawaited(_refreshComposerFooter());
         } else if (isUp && _composerSelection != 0) {
           _composerSelection = 0;
-          unawaited(_refreshComposer());
+          unawaited(_refreshComposerFooter());
         } else if (isClick) {
           if (_composerSelection == 1) {
             _cancelChatComposer();
@@ -648,7 +661,7 @@ class HudController {
       return;
     }
     if (_chatComposerOpen && _composerPhase == _ComposerPhase.listening) {
-      await _refreshComposer();
+      await _refreshComposerContent();
     }
   }
 
@@ -706,16 +719,38 @@ class HudController {
   }
 
   Future<void> _refreshComposer() async {
-    final text = _composeText();
-    await _updateContainerSafe(_composeId, 'compose', text);
+    await _refreshComposerContent();
+    await _refreshComposerFooter();
   }
 
-  String _composeText() {
+  Future<void> _refreshComposerContent() async {
+    await _updateContainerSafe(
+      _composeId,
+      'compose',
+      _composeContentText(),
+    );
+  }
+
+  Future<void> _refreshComposerFooter() async {
+    await _updateContainerSafe(
+      _composeFooterId,
+      'compose-footer',
+      _composeFooterText(),
+    );
+  }
+
+  String _composeContentText() {
     if (_composerPhase == _ComposerPhase.listening) {
-      return composeListeningText(_voiceText ?? '');
+      return composeListeningContent(_voiceText ?? '');
     }
-    return composeReviewText(
-      _composerPrompt ?? '',
+    return composeReviewContent(_composerPrompt ?? '');
+  }
+
+  String _composeFooterText() {
+    if (_composerPhase == _ComposerPhase.listening) {
+      return composeListeningFooter();
+    }
+    return composeReviewFooter(
       cancelSelected: _composerSelection == 1,
     );
   }
@@ -789,16 +824,13 @@ class HudController {
 
   String _chatPageText() {
     final pages = _chatContentPages;
-    if (pages.isEmpty) {
-      return chatPageText(
-        const <String>[],
-        working: _isWorking(_chatTaskId),
-        tick: _workingTick,
-      );
-    }
+    if (pages.isEmpty) return chatPageText(const <String>[]);
     final index = _chatContentPageIndex.clamp(0, pages.length - 1);
-    return chatPageText(
-      pages[index],
+    return chatPageText(pages[index]);
+  }
+
+  String _chatFooterText() {
+    return chatFooterText(
       working: _isWorking(_chatTaskId),
       tick: _workingTick,
     );
@@ -836,7 +868,7 @@ class HudController {
           y: 130,
           width: HudLayout.canvasWidth - 8,
           height: 154,
-          content: _composeText(),
+          content: _composeContentText(),
           capture: true,
           borderWidth: 1,
           borderColor: 8,
@@ -844,6 +876,18 @@ class HudController {
           padding: 3,
           textColor: 4,
           zOrder: 1,
+        ),
+        HudTextContainer(
+          id: _composeFooterId,
+          name: 'compose-footer',
+          x: 4,
+          y: 184,
+          width: HudLayout.canvasWidth - 8,
+          height: 89,
+          content: _composeFooterText(),
+          padding: 4,
+          textColor: 4,
+          zOrder: 2,
         ),
       ];
     }
@@ -862,6 +906,19 @@ class HudController {
         borderRadius: 12,
         padding: 6,
         textColor: 4,
+        zOrder: 0,
+      ),
+      HudTextContainer(
+        id: _chatFooterId,
+        name: 'chat-footer',
+        x: 0,
+        y: HudLayout.canvasHeight - _chatFooterHeight,
+        width: HudLayout.canvasWidth,
+        height: _chatFooterHeight,
+        content: _chatFooterText(),
+        padding: 7,
+        textColor: 4,
+        zOrder: 1,
       ),
     ];
   }
