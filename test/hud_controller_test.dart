@@ -1018,11 +1018,10 @@ void main() {
     expect(workingChat.content, contains('/ Find researchers'));
     expect(workingChat.content, contains('> Found 1 result.'));
     final workingFooter = pageContainer(glasses.lastPage, 'chat-footer');
-    final spinnerIndent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
       workingFooter.content,
       '$chatDivider\n'
-      '${spinnerIndent}Working...${' ' * 29}'
+      '╭ Working...${' ' * 29}'
       '${formatHudTimer(hud.chatTimerSeconds)}',
     );
     final workingHint = pageContainer(glasses.lastPage, 'chat-hint');
@@ -1030,16 +1029,7 @@ void main() {
     expect(workingHint.width, 255);
     expect(workingHint.textColor, 1);
     expect(workingHint.content, '[Tap & hold to stop response]');
-    final workingPage = glasses.lastHudPage!;
-    final workingSpinner = workingPage.imageContainers.single;
-    expect(workingSpinner.id, 12);
-    expect(workingSpinner.name, 'chat-spin');
-    expect(workingSpinner.x, 7);
-    expect(workingSpinner.y, 253);
-    expect(workingSpinner.width, 20);
-    expect(workingSpinner.height, 20);
-    expect(workingSpinner.zOrder, 3);
-    expect(workingPage.imageData.single.containerName, 'chat-spin');
+    expect(glasses.lastHudPage, isNull);
 
     // Holding while working requests stop.
     glasses.emit(GlassesEventKind.system, 9);

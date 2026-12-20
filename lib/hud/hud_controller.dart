@@ -8,7 +8,6 @@ import '../services/autumn/autumn_models.dart';
 import '../services/autumn/autumn_schema.dart';
 import '../services/glasses/glasses_service.dart';
 import '../services/images/glasses_image_filter.dart';
-import '../services/images/hud_signifier.dart';
 import '../services/images/image_loader.dart';
 import 'hud_text.dart';
 
@@ -61,10 +60,6 @@ class HudController {
   static const int _composeFooterX = _composeX + _composeContentInsetPx;
   static const int _composeFooterWidth =
       _composeWidth - _composeContentInsetPx * 2;
-  static const int _chatSpinnerId = 12;
-  static const int _spinnerSize = 20;
-  static const int _chatSpinnerX = 7;
-  static const int _chatSpinnerY = 253;
   static const int _tasksTitleHeight = 40;
   static const int _tasksButtonGap = 4;
 
@@ -117,8 +112,8 @@ class HudController {
   Timer? _chatTimer;
   int _chatTimerSeconds = 0;
   int _spinnerFrame = 0;
-  bool _spinnerUpdating = false;
-  bool _chatWorkingSpinnerRendered = false;
+  bool _chatFooterUpdating = false;
+  bool _chatWorkingHintRendered = false;
 
   bool _chatComposerOpen = false;
   _ComposerPhase? _composerPhase;
@@ -314,7 +309,7 @@ class HudController {
     _chatTaskId = null;
     _chatContentPages = const <List<String>>[];
     _chatContentPageIndex = 0;
-    _chatWorkingSpinnerRendered = false;
+    _chatWorkingHintRendered = false;
   }
 
   void _stopVoice() {
@@ -333,13 +328,11 @@ class HudController {
     _workingTimer = null;
   }
 
-  ({int id, String name})? _spinnerTarget() {
-    if (_screen != HudScreen.chat || _chatComposerOpen) return null;
-    if (_isWorking(_chatTaskId)) {
-      return (id: _chatSpinnerId, name: 'chat-spin');
-    }
-    return null;
-  }
+  bool get _workingSpinnerActive =>
+      _open &&
+      _screen == HudScreen.chat &&
+      !_chatComposerOpen &&
+      _isWorking(_chatTaskId);
 
   void _stopSpinnerTimer() {
     _spinnerTimer?.cancel();
@@ -347,41 +340,34 @@ class HudController {
   }
 
   void _syncSpinnerTimer() {
-    final target = _open ? _spinnerTarget() : null;
-    if (target == null) {
+    if (!_workingSpinnerActive) {
       _stopSpinnerTimer();
       return;
     }
     if (_spinnerTimer != null) return;
     _spinnerTimer = Timer.periodic(const Duration(milliseconds: 180), (_) {
-      final current = _open ? _spinnerTarget() : null;
-      if (current == null) {
+      if (!_workingSpinnerActive) {
         _stopSpinnerTimer();
         return;
       }
-      if (_busy || _spinnerUpdating) return;
-      _spinnerFrame = (_spinnerFrame + 1) % HudSignifier.frameCount;
-      unawaited(_sendSpinnerFrame(current));
+      if (_busy) return;
+      _spinnerFrame =
+          (_spinnerFrame + 1) % hudWorkingSpinnerFrames.length;
+      unawaited(_refreshChatFooter());
     });
   }
 
-  Future<void> _sendSpinnerFrame(({int id, String name}) target) async {
-    final renderer =
-        _glasses is HudImageRenderer ? _glasses as HudImageRenderer : null;
-    if (renderer == null) return;
-    _spinnerUpdating = true;
+  Future<void> _refreshChatFooter() async {
+    if (_chatFooterUpdating) return;
+    _chatFooterUpdating = true;
     try {
-      await renderer.updateImageRawData(
-        HudImageData(
-          containerId: target.id,
-          containerName: target.name,
-          base64Data: HudSignifier.framesBase64[_spinnerFrame],
-        ),
+      await _updateContainerSafe(
+        _chatFooterId,
+        'chat-footer',
+        _chatFooterText(),
       );
-    } catch (_) {
-      // Keep the text HUD usable if the animated frame fails.
     } finally {
-      _spinnerUpdating = false;
+      _chatFooterUpdating = false;
     }
   }
 
@@ -400,13 +386,7 @@ class HudController {
         }
         _chatTimerSeconds++;
         if (!_chatComposerOpen) {
-          unawaited(
-            _updateContainerSafe(
-              _chatFooterId,
-              'chat-footer',
-              _chatFooterText(),
-            ),
-          );
+          unawaited(_refreshChatFooter());
         }
       });
     } else {
@@ -500,15 +480,11 @@ class HudController {
     if (wasLast) _chatContentPageIndex = _chatContentPages.length - 1;
     if (_chatComposerOpen) {
       await _updateContainerSafe(_chatId, 'chat', _chatBackground());
-    } else if (_isWorking(item.id) != _chatWorkingSpinnerRendered) {
+    } else if (_isWorking(item.id) != _chatWorkingHintRendered) {
       await _pushPage(_chatPage(), rebuild: true);
     } else {
       await _updateContainerSafe(_chatId, 'chat', _chatPageText());
-      await _updateContainerSafe(
-        _chatFooterId,
-        'chat-footer',
-        _chatFooterText(),
-      );
+      await _refreshChatFooter();
     }
     _syncSpinnerTimer();
   }
@@ -948,6 +924,7 @@ class HudController {
     return chatFooterText(
       working: _isWorking(_chatTaskId),
       elapsedSeconds: _chatTimerSeconds,
+      spinnerFrame: _spinnerFrame,
     );
   }
 
@@ -982,34 +959,8 @@ class HudController {
     );
   }
 
-  HudImageContainer? _spinnerImageContainer() {
-    if (_spinnerTarget() == null) return null;
-    return const HudImageContainer(
-      id: _chatSpinnerId,
-      name: 'chat-spin',
-      x: _chatSpinnerX,
-      y: _chatSpinnerY,
-      width: _spinnerSize,
-      height: _spinnerSize,
-      zOrder: 3,
-    );
-  }
-
   HudPage _chatPage() {
-    final texts = _chatContainers();
-    final image = _spinnerImageContainer();
-    if (image == null) return HudPage(textContainers: texts);
-    return HudPage(
-      textContainers: texts,
-      imageContainers: <HudImageContainer>[image],
-      imageData: <HudImageData>[
-        HudImageData(
-          containerId: image.id,
-          containerName: image.name,
-          base64Data: HudSignifier.framesBase64[_spinnerFrame],
-        ),
-      ],
-    );
+    return HudPage(textContainers: _chatContainers());
   }
 
   List<HudTextContainer> _chatContainers() {
@@ -1069,7 +1020,7 @@ class HudController {
       ];
     }
     final working = _isWorking(_chatTaskId);
-    _chatWorkingSpinnerRendered = working;
+    _chatWorkingHintRendered = working;
     final hint = _chatHintText();
     final hintWidth = g2TextWidthPx(hint);
     final hintX = HudLayout.canvasWidth - 7 - hintWidth;
