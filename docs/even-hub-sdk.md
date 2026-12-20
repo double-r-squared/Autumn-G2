@@ -137,8 +137,8 @@ text container keeps `isEventCapture: 1`).
   SDK `0.0.16` stamps `compressMode: 2` on `ImageRawDataUpdate`, so Even App
   LZ4-compresses the payload in transit; the simulator (`0.9.2+`) accepts raw
   Gray4 directly. Raw Gray4 skips host PNG decode, resize, and greyscale
-  conversion. Its pixel-art orbit ring with a 16-level glow trail compresses
-  to ~126–135 bytes per frame (522 bytes for all four frames).
+  conversion. Its pixel-art radar pulse with 16-level rings and core compresses
+  to ~64–129 bytes per frame (404 bytes for the four unique frames).
 - `zOrderIndex` can only be set at page create/rebuild; there is no in-place
   z-order update, and `rebuildPageContainer` clears image containers. Stacking
   four preloaded frame containers therefore cannot animate by reordering them

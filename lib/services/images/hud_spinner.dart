@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 /// Four 20x20 raw packed Gray4 frames for the working HUD spinner.
 ///
-/// A pixel-art orbit ring with a glowing comet arc rotating around a bright
-/// core, quantized to 16 greyscale levels for the G2 panel. Each byte holds two
-/// pixels (high nibble = left) in row-major order for fast host image updates.
+/// A pixel-art radar pulse: bright center core, diamond halo, and expanding
+/// rings that fade as they travel outward. Frames are quantized to 16 greyscale
+/// levels and ping-pong (`0 → 1 → 2 → 3 → 2 → 1`) so the pulse breathes in and
+/// out without snapping back to the first frame. Each byte holds two pixels
+/// (high nibble = left) in row-major order for fast host image updates.
 class HudSpinner {
   HudSpinner._();
 
@@ -16,11 +18,12 @@ class HudSpinner {
 
   static const int _stride = size ~/ 2;
   static const double _center = 9.5;
-  static const double _tau = math.pi * 2;
-  static const List<int> frameSequence = <int>[0, 1, 2, 3];
+  static const List<int> frameSequence = <int>[0, 1, 2, 3, 2, 1];
 
-  static const List<int> _levels = <int>[15, 13, 10, 7, 4];
-  static const List<double> _thresholds = <double>[0.6, 1.15, 1.7, 2.25];
+  static const List<int> _coreLevels = <int>[5, 7, 9, 6];
+  static const List<double> _activeRadius = <double>[4.5, 6.5, 8.5, 9.5];
+  static const List<int> _activeLevels = <int>[15, 11, 7, 4];
+  static const List<int> _trailLevels = <int>[0, 5, 4, 3];
 
   static List<String>? _framesBase64;
 
@@ -36,37 +39,40 @@ class HudSpinner {
   }
 
   static Uint8List _frameBytes(int frame) {
+    final f = frame.abs() % frameCount;
     final bytes = Uint8List(bytesPerFrame);
-    final head = -math.pi / 2 + (frame % frameCount) * (math.pi / 2);
     for (var y = 0; y < size; y++) {
-      final dy = y - _center;
-      for (var x = 0; x < size; x++) {
-        final dx = x - _center;
-        final radius = math.sqrt(dx * dx + dy * dy);
-        int level;
-        if (radius >= 5.7 && radius <= 8.3) {
-          final angle = math.atan2(dy, dx);
-          final diff = (head - angle) % _tau;
-          var band = 0;
-          while (band < _thresholds.length && diff >= _thresholds[band]) {
-            band++;
-          }
-          level = _levels[band];
-        } else if (radius < 1.7) {
-          level = 15;
-        } else if (radius < 2.9) {
-          level = 7;
-        } else {
-          level = 0;
-        }
-        final index = y * _stride + x ~/ 2;
-        if (x.isEven) {
-          bytes[index] = (bytes[index] & 0x0f) | (level << 4);
-        } else {
-          bytes[index] = (bytes[index] & 0xf0) | level;
-        }
+      for (var x = 0; x < _stride; x++) {
+        final left = _levelAt(x * 2, y, f);
+        final right = _levelAt(x * 2 + 1, y, f);
+        bytes[y * _stride + x] = (left << 4) | right;
       }
     }
     return bytes;
+  }
+
+  static int _levelAt(int x, int y, int frame) {
+    var level = 0;
+    if (x >= 8 && x <= 11 && y >= 8 && y <= 11) {
+      level = _coreLevels[frame];
+    }
+    if ((x == 9 || x == 10) && (y == 9 || y == 10)) {
+      level = 15;
+    }
+    final dx = x - _center;
+    final dy = y - _center;
+    final diamond = dx.abs() + dy.abs();
+    if (diamond >= 3.0 && diamond <= 4.2 && level < 4) {
+      level = 4;
+    }
+    final radius = math.sqrt(dx * dx + dy * dy);
+    if ((radius - _activeRadius[frame]).abs() <= 0.75) {
+      level = math.max(level, _activeLevels[frame]);
+    }
+    if (frame > 0 &&
+        (radius - _activeRadius[frame - 1]).abs() <= 0.75) {
+      level = math.max(level, _trailLevels[frame]);
+    }
+    return level;
   }
 }

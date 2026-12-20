@@ -4,27 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/services/images/hud_spinner.dart';
 
-List<List<int>> _levels(String frame) {
+int _levelAt(String frame, int x, int y) {
   final bytes = base64Decode(frame);
-  final grid = List<List<int>>.generate(
-    HudSpinner.size,
-    (_) => List<int>.filled(HudSpinner.size, 0),
-  );
-  for (var y = 0; y < HudSpinner.size; y++) {
-    for (var x = 0; x < HudSpinner.size; x++) {
-      final byte = bytes[y * 10 + x ~/ 2];
-      grid[y][x] = x.isEven ? byte >> 4 : byte & 0x0f;
-    }
-  }
-  return grid;
-}
-
-List<List<int>> _rotateClockwise(List<List<int>> grid) {
-  const size = HudSpinner.size;
-  return List<List<int>>.generate(
-    size,
-    (y) => List<int>.generate(size, (x) => grid[size - 1 - x][y]),
-  );
+  final byte = bytes[y * 10 + x ~/ 2];
+  return x.isEven ? byte >> 4 : byte & 0x0f;
 }
 
 void main() {
@@ -37,55 +20,56 @@ void main() {
     final unique = <String>{};
     for (final frame in frames) {
       unique.add(frame);
-      expect(base64Decode(frame), hasLength(200));
-      expect(
-        _levels(frame).expand((row) => row).toSet(),
-        <int>{0, 4, 7, 10, 13, 15},
-      );
+      final bytes = base64Decode(frame);
+      expect(bytes, hasLength(200));
+      for (final byte in bytes) {
+        expect(byte >> 4, lessThanOrEqualTo(15));
+        expect(byte & 0x0f, lessThanOrEqualTo(15));
+      }
     }
     expect(unique, hasLength(4));
   });
 
-  test('spinner is a rotating orbit ring around a glowing core', () {
-    final frames = HudSpinner.framesBase64.map(_levels).toList();
-    const heads = <List<int>>[
-      <int>[9, 2],
-      <int>[17, 9],
-      <int>[10, 17],
-      <int>[2, 10],
+  test('spinner draws a radar pulse core and expanding rings', () {
+    final frames = HudSpinner.framesBase64;
+    const cores = <int>[5, 7, 9, 6];
+    const activeHeads = <int>[15, 11, 7, 4];
+    const activeProbes = <List<int>>[
+      <int>[9, 5],
+      <int>[9, 3],
+      <int>[9, 1],
+      <int>[9, 0],
     ];
-    const tails = <List<int>>[
-      <int>[9, 17],
-      <int>[2, 10],
-      <int>[9, 2],
-      <int>[17, 9],
-    ];
-    for (var i = 0; i < frames.length; i++) {
-      final grid = frames[i];
-      // Glowing center core and halo.
-      for (var y = 9; y <= 10; y++) {
-        for (var x = 9; x <= 10; x++) {
-          expect(grid[y][x], 15);
-        }
-      }
-      expect(grid[8][8], 7);
-      expect(grid[9][7], 7);
-      // Bright comet head advances clockwise; the dim base ring is opposite.
-      expect(grid[heads[i][1]][heads[i][0]], 15);
-      expect(grid[tails[i][1]][tails[i][0]], 4);
-      // Each frame is the previous frame rotated 90 degrees clockwise.
+    for (var f = 0; f < frames.length; f++) {
+      final frame = frames[f];
+      // Bright 2x2 center inside a 4x4 core that shifts in brightness.
+      expect(_levelAt(frame, 9, 9), 15);
+      expect(_levelAt(frame, 10, 9), 15);
+      expect(_levelAt(frame, 9, 10), 15);
+      expect(_levelAt(frame, 10, 10), 15);
+      expect(_levelAt(frame, 8, 8), cores[f]);
+      expect(_levelAt(frame, 11, 11), cores[f]);
+      // Diamond halo stays dim around the core.
+      expect(_levelAt(frame, 9, 6), 4);
+      expect(_levelAt(frame, 6, 9), 4);
+      // Each frame's expanding ring is brighter than its trailing ring.
       expect(
-        _rotateClockwise(frames[i]),
-        frames[(i + 1) % frames.length],
+        _levelAt(frame, activeProbes[f][0], activeProbes[f][1]),
+        activeHeads[f],
       );
     }
+    // Frames 1-3 keep the previous outer ring as a dimmer trail.
+    expect(_levelAt(frames[1], 9, 5), 5);
+    expect(_levelAt(frames[2], 9, 3), 4);
+    expect(_levelAt(frames[3], 9, 1), 3);
   });
 
-  test('spinner advances one clockwise frame per step', () {
-    expect(HudSpinner.frameSequence, <int>[0, 1, 2, 3]);
+  test('spinner ping-pongs instead of snapping back', () {
+    expect(HudSpinner.frameSequence, <int>[0, 1, 2, 3, 2, 1]);
     final frames = HudSpinner.framesBase64;
-    for (var step = 0; step < 8; step++) {
-      expect(HudSpinner.base64ForStep(step), frames[step % 4]);
+    const expected = <int>[0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1];
+    for (var step = 0; step < expected.length; step++) {
+      expect(HudSpinner.base64ForStep(step), frames[expected[step]]);
     }
   });
 }

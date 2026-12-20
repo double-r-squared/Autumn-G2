@@ -153,15 +153,18 @@ never drops an image. The phone continues to display the original images.
 
 While a chat task is working, image container `12` / `chat-spin` (`x=7, y=253`,
 20×20, `zOrder: 3`) sits over the footer's 5-space (25px) status indent and
-rotates through four raw packed Gray4 frames every 180ms. Each frame is a
-pixel-art orbit ring (outer radius 8.3, inner radius 5.7) with a bright comet
-arc stepping through four glow levels (`15 → 13 → 10 → 7 → 4`) around a
-glowing center (`15` core, `7` halo). The 200-byte frames are generated once by
-`HudSpinner` and cached as base64; no PNG encoding or image decode is involved.
-The curve and 16-level shading are not expressible with the G2 text glyph set.
-Each frame LZ4-compresses to ~126–135 bytes, and the serialized update loop
-skips ticks while a send is in flight. When the task stops or the composer
-opens, the image container is dropped from the rebuilt page.
+plays four raw packed Gray4 frames of a pixel-art radar pulse every 180ms. The
+bright 2×2 core sits inside a 4×4 center whose brightness shifts per frame,
+surrounded by a dim diamond halo and an expanding ring (`radius 4.5 → 6.5 →
+8.5 → 9.5`, levels `15 → 11 → 7 → 4`) with the previous ring left behind as a
+dimmer trail. The playback order ping-pongs (`0 → 1 → 2 → 3 → 2 → 1`) so the
+pulse expands and contracts without snapping back. The 200-byte frames are
+generated once by `HudSpinner` and cached as base64; no PNG encoding or image
+decode is involved. The quantized rings and core shading are not expressible
+with the G2 text glyph set. Each frame LZ4-compresses to ~64–129 bytes, and the
+serialized update loop skips ticks while a send is in flight. When the task
+stops or the composer opens, the image container is dropped from the rebuilt
+page.
 
 ## Text budget
 
