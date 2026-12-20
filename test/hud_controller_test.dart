@@ -935,13 +935,13 @@ void main() {
     expect(compose.content, isNot(contains('Release to finish')));
     expect(composeFooter.id, 10);
     expect(composeFooter.x, 4);
-    expect(composeFooter.y, 222);
+    expect(composeFooter.y, 216);
     expect(composeFooter.width, HudLayout.canvasWidth - 8);
     expect(composeFooter.height, 62);
     expect(composeFooter.capture, isFalse);
     expect(composeFooter.borderWidth, 0);
     expect(composeFooter.padding, 4);
-    expect(composeFooter.textColor, 2);
+    expect(composeFooter.textColor, 1);
     expect(composeFooter.zOrder, 2);
     expect(
       composeFooter.content,

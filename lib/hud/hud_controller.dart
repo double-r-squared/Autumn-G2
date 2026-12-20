@@ -55,6 +55,7 @@ class HudController {
   static const int _composeChromePx = 8;
   static const int _composeLinePx = 27;
   static const int _composeFooterChromePx = 8;
+  static const int _composeFooterLiftPx = 6;
   static const int _tasksTitleHeight = 40;
   static const int _tasksButtonGap = 4;
 
@@ -867,7 +868,12 @@ class HudController {
       final composeHeight =
           _composeChromePx + totalLines * _composeLinePx;
       final composeTop = _composeBottom - composeHeight;
-      final footerY = composeTop + contentLines.length * _composeLinePx;
+      final footerLift = _composerPhase == _ComposerPhase.listening
+          ? _composeFooterLiftPx
+          : 0;
+      final footerY = composeTop +
+          contentLines.length * _composeLinePx -
+          footerLift;
       final footerHeight =
           _composeFooterChromePx + footerLines * _composeLinePx;
       _composeContentLineCount = contentLines.length;
@@ -912,7 +918,7 @@ class HudController {
           height: footerHeight,
           content: _composeFooterText(),
           padding: 4,
-          textColor: _composerPhase == _ComposerPhase.listening ? 2 : 4,
+          textColor: _composerPhase == _ComposerPhase.listening ? 1 : 4,
           zOrder: 2,
         ),
       ];
