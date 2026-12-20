@@ -386,7 +386,7 @@ void main() {
     expect(working, isNot(contains('Working')));
     final workingFooter = chatFooterText(working: true);
     expect(workingFooter.split('\n').first, chatDivider);
-    expect(workingFooter.split('\n').last, '┏┛ Working...${' ' * 25}0:00');
+    expect(workingFooter.split('\n').last, '┓┗ Working...${' ' * 25}0:00');
     expect(
       workingFooter.split('\n').last,
       isNot(contains('Tap & hold')),
@@ -452,7 +452,7 @@ void main() {
       chatFooterLine(working: false, elapsedSeconds: 65),
       '/ Waiting input...${' ' * 39}1:05',
     );
-    const frames = <String>['┏┛', '┓┗'];
+    const frames = <String>['┓┗', '┛┏'];
     for (var i = 0; i < frames.length; i++) {
       expect(
         chatFooterLine(working: true, spinnerFrame: i),
@@ -461,7 +461,7 @@ void main() {
     }
     expect(
       chatFooterLine(working: true, spinnerFrame: 2),
-      '┏┛ Working...${' ' * 25}0:00',
+      '┓┗ Working...${' ' * 25}0:00',
     );
     expect(formatHudTimer(0), '0:00');
     expect(formatHudTimer(65), '1:05');

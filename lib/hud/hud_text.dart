@@ -308,8 +308,8 @@ const int chatPageContentLines = 8;
 const int _g2SpacePx = 5;
 const String _g2RuleChar = '─';
 const List<String> hudWorkingSpinnerFrames = <String>[
-  '┏┛', // top-left / bottom-right diagonal
   '┓┗', // top-right / bottom-left diagonal
+  '┛┏', // bottom-right / top-left diagonal
 ];
 const int _workingSpinnerPrefixPx = 45; // two 20px corners + 5px space
 const int composeLeftPadSpaces = 2;
