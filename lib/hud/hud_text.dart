@@ -302,12 +302,56 @@ List<String> _prefixWrappedLines(
 
 const int chatPageContentLines = 8;
 const int chatPageLines = 10;
-const int chatColumns = entryLineMaxColumns;
-const String chatDivider = '--------------------------------------------------------';
+
+// Pixel metrics from @evenrealities/pretext for the G2 firmware fonts.
+// U+2500 box drawings light horizontal is in the G2 cn fallback font
+// (20px advance) and tiles into a continuous solid rule.
+const int _g2SpacePx = 5;
+const int _chatInnerWidthPx = 562;
+const int _composeInnerWidthPx = 560;
+const int _rightAlignSlackPx = 2;
+const String _g2RuleChar = '─';
+final String chatDivider = _g2RuleChar * 28;
+
+const Map<String, int> _g2TextWidthsPx = <String, int>{
+  '+ New Task': 98,
+  '/ Waiting input...': 139,
+  '/ Working': 82,
+  '[Tap & hold to input]': 178,
+  '[Tap & hold to stop response]': 255,
+  '[Release to finish recording]': 242,
+};
+
+int g2TextWidthPx(String text) {
+  final exact = _g2TextWidthsPx[text];
+  if (exact != null) return exact;
+  if (text == _g2RuleChar) return 20;
+  if (text.startsWith('/ Working')) {
+    final dots = text.substring('/ Working'.length);
+    if (dots.isEmpty || dots.split('').every((char) => char == '.')) {
+      return _g2TextWidthsPx['/ Working']! + dots.length * 5;
+    }
+  }
+  if (text.split('').every((char) => char == '\u00A0' || char == ' ')) {
+    return text.length * _g2SpacePx;
+  }
+  return text.length * _g2SpacePx;
+}
+
+String _rightAlignLine(
+  String left,
+  String right, {
+  required int innerWidthPx,
+  String pad = ' ',
+}) {
+  final width = g2TextWidthPx(left) + g2TextWidthPx(right);
+  final gap =
+      ((innerWidthPx - width - _rightAlignSlackPx) / _g2SpacePx).floor();
+  return '$left${pad * (gap < 1 ? 1 : gap)}$right';
+}
 
 String _footerLine(String left, String right) {
-  final gap = chatColumns - left.length - right.length;
-  return '$left${' ' * (gap < 1 ? 1 : gap)}$right';
+  return _rightAlignLine(left, right, innerWidthPx: _chatInnerWidthPx);
 }
 
 String chatFooterLine({required bool working, int tick = 0}) {
@@ -374,7 +418,7 @@ String chatBackgroundText(List<String> contentChunk) {
   return contentChunk.take(4).join('\n');
 }
 
-const String _composeDivider = '----------------------------------------------------';
+final String _composeDivider = _g2RuleChar * 28;
 
 String composeListeningText(String transcript) {
   final lines = <String>[];
@@ -390,7 +434,14 @@ String composeListeningText(String transcript) {
     lines.add('');
   }
   lines.add(_composeDivider);
-  lines.add('[Release to finish recording]');
+  lines.add(
+    _rightAlignLine(
+      '',
+      '[Release to finish recording]',
+      innerWidthPx: _composeInnerWidthPx,
+      pad: '\u00A0',
+    ),
+  );
   return lines.join('\n');
 }
 

@@ -164,7 +164,7 @@ void main() {
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.rowIndex, 1);
-    expect(glasses.updates[1], contains('> Togethe...'));
+    expect(glasses.updates[1], contains('> Together AI'));
     expect(glasses.updates[2], contains('Together AI'));
     expect(glasses.updates[2], contains('Description: Open-source inference'));
     expect(glasses.updates[6], '2/2');
@@ -227,7 +227,7 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(glasses.rebuildCalls, 2);
     expect(glasses.lastPage, hasLength(3));
-    expect(glasses.lastPage.first.content, contains('> Togethe...'));
+    expect(glasses.lastPage.first.content, contains('> Together AI'));
     expect(pageContainer(glasses.lastPage, 'preview').content, contains('Together AI'));
     expect(pageContainer(glasses.lastPage, 'counter').content, '2/2');
 
@@ -411,7 +411,7 @@ void main() {
     ];
 
     await hud.open(rows: rows, kind: 'person');
-    expect(glasses.lastPage.first.content, contains('> Claude ...'));
+    expect(glasses.lastPage.first.content, contains('> Claude Shannon'));
     expect(
       pageContainer(glasses.lastPage, 'previewhdr').content,
       contains('Sample headline'),
@@ -590,8 +590,8 @@ void main() {
     expect(glasses.lastPage, hasLength(3));
     final title = pageContainer(glasses.lastPage, 'tasks-title');
     expect(title.id, 8);
-    expect(title.content, '+ Task');
-    expect(title.width, 128);
+    expect(title.content, contains('+ New Task'));
+    expect(title.width, 160);
     expect(title.height, 40);
     expect(title.capture, isFalse);
     final taskNav = pageContainer(glasses.lastPage, 'nav');
@@ -645,7 +645,7 @@ void main() {
     final taskNavAgain = pageContainer(glasses.lastPage, 'nav');
     expect(taskNavAgain.content, contains('> Task A'));
     expect(taskNavAgain.textColor, isNull);
-    expect(pageContainer(glasses.lastPage, 'tasks-title').content, '+ Task');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, contains('+ New Task'));
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -665,7 +665,7 @@ void main() {
 
     await hud.openTasks(const <SavedTask>[]);
     expect(hud.screen, HudScreen.tasks);
-    expect(pageContainer(glasses.lastPage, 'tasks-title').content, '+ Task');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, contains('+ New Task'));
     expect(pageContainer(glasses.lastPage, 'nav').content, '(no tasks)');
     expect(
       pageContainer(glasses.lastPage, 'preview').content,
@@ -727,7 +727,7 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.tasks);
     expect(pageContainer(glasses.lastPage, 'nav').content, contains('> Task B'));
-    expect(pageContainer(glasses.lastPage, 'tasks-title').content, '+ Task');
+    expect(pageContainer(glasses.lastPage, 'tasks-title').content, contains('+ New Task'));
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -795,8 +795,8 @@ void main() {
     await hud.openTasks(<SavedTask>[taskA], activeTaskId: 'a');
     expect(hud.newTaskFocused, isFalse);
     var button = pageContainer(glasses.lastPage, 'tasks-title');
-    expect(button.content, '+ Task');
-    expect(button.width, 128);
+    expect(button.content, '\u00A0' * 5 + '+ New Task');
+    expect(button.width, 160);
     expect(button.textColor, 2);
     expect(button.borderWidth, 1);
 
@@ -901,9 +901,12 @@ void main() {
     final dimChat = pageContainer(glasses.lastPage, 'chat');
     final compose = pageContainer(glasses.lastPage, 'compose');
     expect(dimChat.capture, isFalse);
+    expect(dimChat.borderWidth, 0);
     expect(dimChat.textColor, 2);
     expect(dimChat.zOrder, 0);
     expect(compose.capture, isTrue);
+    expect(compose.borderWidth, 1);
+    expect(compose.padding, 3);
     expect(compose.textColor, 4);
     expect(compose.zOrder, 1);
     expect(compose.content, contains('■ Listening...'));

@@ -43,8 +43,8 @@ void main() {
 
   test('default split layout uses the narrower menu and wider preview', () {
     const layout = HudLayoutConfig();
-    expect(layout.navWidth, 128);
-    expect(layout.previewWidth, HudLayout.canvasWidth - 128 - HudLayoutConfig.gap);
+    expect(layout.navWidth, 160);
+    expect(layout.previewWidth, HudLayout.canvasWidth - 160 - HudLayoutConfig.gap);
     expect(layout.previewMaxChars, 330);
   });
 }

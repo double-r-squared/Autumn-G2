@@ -106,7 +106,7 @@ class HudLayoutConfig {
     this.previewMaxChars = defaultPreviewChars,
   });
 
-  static const int defaultNavWidth = 128;
+  static const int defaultNavWidth = 160;
   static const int minNavWidth = 60;
   static const int maxNavWidth = 240;
   static const int navWidthStep = 4;

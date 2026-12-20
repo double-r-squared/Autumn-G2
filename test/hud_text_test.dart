@@ -374,6 +374,8 @@ void main() {
     expect(split.last, contains('/ Waiting input...'));
     expect(split.last, contains('[Tap & hold to input]'));
     expect(split[chatPageContentLines], chatDivider);
+    expect(chatDivider, '─' * 28);
+    expect(chatDivider, isNot(contains('-')));
 
     final workingLines = chatContentLines(
       prompts: const <String>['Find graph theory researchers'],
@@ -394,7 +396,10 @@ void main() {
   test('chat composer hides listening once transcript starts and shows Send/Cancel', () {
     final listening = composeListeningText('');
     expect(listening, contains('■ Listening...'));
-    expect(listening, contains('[Release to finish recording]'));
+    expect(
+      listening,
+      contains('${'\u00A0' * 63}[Release to finish recording]'),
+    );
     final withWord = composeListeningText('find graph');
     expect(withWord, isNot(contains('Listening')));
     expect(withWord, contains('find graph'));
@@ -411,5 +416,25 @@ void main() {
     );
     expect(cancel, contains('  Send'));
     expect(cancel, contains('> Cancel'));
+  });
+
+  test('chat footer keeps bracketed hint pinned to the far right edge', () {
+    expect(
+      chatFooterLine(working: false),
+      '/ Waiting input...${' ' * 48}[Tap & hold to input]',
+    );
+    expect(
+      chatFooterLine(working: true, tick: 0),
+      '/ Working.${' ' * 43}[Tap & hold to stop response]',
+    );
+    expect(
+      chatFooterLine(working: true, tick: 1),
+      '/ Working..${' ' * 42}[Tap & hold to stop response]',
+    );
+    expect(
+      chatFooterLine(working: true, tick: 2),
+      '/ Working...${' ' * 41}[Tap & hold to stop response]',
+    );
+    expect(g2TextWidthPx('+ New Task'), 98);
   });
 }

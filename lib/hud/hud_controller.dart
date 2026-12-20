@@ -822,7 +822,7 @@ class HudController {
           width: HudLayout.canvasWidth,
           height: HudLayout.canvasHeight,
           content: _chatBackground(),
-          borderWidth: 1,
+          borderWidth: 0,
           borderColor: 8,
           borderRadius: 12,
           padding: 6,
@@ -841,7 +841,7 @@ class HudController {
           borderWidth: 1,
           borderColor: 8,
           borderRadius: 12,
-          padding: 6,
+          padding: 3,
           textColor: 4,
           zOrder: 1,
         ),
@@ -1389,7 +1389,7 @@ class HudController {
   String _taskPreviewText() {
     if (_newTaskFocused) return 'Press to start a new task.';
     if (_tasks.isEmpty) {
-      return 'Press + Task to create a new task.';
+      return 'Press + New Task to create a new task.';
     }
     final index = _taskIndex.clamp(0, _tasks.length - 1);
     final item = _tasks[index];
@@ -1434,13 +1434,22 @@ class HudController {
       y: 0,
       width: _layout.navWidth,
       height: _tasksTitleHeight,
-      content: '+ Task',
+      content: _newTaskButtonContent(),
       borderWidth: _newTaskFocused ? 2 : 1,
       borderColor: _newTaskFocused ? 15 : 8,
       borderRadius: 12,
-      padding: 6,
+      padding: 4,
       textColor: _newTaskFocused ? 4 : 2,
     );
+  }
+
+  String _newTaskButtonContent() {
+    const label = '+ New Task';
+    final border = _newTaskFocused ? 2 : 1;
+    final inner = _layout.navWidth - 2 * (4 + border);
+    final leadingPx = ((inner - g2TextWidthPx(label)) / 2).clamp(0, inner);
+    final spaces = (leadingPx / 5).round().clamp(0, 48);
+    return '${'\u00A0' * spaces}$label';
   }
 
   String _navText() {
