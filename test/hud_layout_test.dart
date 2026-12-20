@@ -47,4 +47,49 @@ void main() {
     expect(layout.previewWidth, HudLayout.canvasWidth - 160 - HudLayoutConfig.gap);
     expect(layout.previewMaxChars, 330);
   });
+
+  test('image page payload carries shared z-order for layered containers', () {
+    final payload = HudLayout.pagePayloadWithImages(
+      const <HudTextContainer>[
+        HudTextContainer(
+          id: 3,
+          name: 'chat',
+          x: 0,
+          y: 0,
+          width: 576,
+          height: 288,
+          content: 'body',
+          zOrder: 0,
+        ),
+        HudTextContainer(
+          id: 9,
+          name: 'chat-footer',
+          x: 0,
+          y: 216,
+          width: 576,
+          height: 72,
+          content: 'footer',
+          zOrder: 1,
+        ),
+      ],
+      const <HudImageContainer>[
+        HudImageContainer(
+          id: 12,
+          name: 'chat-spin',
+          x: 7,
+          y: 253,
+          width: 20,
+          height: 20,
+          zOrder: 2,
+        ),
+      ],
+    );
+
+    expect(payload['containerTotalNum'], 3);
+    final texts = (payload['textObject'] as List).cast<Map<String, dynamic>>();
+    final images = (payload['imageObject'] as List).cast<Map<String, dynamic>>();
+    expect(texts.map((item) => item['zOrderIndex']), <int>[0, 1]);
+    expect(images.single['zOrderIndex'], 2);
+    expect(images.single['containerName'], 'chat-spin');
+  });
 }

@@ -384,12 +384,11 @@ void main() {
       prompts: const <String>['Find graph theory researchers'],
       responses: const <String>['**Found** 16 rows.'],
       working: true,
-      tick: 2,
     );
     final working = chatPageText(paginateChatContent(workingLines).first);
     expect(working, contains('> Working...'));
     expect(working, isNot(contains('/ Working')));
-    final workingFooter = chatFooterText(working: true, tick: 2);
+    final workingFooter = chatFooterText(working: true);
     expect(workingFooter.split('\n').first, chatDivider);
     expect(workingFooter.split('\n').last, contains('/ Working...'));
     expect(
@@ -399,8 +398,9 @@ void main() {
   });
 
   test('chat composer grows up to three prompt lines above fixed controls', () {
+    final indent = '\u00A0' * hudSpinnerIndentSpaces;
     final listening = composeListeningContent('');
-    expect(listening, '■ Listening...');
+    expect(listening, '${indent}Listening...');
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
     expect(listeningLines, <String>[
@@ -408,10 +408,8 @@ void main() {
       '[Release to finish recording]',
     ]);
     final withWord = composeListeningContent('find graph');
-    expect(withWord.split('\n'), <String>[
-      '■ Listening...',
-      '· find graph',
-    ]);
+    expect(withWord, '$indent· find graph');
+    expect(withWord, isNot(contains('Listening')));
     expect(composeListeningFooter(), listeningFooter);
 
     final longPrompt = List<String>.generate(
@@ -419,12 +417,13 @@ void main() {
       (index) => 'word$index',
     ).join(' ');
     final listeningLinesFull = composeListeningLines(longPrompt);
-    expect(listeningLinesFull, hasLength(4));
-    expect(listeningLinesFull.first, '■ Listening...');
+    expect(listeningLinesFull, hasLength(composeVisiblePromptLines));
+    expect(listeningLinesFull.first, startsWith(indent));
     expect(listeningLinesFull.last, contains('word39'));
     expect(listeningLinesFull.join('\n'), isNot(contains('word0 ')));
+    expect(listeningLinesFull.join('\n'), isNot(contains('Listening')));
     final reviewLinesFull = composeReviewLines(longPrompt);
-    expect(reviewLinesFull, hasLength(3));
+    expect(reviewLinesFull, hasLength(composeVisiblePromptLines));
     expect(reviewLinesFull.last, contains('word39'));
 
     final review = composeReviewContent('find graph theory researchers');
@@ -449,17 +448,10 @@ void main() {
       chatFooterLine(working: false),
       '/ Waiting input...${' ' * 48}[Tap & hold to input]',
     );
+    final indent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
-      chatFooterLine(working: true, tick: 0),
-      '/ Working.${' ' * 43}[Tap & hold to stop response]',
-    );
-    expect(
-      chatFooterLine(working: true, tick: 1),
-      '/ Working..${' ' * 42}[Tap & hold to stop response]',
-    );
-    expect(
-      chatFooterLine(working: true, tick: 2),
-      '/ Working...${' ' * 41}[Tap & hold to stop response]',
+      chatFooterLine(working: true),
+      '$indent/ Working...${' ' * 36}[Tap & hold to stop response]',
     );
     expect(g2TextWidthPx('+ New Task'), 98);
   });

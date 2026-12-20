@@ -309,6 +309,7 @@ const int _g2SpacePx = 5;
 const int _chatInnerWidthPx = 562;
 const int _rightAlignSlackPx = 2;
 const String _g2RuleChar = '─';
+const int hudSpinnerIndentSpaces = 5;
 final String chatDivider = _g2RuleChar * 28;
 
 const Map<String, int> _g2TextWidthsPx = <String, int>{
@@ -336,28 +337,21 @@ int g2TextWidthPx(String text) {
   return text.length * _g2SpacePx;
 }
 
-String _rightAlignLine(
-  String left,
-  String right, {
-  required int innerWidthPx,
-  String pad = ' ',
-}) {
-  final width = g2TextWidthPx(left) + g2TextWidthPx(right);
-  final gap =
-      ((innerWidthPx - width - _rightAlignSlackPx) / _g2SpacePx).floor();
-  return '$left${pad * (gap < 1 ? 1 : gap)}$right';
+String _footerLine(String left, String right, {bool indent = false}) {
+  final prefix = indent ? '\u00A0' * hudSpinnerIndentSpaces : '';
+  final indentPx = indent ? hudSpinnerIndentSpaces * _g2SpacePx : 0;
+  final width = indentPx + g2TextWidthPx(left) + g2TextWidthPx(right);
+  final gap = ((_chatInnerWidthPx - width - _rightAlignSlackPx) / _g2SpacePx)
+      .floor();
+  return '$prefix$left${' ' * (gap < 1 ? 1 : gap)}$right';
 }
 
-String _footerLine(String left, String right) {
-  return _rightAlignLine(left, right, innerWidthPx: _chatInnerWidthPx);
-}
-
-String chatFooterLine({required bool working, int tick = 0}) {
-  final dots = workingDots(tick);
+String chatFooterLine({required bool working}) {
   return working
       ? _footerLine(
-          '/ Working$dots',
+          '/ Working...',
           '[Tap & hold to stop response]',
+          indent: true,
         )
       : _footerLine('/ Waiting input...', '[Tap & hold to input]');
 }
@@ -366,7 +360,6 @@ List<String> chatContentLines({
   required List<String> prompts,
   required List<String> responses,
   bool working = false,
-  int tick = 0,
 }) {
   final lines = <String>[];
   for (final prompt in prompts) {
@@ -376,7 +369,7 @@ List<String> chatContentLines({
     lines.addAll(_prefixWrappedLines(response, '> '));
   }
   if (working) {
-    lines.add('> Working${workingDots(tick)}');
+    lines.add('> Working...');
   }
   return lines;
 }
@@ -403,8 +396,8 @@ String chatPageText(List<String> contentChunk) {
   return '${contentChunk.join('\n')}\n';
 }
 
-String chatFooterText({required bool working, int tick = 0}) {
-  return '$chatDivider\n${chatFooterLine(working: working, tick: tick)}';
+String chatFooterText({required bool working}) {
+  return '$chatDivider\n${chatFooterLine(working: working)}';
 }
 
 String chatBackgroundText(List<String> contentChunk) {
@@ -412,7 +405,7 @@ String chatBackgroundText(List<String> contentChunk) {
 }
 
 final String _composeDivider = _g2RuleChar * 28;
-const int composeVisiblePromptLines = 3;
+const int composeVisiblePromptLines = 4;
 
 List<String> _tailLines(List<String> lines, int maxLines) {
   if (lines.length <= maxLines) return lines;
@@ -424,12 +417,12 @@ List<String> _composePromptLines(String prompt) {
 }
 
 List<String> composeListeningLines(String transcript) {
-  final lines = <String>['■ Listening...'];
   final promptLines = _composePromptLines(transcript);
-  if (promptLines.isNotEmpty) {
-    lines.addAll(_tailLines(promptLines, composeVisiblePromptLines));
-  }
-  return lines;
+  final lines = promptLines.isEmpty
+      ? <String>['Listening...']
+      : _tailLines(promptLines, composeVisiblePromptLines);
+  final indent = '\u00A0' * hudSpinnerIndentSpaces;
+  return lines.map((line) => '$indent$line').toList();
 }
 
 String composeListeningContent(String transcript) {

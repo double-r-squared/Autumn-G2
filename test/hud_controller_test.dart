@@ -931,8 +931,22 @@ void main() {
     expect(compose.zOrder, 1);
     expect(compose.y, 195);
     expect(compose.height, 89);
-    expect(compose.content, '■ Listening...');
+    expect(
+      compose.content,
+      '${'\u00A0' * hudSpinnerIndentSpaces}Listening...',
+    );
     expect(compose.content, isNot(contains('Release to finish')));
+    final composePage = glasses.lastHudPage!;
+    final composeSpinner = composePage.imageContainers.single;
+    expect(composeSpinner.id, 11);
+    expect(composeSpinner.name, 'compose-spin');
+    expect(composeSpinner.x, 8);
+    expect(composeSpinner.y, 202);
+    expect(composeSpinner.width, 20);
+    expect(composeSpinner.height, 20);
+    expect(composeSpinner.zOrder, 3);
+    expect(composePage.imageData.single.containerId, 11);
+    expect(composePage.imageData.single.containerName, 'compose-spin');
     expect(composeFooter.id, 10);
     expect(composeFooter.x, 4);
     expect(composeFooter.y, 216);
@@ -955,9 +969,10 @@ void main() {
     final reviewCompose = pageContainer(glasses.lastPage, 'compose');
     expect(reviewCompose.y, 141);
     expect(reviewCompose.height, 143);
-    expect(reviewCompose.content, contains('· also drop active professors'));
+    expect(reviewCompose.content, startsWith('· also drop active professors'));
     expect(reviewCompose.content.split('\n'), hasLength(2));
     expect(reviewCompose.content, isNot(contains('Send')));
+    expect(reviewCompose.content, isNot(contains('\u00A0')));
     final reviewFooter = pageContainer(glasses.lastPage, 'compose-footer');
     expect(reviewFooter.y, 195);
     expect(reviewFooter.height, 89);
@@ -992,12 +1007,25 @@ void main() {
     expect(glasses.lastPage, hasLength(2));
     final workingChat = pageContainer(glasses.lastPage, 'chat');
     expect(workingChat.capture, isTrue);
-    expect(workingChat.content, contains('> Working'));
+    expect(workingChat.content, contains('> Working...'));
     expect(workingChat.content, isNot(contains('/ Working')));
     final workingFooter = pageContainer(glasses.lastPage, 'chat-footer');
-    expect(workingFooter.content, startsWith('$chatDivider\n'));
-    expect(workingFooter.content, contains('/ Working'));
-    expect(workingFooter.content, contains('[Tap & hold to stop response]'));
+    final spinnerIndent = '\u00A0' * hudSpinnerIndentSpaces;
+    expect(
+      workingFooter.content,
+      '$chatDivider\n'
+      '$spinnerIndent/ Working...${' ' * 36}[Tap & hold to stop response]',
+    );
+    final workingPage = glasses.lastHudPage!;
+    final workingSpinner = workingPage.imageContainers.single;
+    expect(workingSpinner.id, 12);
+    expect(workingSpinner.name, 'chat-spin');
+    expect(workingSpinner.x, 7);
+    expect(workingSpinner.y, 253);
+    expect(workingSpinner.width, 20);
+    expect(workingSpinner.height, 20);
+    expect(workingSpinner.zOrder, 2);
+    expect(workingPage.imageData.single.containerName, 'chat-spin');
 
     // Holding while working requests stop.
     glasses.emit(GlassesEventKind.system, 9);

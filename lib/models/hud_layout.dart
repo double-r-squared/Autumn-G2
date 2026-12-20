@@ -25,11 +25,29 @@ class HudLayout {
     List<HudTextContainer> textContainers,
     List<HudImageContainer> imageContainers,
   ) {
+    final hasZOrder = textContainers.any((c) => c.zOrder != null) ||
+        imageContainers.any((c) => c.zOrder != null);
+    final textObjects = <Map<String, dynamic>>[];
+    for (var i = 0; i < textContainers.length; i++) {
+      final json = textContainers[i].toJson();
+      if (hasZOrder) {
+        json['zOrderIndex'] = textContainers[i].zOrder ?? i;
+      }
+      textObjects.add(json);
+    }
+    final imageObjects = <Map<String, dynamic>>[];
+    for (var i = 0; i < imageContainers.length; i++) {
+      final json = imageContainers[i].toJson();
+      if (hasZOrder) {
+        json['zOrderIndex'] =
+            imageContainers[i].zOrder ?? textContainers.length + i;
+      }
+      imageObjects.add(json);
+    }
     return <String, dynamic>{
       'containerTotalNum': textContainers.length + imageContainers.length,
-      'textObject': textContainers.map((c) => c.toJson()).toList(),
-      if (imageContainers.isNotEmpty)
-        'imageObject': imageContainers.map((c) => c.toJson()).toList(),
+      'textObject': textObjects,
+      if (imageContainers.isNotEmpty) 'imageObject': imageObjects,
     };
   }
 }
@@ -55,6 +73,7 @@ class HudImageContainer {
   final int y;
   final int width;
   final int height;
+  final int? zOrder;
 
   const HudImageContainer({
     required this.id,
@@ -63,6 +82,7 @@ class HudImageContainer {
     required this.y,
     required this.width,
     required this.height,
+    this.zOrder,
   });
 
   Map<String, dynamic> toJson() {
@@ -73,6 +93,7 @@ class HudImageContainer {
       'height': height,
       'containerID': id,
       'containerName': name,
+      if (zOrder != null) 'zOrderIndex': zOrder,
     };
   }
 }
