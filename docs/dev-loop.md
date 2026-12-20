@@ -132,7 +132,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    the **tasks** split view: `CreateStartUpPageContainer` with 2 containers,
    `nav` (1, x=-8 width 168, height 288, border 2 / radius 4 / padding 12,
    6-row window) and `preview` (2, 444×288 at x=164, y=0, capture 1), plus
-   `menuObject` items New Task + task titles; nav shows the three task titles
+   `menuObject` item New Task; nav shows the three task titles
    (`> Cascadia G...`, `  Sample Doc...`, `  Build me t...`), preview shows
    `Cascadia Graph Theory Researchers`, `16 results` on the next line, then a
    short list (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`,
@@ -163,7 +163,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu
-   `New Task` starts the draft composer; task items select/switch tasks.
+   `New Task` starts the draft composer.
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
 7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;

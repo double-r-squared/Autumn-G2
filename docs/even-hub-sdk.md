@@ -77,8 +77,8 @@ page shape. The tasks and results split views both use two text containers:
 `nav` (`x=-8`, width `navWidth+8`, border 2 / radius 4 / padding 12, shifted
 left so the left border/curve are off-screen) and `preview` (`x=navWidth+4`,
 full height, capture 1). Results has no `counter`; the entry count appears only
-on the full-screen entry page. `menuObject` carries the contextual menu items
-(`New Task` id 1 plus up to 9 task titles truncated to 32 UTF-8 bytes).
+on the full-screen entry page. `menuObject` carries the contextual menu item
+`New Task` (id 1); tasks stay in the on-screen menu.
 
 ```json
 {
@@ -103,8 +103,7 @@ on the full-screen entry page. `menuObject` carries the contextual menu items
   ],
   "menuObject": {
     "menuItems": [
-      {"itemID": 1, "itemName": "New Task"},
-      {"itemID": 2, "itemName": "Cascadia Graph..."}
+      {"itemID": 1, "itemName": "New Task"}
     ]
   }
 }

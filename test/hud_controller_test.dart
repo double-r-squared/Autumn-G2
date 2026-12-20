@@ -660,9 +660,8 @@ void main() {
     expect(taskNav.content, contains('> Task B'));
     expect(taskNav.content, contains('  Task A'));
     expect(taskNav.textColor, isNull);
-    expect(glasses.lastMenuItems.map((item) => item.id), <int>[1, 2, 3]);
-    expect(glasses.lastMenuItems.first.name, 'New Task');
-    expect(glasses.lastMenuItems[2].name, 'Task B');
+    expect(glasses.lastMenuItems.map((item) => item.id), <int>[1]);
+    expect(glasses.lastMenuItems.single.name, 'New Task');
     final taskPreviewContainer = pageContainer(glasses.lastPage, 'preview');
     expect(taskPreviewContainer.y, 0);
     expect(taskPreviewContainer.height, 288);
@@ -830,9 +829,9 @@ void main() {
     expect(nav.content, contains('↑'));
     expect(nav.content, contains('↓'));
     expect(nav.content.split('\n'), hasLength(8));
-    expect(glasses.lastMenuItems, hasLength(10));
-    expect(glasses.lastMenuItems.first.id, 1);
-    expect(glasses.lastMenuItems.first.name, 'New Task');
+    expect(glasses.lastMenuItems, hasLength(1));
+    expect(glasses.lastMenuItems.single.id, 1);
+    expect(glasses.lastMenuItems.single.name, 'New Task');
 
     await hud.dispose();
     await glasses.dispose();
@@ -868,7 +867,6 @@ void main() {
     await hud.openTasks(<SavedTask>[taskA], activeTaskId: 'a');
     expect(glasses.lastMenuItems.map((item) => item.name), <String>[
       'New Task',
-      'Task A',
     ]);
     final taskNav = pageContainer(glasses.lastPage, 'nav');
     expect(taskNav.borderWidth, 2);
@@ -877,11 +875,10 @@ void main() {
     expect(taskNav.x, -8);
     expect(taskNav.content, contains('> Task A'));
 
-    // Selecting the task from the contextual menu keeps it selected.
+    // Unknown contextual-menu ids are ignored; tasks stay in the on-screen nav.
     glasses.emit(GlassesEventKind.menu, 2);
     await settle();
     expect(hud.taskIndex, 0);
-    expect(glasses.updates[1], contains('> Task A'));
 
     // The New Task contextual-menu item opens the draft composer.
     glasses.emit(GlassesEventKind.menu, 1);

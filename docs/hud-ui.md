@@ -15,10 +15,11 @@ Tasks (split view) ──click──► Results (split view) ──click──�
       └────────double-click──────────┘
 ```
 
-Contextual menu items (`menuObject`, custom top-level items): **New Task**
-opens the draft task composer; the task titles switch/select a task (up to 9
-around the current selection). Double-click no longer closes the HUD; display
-power is left to the host/contextual menu.
+Contextual menu (`menuObject`) carries only **New Task** for now; it opens the
+draft task composer. Task switching stays in the on-screen menu because that
+menu is effectively unbounded while the contextual menu is capped at 10 items.
+Double-click no longer closes the HUD; display power is left to the
+host/contextual menu.
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
@@ -188,9 +189,8 @@ The footer animations are text-only and use no image containers or spinner.
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
-- The contextual menu carries `New Task` plus up to 9 windowed task titles
-  (32 UTF-8 bytes max each); selecting a task names switches to it, selecting
-  New Task opens the draft composer.
+- The contextual menu carries only `New Task`; task switching stays on-screen
+  (unbounded task menu).
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research

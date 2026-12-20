@@ -44,8 +44,6 @@ class HudController {
   static const int _counterId = 6;
   static const int _previewHeaderId = 7;
   static const int _menuNewTaskId = 1;
-  static const int _menuTaskBaseId = 2;
-  static const int _menuTaskLimit = 9;
   static const int _chatId = 3;
   static const int _composeId = 7;
   static const int _chatFooterId = 9;
@@ -603,38 +601,15 @@ class HudController {
   }
 
   void _handleMenu(int itemId) {
-    if (itemId == _menuNewTaskId) {
-      if (_draftTaskId != null) return;
-      _screen = HudScreen.tasks;
-      _rows = const <AutumnRow>[];
-      _outputKind = null;
-      _outputSchema = null;
-      _rowIndex = 0;
-      _resetEntry();
-      _resetChatState();
-      _startNewTaskDraft();
-      return;
-    }
-    final index = itemId - _menuTaskBaseId;
-    if (index < 0 || index >= _tasks.length) return;
-    _taskIndex = index;
-    if (_screen == HudScreen.tasks && _draftTaskId == null) {
-      unawaited(_updateTaskSelection());
-      return;
-    }
+    if (itemId != _menuNewTaskId || _draftTaskId != null) return;
+    _screen = HudScreen.tasks;
     _rows = const <AutumnRow>[];
     _outputKind = null;
     _outputSchema = null;
     _rowIndex = 0;
-    _draftTaskId = null;
-    _draftPhase = null;
-    _draftPrompt = null;
-    _stopVoice();
-    onMicStop?.call();
     _resetEntry();
     _resetChatState();
-    _screen = HudScreen.tasks;
-    unawaited(_push(_taskContainers(), rebuild: true));
+    _startNewTaskDraft();
   }
 
   void _handleChatInput({
@@ -1616,40 +1591,9 @@ class HudController {
     }
   }
 
-  String _menuItemName(String raw) {
-    final text = oneLine(raw);
-    var out = '';
-    var bytes = 0;
-    for (final rune in text.runes) {
-      final glyph = String.fromCharCode(rune);
-      final length = utf8.encode(glyph).length;
-      if (bytes + length > 32) break;
-      out += glyph;
-      bytes += length;
-    }
-    return out.isEmpty ? 'Task' : out;
-  }
-
-  List<HudMenuItem> _menuItems() {
-    final items = <HudMenuItem>[
-      const HudMenuItem(id: _menuNewTaskId, name: 'New Task'),
-    ];
-    if (_tasks.isEmpty) return items;
-    final start = _tasks.length <= _menuTaskLimit
-        ? 0
-        : (_taskIndex - _menuTaskLimit ~/ 2)
-            .clamp(0, _tasks.length - _menuTaskLimit);
-    final end = (start + _menuTaskLimit).clamp(0, _tasks.length);
-    for (var i = start; i < end; i++) {
-      items.add(
-        HudMenuItem(
-          id: _menuTaskBaseId + i,
-          name: _menuItemName(_tasks[i].title),
-        ),
-      );
-    }
-    return items;
-  }
+  List<HudMenuItem> _menuItems() => const <HudMenuItem>[
+        HudMenuItem(id: _menuNewTaskId, name: 'New Task'),
+      ];
 
   Future<void> _push(
     List<HudTextContainer> containers, {
