@@ -1774,7 +1774,7 @@ class HudController {
   HudTextContainer _navContainer(
     String content, {
     int? textColor,
-    int borderWidth = 2,
+    int borderWidth = 1,
   }) {
     return HudTextContainer(
       id: _navId,

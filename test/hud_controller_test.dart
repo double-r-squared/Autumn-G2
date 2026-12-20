@@ -409,7 +409,7 @@ void main() {
     expect(nav.width, 144 + 8);
     expect(preview.x, 148);
     expect(preview.width, HudLayout.canvasWidth - 144 - 4);
-    expect(nav.content.split('\n').first.length, 14);
+    expect(nav.content.split('\n').first.length, 12);
     expect(nav.content.split('\n').first, endsWith('...'));
     expect(preview.content.length, lessThanOrEqualTo(100));
     expect(preview.content, endsWith('...'));
@@ -472,7 +472,7 @@ void main() {
     ];
 
     await hud.open(rows: rows, kind: 'person');
-    expect(glasses.lastPage.first.content, contains('> Claude Shannon'));
+    expect(glasses.lastPage.first.content, contains('> Claude Sh...'));
     expect(
       pageContainer(glasses.lastPage, 'previewhdr').content,
       contains('Sample headline'),
@@ -654,7 +654,7 @@ void main() {
     expect(taskNav.width, 160 + 8);
     expect(taskNav.y, 0);
     expect(taskNav.height, 288);
-    expect(taskNav.borderWidth, 2);
+    expect(taskNav.borderWidth, 1);
     expect(taskNav.borderRadius, 4);
     expect(taskNav.padding, 12);
     expect(taskNav.content, contains('> Task B'));
@@ -733,7 +733,7 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     expect(glasses.lastPage, hasLength(2));
     expect(pageContainer(glasses.lastPage, 'nav').content, '(no tasks)');
-    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 2);
+    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
     expect(pageContainer(glasses.lastPage, 'nav').textColor, isNull);
     expect(
       pageContainer(glasses.lastPage, 'preview').content,
@@ -824,7 +824,7 @@ void main() {
     final nav = pageContainer(glasses.lastPage, 'nav');
     expect(nav.y, 0);
     expect(nav.height, 288);
-    expect(nav.borderWidth, 2);
+    expect(nav.borderWidth, 1);
     expect(nav.content, contains('> Task 4'));
     expect(nav.content, contains('↑'));
     expect(nav.content, contains('↓'));
@@ -869,7 +869,7 @@ void main() {
       'New Task',
     ]);
     final taskNav = pageContainer(glasses.lastPage, 'nav');
-    expect(taskNav.borderWidth, 2);
+    expect(taskNav.borderWidth, 1);
     expect(taskNav.borderRadius, 4);
     expect(taskNav.padding, 12);
     expect(taskNav.x, -8);
@@ -886,7 +886,7 @@ void main() {
     await settle();
     expect(draft, isNotNull);
     final draftNav = pageContainer(glasses.lastPage, 'nav');
-    expect(draftNav.borderWidth, 2);
+    expect(draftNav.borderWidth, 1);
     expect(draftNav.content, contains('> New task'));
     expect(
       pageContainer(glasses.lastPage, 'preview').content,

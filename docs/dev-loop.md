@@ -130,7 +130,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 1. Bridge connected → auto-seeds all three canned tasks (Cascadia graph
    theory 16 rows, doctoral ancestry 15 rows, people profile 12 rows) and opens
    the **tasks** split view: `CreateStartUpPageContainer` with 2 containers,
-   `nav` (1, x=-8 width 168, height 288, border 2 / radius 4 / padding 12,
+   `nav` (1, x=-8 width 168, height 288, border 1 / radius 4 / padding 12,
    6-row window) and `preview` (2, 444×288 at x=164, y=0, capture 1), plus
    `menuObject` item New Task; nav shows the three task titles
    (`> Cascadia G...`, `  Sample Doc...`, `  Build me t...`), preview shows

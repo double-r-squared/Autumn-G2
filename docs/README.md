@@ -160,7 +160,7 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    image+header+body layout inside the preview pane
    (`previewimg`/`previewhdr`/`preview`) while keeping top-level summary
    details; the Results nav is dimmed (`textColor: 2`) and brightens back on
-   Tasks. Both split menus use border 2, radius 4, padding 12, and are shifted
+   Tasks. Both split menus use border 1, radius 4, padding 12, and are shifted
    left 8px so the left border/curve sit off-screen. New Task lives in the
    contextual menu (`menuObject`); task switching stays on-screen, letting the
    task menu start at y=0. Selection/scroll changes use `textContainerUpgrade`; click
