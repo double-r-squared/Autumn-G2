@@ -314,7 +314,7 @@ const int _workingCoreCells = 20;
 const String _workingCore = '────════━━━━════────';
 const int hudWorkingDividerSteps = 24;
 const int _composeCenterColumns = 27;
-const int composeListeningDividerSteps = 16;
+const int composeListeningDividerSteps = 6;
 const int composeLeftPadSpaces = 2;
 final String chatDivider = _g2RuleChar * chatDividerColumns;
 final String _composeDivider = _g2RuleChar * _composeCenterColumns;
@@ -337,7 +337,7 @@ String chatDividerForStep(int step) {
 /// Builds the centered listening divider: a connected thinnest base rule with
 /// a thick center wave that grows outward and shrinks back in one cycle.
 String composeListeningDividerForStep(int step) {
-  const levels = <int>[1, 3, 5, 7, 9, 11, 13, 15, 17];
+  const levels = <int>[3, 5, 7, 9];
   final sequence = <int>[
     ...levels,
     ...levels.sublist(1, levels.length - 1).reversed,

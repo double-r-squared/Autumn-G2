@@ -29,10 +29,10 @@ void main() {
   });
 
   test('listening divider grows the center band over the thin base rule', () {
-    expect(composeListeningDividerSteps, 16);
+    expect(composeListeningDividerSteps, 6);
     expect(composeListeningDividerForStep(0)[13], '━');
-    expect(composeListeningDividerForStep(8)[13], '━');
-    expect(composeListeningDividerForStep(16), composeListeningDividerForStep(0));
+    expect(composeListeningDividerForStep(3)[13], '━');
+    expect(composeListeningDividerForStep(6), composeListeningDividerForStep(0));
     final counts = <int>[];
     for (var step = 0; step < composeListeningDividerSteps; step++) {
       final line = composeListeningDividerForStep(step);
@@ -44,10 +44,7 @@ void main() {
       expect('═'.allMatches(line).length, 8);
       counts.add('━'.allMatches(line).length);
     }
-    expect(
-      counts,
-      <int>[1, 3, 5, 7, 9, 11, 13, 15, 17, 15, 13, 11, 9, 7, 5, 3],
-    );
+    expect(counts, <int>[3, 5, 7, 9, 7, 5]);
   });
 
   test('working footer scans the divider without a spinner indent', () {

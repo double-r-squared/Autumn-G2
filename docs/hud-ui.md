@@ -165,7 +165,7 @@ The footer animations are text-only and use no image containers or spinner.
   gone.
 - **Listening (user speaking):** `compose-footer` container `10` shows a
   27-cell connected rule in the listening phase. A centered thick band (`━`,
-  1→17 cells) grows outward and shrinks back (16-frame ping-pong, 100ms/tick),
+  3→9 cells) grows outward and shrinks back (6-frame ping-pong, 100ms/tick),
   flanked by four-cell `═` bands over the full-width thinnest `─` base. The
   center is never empty. Review mode keeps the static 27-cell `─` divider above
   Send / Cancel.
