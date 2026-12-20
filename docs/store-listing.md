@@ -6,7 +6,7 @@
 - **Name:** Autumn G2
 - **Version:** 0.1.0
 - **Tagline:** Autumn research, at a glance on Even G2
-- **Store icon:** `assets/evenhub-icon.png` — 24×24 PNG derived from the pixelated Autumn AI logo (`assets/logo.png`), 2×2 pixel blocks, `#F4F4F4` on transparent.
+- **Store icon:** `assets/evenhub-icon.png` — 24×24 PNG simplified stem-and-leaf mark derived from the pixelated Autumn AI logo (`assets/logo.png`), 2×2 pixel blocks, `#F4F4F4` on transparent.
 - **Entrypoint:** `index.html`
 - **SDK:** 0.0.16 · **Min Even App:** 2.2.10 · **Edition:** 202601
 - **Languages:** English
