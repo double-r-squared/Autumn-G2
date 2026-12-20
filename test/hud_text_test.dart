@@ -447,19 +447,22 @@ void main() {
   test('chat footer keeps bright status, timer, and dim hint separate', () {
     expect(
       chatFooterLine(working: false),
-      '/ Waiting input...${' ' * 20}0:00',
+      '/ Waiting input...${' ' * 39}0:00',
     );
     expect(
       chatFooterLine(working: false, elapsedSeconds: 65),
-      '/ Waiting input...${' ' * 20}1:05',
+      '/ Waiting input...${' ' * 39}1:05',
     );
     final indent = '\u00A0' * hudSpinnerIndentSpaces;
     expect(
       chatFooterLine(working: true),
-      '${indent}Working...${' ' * 26}0:00',
+      '${indent}Working...${' ' * 29}0:00',
     );
     expect(formatHudTimer(0), '0:00');
     expect(formatHudTimer(65), '1:05');
+    expect(g2TimerWidthPx('0:00'), 40);
+    expect(g2TimerWidthPx('1:05'), 36);
+    expect(g2TimerWidthPx('59:59'), 52);
     expect(chatHintText(working: false), '[Tap & hold to input]');
     expect(chatHintText(working: true), '[Tap & hold to stop response]');
     expect(g2TextWidthPx('[Tap & hold to input]'), 178);

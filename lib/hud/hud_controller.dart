@@ -1111,7 +1111,7 @@ class HudController {
         height: 27,
         content: hint,
         padding: 0,
-        textColor: 2,
+        textColor: 1,
         zOrder: 2,
       ),
     ];

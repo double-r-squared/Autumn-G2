@@ -338,7 +338,36 @@ int g2TextWidthPx(String text) {
 }
 
 const int _chatFooterInsetPx = 7;
-const int _chatTimerStartPx = 246;
+const int _chatHintGapPx = 10;
+const String _timerChars = '0123456789:';
+const List<int> _timerAdvances = <int>[
+  192, 128, 192, 192, 208, 192, 192, 208, 192, 192, 64,
+];
+const List<List<int>> _timerKern = <List<int>>[
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[0, -16, 0, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[-16, -32, -16, -16, -16, -16, -16, -32, -16, -16, 0],
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[-16, -16, -16, -16, -48, -16, -16, -16, -16, -16, -16],
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[0, -16, -16, 0, -16, 0, 0, -16, 0, 0, 0],
+  <int>[0, -16, 0, 0, 0, 0, 0, -16, 0, 0, 0],
+];
+
+int g2TimerWidthPx(String text) {
+  var total = 0;
+  for (var i = 0; i < text.length; i++) {
+    final index = _timerChars.indexOf(text[i]);
+    if (index < 0) continue;
+    final next = i + 1 < text.length ? _timerChars.indexOf(text[i + 1]) : -1;
+    final kern = next < 0 ? 0 : _timerKern[index][next];
+    total += (_timerAdvances[index] + kern + 8) >> 4;
+  }
+  return total;
+}
 
 String formatHudTimer(int seconds) {
   final total = seconds < 0 ? 0 : seconds;
@@ -351,10 +380,14 @@ String chatFooterLine({required bool working, int elapsedSeconds = 0}) {
   final prefix = working ? '\u00A0' * hudSpinnerIndentSpaces : '';
   final left = working ? 'Working...' : '/ Waiting input...';
   final indentPx = working ? hudSpinnerIndentSpaces * _g2SpacePx : 0;
-  final usedPx =
-      _chatFooterInsetPx + indentPx + g2TextWidthPx(left);
-  final gap = ((_chatTimerStartPx - usedPx) / _g2SpacePx).floor();
+  final hint = chatHintText(working: working);
+  final hintX = HudLayout.canvasWidth - _chatFooterInsetPx - g2TextWidthPx(hint);
   final timer = formatHudTimer(elapsedSeconds);
+  final timerRight = hintX - _chatHintGapPx;
+  final timerStartInner =
+      timerRight - g2TimerWidthPx(timer) - _chatFooterInsetPx;
+  final statusEndInner = indentPx + g2TextWidthPx(left);
+  final gap = ((timerStartInner - statusEndInner) / _g2SpacePx).floor();
   return '$prefix$left${' ' * (gap < 1 ? 1 : gap)}$timer';
 }
 

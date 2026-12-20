@@ -905,7 +905,7 @@ void main() {
     expect(
       chatFooter.content,
       '$chatDivider\n'
-      '/ Waiting input...${' ' * 20}0:00',
+      '/ Waiting input...${' ' * 39}0:00',
     );
     final chatHint = pageContainer(glasses.lastPage, 'chat-hint');
     expect(chatHint.id, 13);
@@ -916,7 +916,7 @@ void main() {
     expect(chatHint.capture, isFalse);
     expect(chatHint.borderWidth, 0);
     expect(chatHint.padding, 0);
-    expect(chatHint.textColor, 2);
+    expect(chatHint.textColor, 1);
     expect(chatHint.zOrder, 2);
     expect(chatHint.content, '[Tap & hold to input]');
 
@@ -1022,13 +1022,13 @@ void main() {
     expect(
       workingFooter.content,
       '$chatDivider\n'
-      '${spinnerIndent}Working...${' ' * 26}'
+      '${spinnerIndent}Working...${' ' * 29}'
       '${formatHudTimer(hud.chatTimerSeconds)}',
     );
     final workingHint = pageContainer(glasses.lastPage, 'chat-hint');
     expect(workingHint.x, HudLayout.canvasWidth - 7 - 255);
     expect(workingHint.width, 255);
-    expect(workingHint.textColor, 2);
+    expect(workingHint.textColor, 1);
     expect(workingHint.content, '[Tap & hold to stop response]');
     final workingPage = glasses.lastHudPage!;
     final workingSpinner = workingPage.imageContainers.single;
@@ -1070,7 +1070,7 @@ void main() {
     expect(idleFooter.content, isNot(contains('Tap & hold')));
     final idleHint = pageContainer(glasses.lastPage, 'chat-hint');
     expect(idleHint.content, '[Tap & hold to input]');
-    expect(idleHint.textColor, 2);
+    expect(idleHint.textColor, 1);
 
     await hud.dispose();
     await glasses.dispose();
