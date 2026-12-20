@@ -153,14 +153,15 @@ never drops an image. The phone continues to display the original images.
 
 While a chat task is working, image container `12` / `chat-spin` (`x=7, y=253`,
 20×20, `zOrder: 3`) sits over the footer's 5-space (25px) status indent and
-bounces across four raw packed Gray4 frames (`0 → 1 → 2 → 3 → 2 → 1`) every
-180ms. Each frame is a dim 1px full border (level 5) with a 4px bright vertical
-bar (level 15) moving across four byte-aligned columns. The 200-byte frames are
-generated once by `HudSpinner` and cached as base64; no PNG encoding or image
-decode is involved. The byte-aligned layout is LZ4-friendly (~33–37 compressed
-bytes per frame) and the serialized update loop skips ticks while a send is in
-flight. When the task stops or the composer opens, the image container is
-dropped from the rebuilt page.
+rotates through four raw packed Gray4 frames every 180ms. Each frame is a
+pixel-art orbit ring (outer radius 8.3, inner radius 5.7) with a bright comet
+arc stepping through four glow levels (`15 → 13 → 10 → 7 → 4`) around a
+glowing center (`15` core, `7` halo). The 200-byte frames are generated once by
+`HudSpinner` and cached as base64; no PNG encoding or image decode is involved.
+The curve and 16-level shading are not expressible with the G2 text glyph set.
+Each frame LZ4-compresses to ~126–135 bytes, and the serialized update loop
+skips ticks while a send is in flight. When the task stops or the composer
+opens, the image container is dropped from the rebuilt page.
 
 ## Text budget
 

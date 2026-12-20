@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// Four 20x20 raw packed Gray4 frames for the working HUD spinner.
 ///
-/// Each byte holds two pixels (high nibble = left) in row-major order, matching
-/// the G2's native 4-bit greyscale image format. The full-pixel border and
-/// byte-aligned 4px bar keep rows repetitive for the host's LZ4 compression.
+/// A pixel-art orbit ring with a glowing comet arc rotating around a bright
+/// core, quantized to 16 greyscale levels for the G2 panel. Each byte holds two
+/// pixels (high nibble = left) in row-major order for fast host image updates.
 class HudSpinner {
   HudSpinner._();
 
@@ -14,14 +15,12 @@ class HudSpinner {
   static const int bytesPerFrame = size * size ~/ 2;
 
   static const int _stride = size ~/ 2;
-  static const int _borderLevel = 5;
-  static const int _barLevel = 15;
-  static const int _barTop = 2;
-  static const int _barHeight = 16;
-  static const List<int> _barX = <int>[2, 6, 10, 14];
+  static const double _center = 9.5;
+  static const double _tau = math.pi * 2;
+  static const List<int> frameSequence = <int>[0, 1, 2, 3];
 
-  /// Bounce from left to right and back using the four unique frames.
-  static const List<int> frameSequence = <int>[0, 1, 2, 3, 2, 1];
+  static const List<int> _levels = <int>[15, 13, 10, 7, 4];
+  static const List<double> _thresholds = <double>[0.6, 1.15, 1.7, 2.25];
 
   static List<String>? _framesBase64;
 
@@ -32,29 +31,41 @@ class HudSpinner {
       );
 
   static String base64ForStep(int step) {
-    final length = frameSequence.length;
-    final index = frameSequence[step.abs() % length];
+    final index = frameSequence[step.abs() % frameSequence.length];
     return framesBase64[index];
   }
 
   static Uint8List _frameBytes(int frame) {
     final bytes = Uint8List(bytesPerFrame);
-    final borderPair = (_borderLevel << 4) | _borderLevel;
-    for (var x = 0; x < _stride; x++) {
-      bytes[x] = borderPair;
-      bytes[(size - 1) * _stride + x] = borderPair;
-    }
-    for (var y = 1; y < size - 1; y++) {
-      bytes[y * _stride] = _borderLevel << 4;
-      bytes[y * _stride + _stride - 1] = _borderLevel;
-    }
-    final barX = _barX[frame.abs() % frameCount];
-    final barPair = (_barLevel << 4) | _barLevel;
-    final startByte = barX ~/ 2;
-    for (var y = _barTop; y < _barTop + _barHeight; y++) {
-      final row = y * _stride + startByte;
-      bytes[row] = barPair;
-      bytes[row + 1] = barPair;
+    final head = -math.pi / 2 + (frame % frameCount) * (math.pi / 2);
+    for (var y = 0; y < size; y++) {
+      final dy = y - _center;
+      for (var x = 0; x < size; x++) {
+        final dx = x - _center;
+        final radius = math.sqrt(dx * dx + dy * dy);
+        int level;
+        if (radius >= 5.7 && radius <= 8.3) {
+          final angle = math.atan2(dy, dx);
+          final diff = (head - angle) % _tau;
+          var band = 0;
+          while (band < _thresholds.length && diff >= _thresholds[band]) {
+            band++;
+          }
+          level = _levels[band];
+        } else if (radius < 1.7) {
+          level = 15;
+        } else if (radius < 2.9) {
+          level = 7;
+        } else {
+          level = 0;
+        }
+        final index = y * _stride + x ~/ 2;
+        if (x.isEven) {
+          bytes[index] = (bytes[index] & 0x0f) | (level << 4);
+        } else {
+          bytes[index] = (bytes[index] & 0xf0) | level;
+        }
+      }
     }
     return bytes;
   }

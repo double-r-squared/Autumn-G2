@@ -137,8 +137,13 @@ text container keeps `isEventCapture: 1`).
   SDK `0.0.16` stamps `compressMode: 2` on `ImageRawDataUpdate`, so Even App
   LZ4-compresses the payload in transit; the simulator (`0.9.2+`) accepts raw
   Gray4 directly. Raw Gray4 skips host PNG decode, resize, and greyscale
-  conversion. The spinner's byte-aligned border and bar compress to ~33–37
-  bytes per frame (141 bytes for all four frames).
+  conversion. Its pixel-art orbit ring with a 16-level glow trail compresses
+  to ~126–135 bytes per frame (522 bytes for all four frames).
+- `zOrderIndex` can only be set at page create/rebuild; there is no in-place
+  z-order update, and `rebuildPageContainer` clears image containers. Stacking
+  four preloaded frame containers therefore cannot animate by reordering them
+  (and would consume all four image slots); cycling frames in one container via
+  `updateImageRawData` is the supported path.
 - Wait ~100 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
   a time and await each. Since SDK `0.0.14`, calls are paced at a 100 ms floor;
