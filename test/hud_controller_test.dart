@@ -941,10 +941,12 @@ void main() {
     expect(composeFooter.capture, isFalse);
     expect(composeFooter.borderWidth, 0);
     expect(composeFooter.padding, 4);
-    expect(composeFooter.textColor, 4);
+    expect(composeFooter.textColor, 2);
     expect(composeFooter.zOrder, 2);
-    expect(composeFooter.content, startsWith('$chatDivider\n'));
-    expect(composeFooter.content, contains('[Release to finish recording]'));
+    expect(
+      composeFooter.content,
+      '$chatDivider\n[Release to finish recording]',
+    );
 
     // Release swaps the Listening line for Send/Cancel controls; box stays
     // anchored at the bottom.
@@ -959,6 +961,7 @@ void main() {
     final reviewFooter = pageContainer(glasses.lastPage, 'compose-footer');
     expect(reviewFooter.y, 195);
     expect(reviewFooter.height, 89);
+    expect(reviewFooter.textColor, 4);
     expect(reviewFooter.content, '$chatDivider\n> Send\n  Cancel');
 
     // Scroll down selects Cancel; scroll up goes back to Send.

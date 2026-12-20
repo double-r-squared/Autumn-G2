@@ -307,7 +307,6 @@ const int chatPageContentLines = 8;
 // (20px advance) and tiles into a continuous solid rule.
 const int _g2SpacePx = 5;
 const int _chatInnerWidthPx = 562;
-const int _composeInnerWidthPx = 560;
 const int _rightAlignSlackPx = 2;
 const String _g2RuleChar = '─';
 final String chatDivider = _g2RuleChar * 28;
@@ -438,13 +437,7 @@ String composeListeningContent(String transcript) {
 }
 
 String composeListeningFooter() {
-  return '$_composeDivider\n'
-      '${_rightAlignLine(
-    '',
-    '[Release to finish recording]',
-    innerWidthPx: _composeInnerWidthPx,
-    pad: '\u00A0',
-  )}';
+  return '$_composeDivider\n[Release to finish recording]';
 }
 
 List<String> composeReviewLines(String prompt) {

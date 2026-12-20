@@ -912,7 +912,7 @@ class HudController {
           height: footerHeight,
           content: _composeFooterText(),
           padding: 4,
-          textColor: 4,
+          textColor: _composerPhase == _ComposerPhase.listening ? 2 : 4,
           zOrder: 2,
         ),
       ];

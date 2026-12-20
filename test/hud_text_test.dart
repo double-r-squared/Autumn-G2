@@ -403,12 +403,10 @@ void main() {
     expect(listening, '■ Listening...');
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
-    expect(listeningLines, hasLength(2));
-    expect(listeningLines[0], '─' * 28);
-    expect(
-      listeningLines[1],
-      '${'\u00A0' * 63}[Release to finish recording]',
-    );
+    expect(listeningLines, <String>[
+      '─' * 28,
+      '[Release to finish recording]',
+    ]);
     final withWord = composeListeningContent('find graph');
     expect(withWord.split('\n'), <String>[
       '■ Listening...',
