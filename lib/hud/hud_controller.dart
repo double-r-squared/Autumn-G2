@@ -49,6 +49,12 @@ class HudController {
   static const int _chatFooterId = 9;
   static const int _chatFooterHeight = 72;
   static const int _composeFooterId = 10;
+  static const int _composeX = 4;
+  static const int _composeWidth = HudLayout.canvasWidth - 8;
+  static const int _composeBottom = HudLayout.canvasHeight - 4;
+  static const int _composeChromePx = 8;
+  static const int _composeLinePx = 27;
+  static const int _composeFooterChromePx = 8;
   static const int _tasksTitleHeight = 40;
   static const int _tasksButtonGap = 4;
 
@@ -102,6 +108,7 @@ class HudController {
   _ComposerPhase? _composerPhase;
   String? _composerPrompt;
   int _composerSelection = 0;
+  int _composeContentLineCount = 0;
   String? _chatTaskId;
   List<List<String>> _chatContentPages = const <List<String>>[];
   int _chatContentPageIndex = 0;
@@ -279,6 +286,7 @@ class HudController {
     _composerPhase = null;
     _composerPrompt = null;
     _composerSelection = 0;
+    _composeContentLineCount = 0;
     _chatTaskId = null;
     _chatContentPages = const <List<String>>[];
     _chatContentPageIndex = 0;
@@ -719,15 +727,19 @@ class HudController {
   }
 
   Future<void> _refreshComposer() async {
-    await _refreshComposerContent();
-    await _refreshComposerFooter();
+    await _push(_chatContainers(), rebuild: true);
   }
 
   Future<void> _refreshComposerContent() async {
+    final lines = _composeContentLines();
+    if (lines.length != _composeContentLineCount) {
+      await _push(_chatContainers(), rebuild: true);
+      return;
+    }
     await _updateContainerSafe(
       _composeId,
       'compose',
-      _composeContentText(),
+      lines.join('\n'),
     );
   }
 
@@ -739,11 +751,15 @@ class HudController {
     );
   }
 
-  String _composeContentText() {
+  List<String> _composeContentLines() {
     if (_composerPhase == _ComposerPhase.listening) {
-      return composeListeningContent(_voiceText ?? '');
+      return composeListeningLines(_voiceText ?? '');
     }
-    return composeReviewContent(_composerPrompt ?? '');
+    return composeReviewLines(_composerPrompt ?? '');
+  }
+
+  int _composeFooterLineCount() {
+    return _composerPhase == _ComposerPhase.listening ? 2 : 3;
   }
 
   String _composeFooterText() {
@@ -845,6 +861,16 @@ class HudController {
 
   List<HudTextContainer> _chatContainers() {
     if (_chatComposerOpen) {
+      final contentLines = _composeContentLines();
+      final footerLines = _composeFooterLineCount();
+      final totalLines = contentLines.length + footerLines;
+      final composeHeight =
+          _composeChromePx + totalLines * _composeLinePx;
+      final composeTop = _composeBottom - composeHeight;
+      final footerY = composeTop + contentLines.length * _composeLinePx;
+      final footerHeight =
+          _composeFooterChromePx + footerLines * _composeLinePx;
+      _composeContentLineCount = contentLines.length;
       return <HudTextContainer>[
         HudTextContainer(
           id: _chatId,
@@ -864,11 +890,11 @@ class HudController {
         HudTextContainer(
           id: _composeId,
           name: 'compose',
-          x: 4,
-          y: 130,
-          width: HudLayout.canvasWidth - 8,
-          height: 154,
-          content: _composeContentText(),
+          x: _composeX,
+          y: composeTop,
+          width: _composeWidth,
+          height: composeHeight,
+          content: contentLines.join('\n'),
           capture: true,
           borderWidth: 1,
           borderColor: 8,
@@ -880,10 +906,10 @@ class HudController {
         HudTextContainer(
           id: _composeFooterId,
           name: 'compose-footer',
-          x: 4,
-          y: 184,
-          width: HudLayout.canvasWidth - 8,
-          height: 89,
+          x: _composeX,
+          y: footerY,
+          width: _composeWidth,
+          height: footerHeight,
           content: _composeFooterText(),
           padding: 4,
           textColor: 4,

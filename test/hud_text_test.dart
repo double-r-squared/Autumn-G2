@@ -398,27 +398,39 @@ void main() {
     );
   });
 
-  test('chat composer splits growing content from fixed footer controls', () {
+  test('chat composer grows up to three prompt lines above fixed controls', () {
     final listening = composeListeningContent('');
-    expect(listening, '■ Listening...\n');
+    expect(listening, '■ Listening...');
     final listeningFooter = composeListeningFooter();
     final listeningLines = listeningFooter.split('\n');
-    expect(listeningLines, hasLength(3));
-    expect(listeningLines[0], isEmpty);
-    expect(listeningLines[1], '─' * 28);
+    expect(listeningLines, hasLength(2));
+    expect(listeningLines[0], '─' * 28);
     expect(
-      listeningLines[2],
+      listeningLines[1],
       '${'\u00A0' * 63}[Release to finish recording]',
     );
     final withWord = composeListeningContent('find graph');
-    expect(withWord, isNot(contains('Listening')));
-    expect(withWord, contains('find graph'));
-    expect(withWord, endsWith('\n'));
+    expect(withWord.split('\n'), <String>[
+      '■ Listening...',
+      '· find graph',
+    ]);
     expect(composeListeningFooter(), listeningFooter);
 
+    final longPrompt = List<String>.generate(
+      40,
+      (index) => 'word$index',
+    ).join(' ');
+    final listeningLinesFull = composeListeningLines(longPrompt);
+    expect(listeningLinesFull, hasLength(4));
+    expect(listeningLinesFull.first, '■ Listening...');
+    expect(listeningLinesFull.last, contains('word39'));
+    expect(listeningLinesFull.join('\n'), isNot(contains('word0 ')));
+    final reviewLinesFull = composeReviewLines(longPrompt);
+    expect(reviewLinesFull, hasLength(3));
+    expect(reviewLinesFull.last, contains('word39'));
+
     final review = composeReviewContent('find graph theory researchers');
-    expect(review, contains('· find graph theory researchers'));
-    expect(review, endsWith('\n'));
+    expect(review, '· find graph theory researchers');
     expect(review, isNot(contains('Send')));
     final reviewFooter = composeReviewFooter(cancelSelected: false);
     expect(reviewFooter.split('\n'), <String>[

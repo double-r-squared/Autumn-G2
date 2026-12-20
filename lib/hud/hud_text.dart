@@ -413,22 +413,32 @@ String chatBackgroundText(List<String> contentChunk) {
 }
 
 final String _composeDivider = _g2RuleChar * 28;
+const int composeVisiblePromptLines = 3;
+
+List<String> _tailLines(List<String> lines, int maxLines) {
+  if (lines.length <= maxLines) return lines;
+  return lines.sublist(lines.length - maxLines);
+}
+
+List<String> _composePromptLines(String prompt) {
+  return _prefixWrappedLines(prompt.trim(), '· ', columns: 58);
+}
+
+List<String> composeListeningLines(String transcript) {
+  final lines = <String>['■ Listening...'];
+  final promptLines = _composePromptLines(transcript);
+  if (promptLines.isNotEmpty) {
+    lines.addAll(_tailLines(promptLines, composeVisiblePromptLines));
+  }
+  return lines;
+}
 
 String composeListeningContent(String transcript) {
-  final lines = <String>[];
-  final text = transcript.trim();
-  if (text.isEmpty) {
-    lines.add('■ Listening...');
-  } else {
-    lines.addAll(
-      _prefixWrappedLines(text, '· ', columns: 58, maxLines: 3),
-    );
-  }
-  return '${lines.join('\n')}\n';
+  return composeListeningLines(transcript).join('\n');
 }
 
 String composeListeningFooter() {
-  return '\n$_composeDivider\n'
+  return '$_composeDivider\n'
       '${_rightAlignLine(
     '',
     '[Release to finish recording]',
@@ -437,14 +447,12 @@ String composeListeningFooter() {
   )}';
 }
 
+List<String> composeReviewLines(String prompt) {
+  return _tailLines(_composePromptLines(prompt), composeVisiblePromptLines);
+}
+
 String composeReviewContent(String prompt) {
-  final lines = _prefixWrappedLines(
-    prompt,
-    '· ',
-    columns: 58,
-    maxLines: 2,
-  );
-  return '${lines.join('\n')}\n';
+  return composeReviewLines(prompt).join('\n');
 }
 
 String composeReviewFooter({required bool cancelSelected}) {

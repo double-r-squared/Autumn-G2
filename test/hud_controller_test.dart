@@ -929,30 +929,37 @@ void main() {
     expect(compose.padding, 3);
     expect(compose.textColor, 4);
     expect(compose.zOrder, 1);
-    expect(compose.content, '■ Listening...\n');
+    expect(compose.y, 195);
+    expect(compose.height, 89);
+    expect(compose.content, '■ Listening...');
     expect(compose.content, isNot(contains('Release to finish')));
     expect(composeFooter.id, 10);
     expect(composeFooter.x, 4);
-    expect(composeFooter.y, 184);
+    expect(composeFooter.y, 222);
     expect(composeFooter.width, HudLayout.canvasWidth - 8);
-    expect(composeFooter.height, 89);
+    expect(composeFooter.height, 62);
     expect(composeFooter.capture, isFalse);
     expect(composeFooter.borderWidth, 0);
     expect(composeFooter.padding, 4);
     expect(composeFooter.textColor, 4);
     expect(composeFooter.zOrder, 2);
-    expect(composeFooter.content, startsWith('\n$chatDivider\n'));
+    expect(composeFooter.content, startsWith('$chatDivider\n'));
     expect(composeFooter.content, contains('[Release to finish recording]'));
 
-    // Release redraws the growing prompt and footer controls separately.
+    // Release swaps the Listening line for Send/Cancel controls; box stays
+    // anchored at the bottom.
     glasses.emit(GlassesEventKind.system, 10);
     await settle();
-    expect(glasses.updates[7], contains('· also drop active professors'));
-    expect(glasses.updates[7], endsWith('\n'));
-    expect(glasses.updates[7], isNot(contains('Send')));
-    expect(glasses.updates[10], startsWith('$chatDivider\n'));
-    expect(glasses.updates[10], contains('> Send'));
-    expect(glasses.updates[10], contains('  Cancel'));
+    final reviewCompose = pageContainer(glasses.lastPage, 'compose');
+    expect(reviewCompose.y, 141);
+    expect(reviewCompose.height, 143);
+    expect(reviewCompose.content, contains('· also drop active professors'));
+    expect(reviewCompose.content.split('\n'), hasLength(2));
+    expect(reviewCompose.content, isNot(contains('Send')));
+    final reviewFooter = pageContainer(glasses.lastPage, 'compose-footer');
+    expect(reviewFooter.y, 195);
+    expect(reviewFooter.height, 89);
+    expect(reviewFooter.content, '$chatDivider\n> Send\n  Cancel');
 
     // Scroll down selects Cancel; scroll up goes back to Send.
     glasses.emit(GlassesEventKind.text, 2);
