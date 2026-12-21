@@ -251,6 +251,33 @@ the scaffold/view, and the HUD controller ("DOM" equivalent), how fallbacks
 behave for unknown fields, and how icons fit the phone detail rows and HUD
 text constraints.
 
+## BL-006 — Move Autumn API proxy off the shared RoadView workers.dev subdomain
+
+**Status:** Backlog (accepted for now)
+**Area:** `worker/`, `lib/services/autumn/autumn_endpoint.dart`, `app.json`
+network whitelist, `docs/autumn.md` / `docs/store-listing.md`
+
+The live Autumn API proxy is a separate Cloudflare Worker (`autumn-g2-proxy`,
+source in `worker/`) and does not share code with the RoadView proxy. It is
+currently deployed under the same Cloudflare account, whose workers.dev
+subdomain is `roadview.workers.dev`, so its URL is
+`https://autumn-g2-proxy.roadview.workers.dev`.
+
+### Direction
+
+Give Autumn-G2 an isolated hostname when convenient: a custom domain
+(e.g. `autumn-g2-proxy.<owned-domain>`), a separate Cloudflare subdomain, or a
+separate account. Then update the app default base URL, `app.json` network
+whitelist, store permissions copy, and tests, and repackage/promote a beta.
+
+### Acceptance criteria
+
+- [ ] Worker reachable on an Autumn-G2-specific hostname with the same CORS
+      and upstream path forwarding behavior
+- [ ] Default `autumnApiBase`, `app.json` whitelist, docs, and tests updated
+- [ ] Old `autumn-g2-proxy.roadview.workers.dev` route removed/decommissioned
+- [ ] New beta build uploaded and promoted
+
 ## Working agreements
 
 - **README screenshots stay current:** whenever phone or HUD UI changes,
