@@ -564,7 +564,10 @@ class HudController {
             unawaited(_openEntry());
           }
         } else if (isDouble) {
-          if (_tasks.isNotEmpty) {
+          if (_previewExpanded) {
+            _previewExpanded = false;
+            unawaited(_pushResultPage(rebuild: true));
+          } else if (_tasks.isNotEmpty) {
             unawaited(_backToTasks());
           }
         }

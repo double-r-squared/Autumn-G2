@@ -150,7 +150,9 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 3. In results, `down` / `up` updates containers 1, 7, and 2 and changes rows
    directly (the truncated preview fits without scrolling). `click` expands
    the preview body in place to the full scrollable entry text; a second
-   `click` opens the entry view; changing rows resets the truncated preview. Every entry uses a pinned header container
+   `click` opens the entry view; changing rows resets the truncated preview.
+   `double_click` while expanded collapses back to the menu-focused preview;
+   `double_click` from the collapsed results returns to tasks. Every entry uses a pinned header container
    (`profile` 5 or `company` 5) + one native-scroll body (`entry` 3 at y=72)
    + `counter` (6); company rows with `logo_url` add logo image `logo` (4),
    profile rows add `headshot` (4); generic rows keep the header without an

@@ -584,6 +584,24 @@ void main() {
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
     expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
 
+    // Double-click while expanded returns to the collapsed menu-focus state.
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    expect(
+      pageContainer(glasses.lastPage, 'preview-border').borderWidth,
+      1,
+    );
+    glasses.emit(GlassesEventKind.system, 3);
+    await settle();
+    expect(hud.screen, HudScreen.results);
+    expect(pageContainer(glasses.lastPage, 'preview').content, endsWith('...'));
+    expect(
+      glasses.lastPage.any((container) => container.name == 'preview-border'),
+      isFalse,
+    );
+    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
+
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(

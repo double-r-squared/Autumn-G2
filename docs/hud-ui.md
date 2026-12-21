@@ -28,7 +28,7 @@ host/contextual menu.
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
 | Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names (unchanged) | Scroll: change task (wraps); click: open task results; double-click ignored |
-| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); click: expand preview to the full scrollable body and border it, click again: open entry; double-click: back to tasks |
+| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); click: expand preview to the full scrollable body and border it, click again: open entry; double-click: while expanded returns to the collapsed menu-focused preview, otherwise back to tasks |
 | Entry | Pinned header: name + first following param (no image needed) | One native-scroll body with every other field | Scroll: native host scrolling inside the body (no cross-entry jumps); double-click: back to results; click opens chat |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras in one native-scroll container | Same native scrolling; header stays pinned |
 | Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) in one native-scroll container | Same native scrolling; logo stays pinned |
@@ -51,7 +51,8 @@ host/contextual menu.
   expands its body in place to the full native-scroll entry text, draws a
   `preview-border` (`1px`, radius 4) around the whole preview pane (header +
   content), lowers the left menu border to 0, and dims the menu text to
-  brightness 1; clicking again opens the full-screen entry page, and changing
+  brightness 1; clicking again opens the full-screen entry page, double-click
+  while expanded returns to the collapsed menu-focused preview, and changing
   rows resets the preview, border, and menu styling. The Tasks preview stays a
   compact task summary (title, result count, first four entry names).
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
