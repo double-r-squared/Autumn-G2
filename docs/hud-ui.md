@@ -28,7 +28,7 @@ host/contextual menu.
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
 | Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names (unchanged) | Scroll: change task (wraps); click: open task results; double-click ignored |
-| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); click: expand preview to the full scrollable body, click again: open entry; double-click: back to tasks |
+| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); click: expand preview to the full scrollable body and border it, click again: open entry; double-click: back to tasks |
 | Entry | Pinned header: name + first following param (no image needed) | One native-scroll body with every other field | Scroll: native host scrolling inside the body (no cross-entry jumps); double-click: back to results; click opens chat |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras in one native-scroll container | Same native scrolling; header stays pinned |
 | Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) in one native-scroll container | Same native scrolling; logo stays pinned |
@@ -48,10 +48,12 @@ host/contextual menu.
   but their body starts truncated to the **Preview chars** setting (and a
   7-line preview window) with a trailing `...` so it fits without scrolling
   and a swipe moves directly to the next/previous row. Clicking the preview
-  expands its body in place to the full native-scroll entry text; clicking
-  again opens the full-screen entry page, and changing rows resets the preview
-  to its truncated form. The Tasks preview stays a compact task summary (title,
-  result count, first four entry names).
+  expands its body in place to the full native-scroll entry text, draws a
+  `preview-border` (`1px`, radius 4) around the whole preview pane (header +
+  content), lowers the left menu border to 0, and dims the menu text to
+  brightness 1; clicking again opens the full-screen entry page, and changing
+  rows resets the preview, border, and menu styling. The Tasks preview stays a
+  compact task summary (title, result count, first four entry names).
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -66,10 +68,11 @@ host/contextual menu.
 | --- | --- | --- | --- | --- |
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
+| Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 (width 0 + textColor 1 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
 | Results body | `2` / `preview` | `x=navWidth+4, y=72, previewWidth × 216` default | none, padding 6 | 1 |
+| Expanded preview border | `8` / `preview-border` | `x=navWidth+4, y=0, previewWidth × 288` | width 1, color 8, radius 4, padding 0 | 0 |
 | Entry header | `5` / `profile` or `company` | `x=0, y=0, 508 × 68` (or `x=78` beside a 64px image) | capture 0, padding 6; name + first following param (or headline/location) |
 | Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Entry | `3` / `entry` | `x=0, y=72, 576 × 216` | none, padding 6; capture 1 |
@@ -233,19 +236,17 @@ The footer animations are text-only and use no image containers or spinner.
   about prose (no "about" label), use `EXPERIENCE` / `EDUCATION` / `NOTES`
   headings with hyphen bullets, and omit links/sources/website from the glasses
   entry.
-- Chat history keeps all lines in one full-height native-scroll text container
-  (no line-by-line window swaps); the pinned footer and hint stack above it
-  using `zOrderIndex`. Because SDK 0.0.16 has no container fill field, two
-  opaque black 284×68 image containers (`chat-mask-l`/`chat-mask-r`, inset 4px,
-  z-order 1–2) sit between the chat text (z-order 0) and footer text (z-order
-  3) / hint (z-order 4) so text scrolled underneath the footer is hidden while
-  the full-height chat container remains scrollable. The footer text container
-  is inset 4px (`x=4, y=220, 568 × 68`, padding 4) and an empty
-  `chat-border` container (`16`, z-order 5) redraws the full-screen rounded
-  border above the masks so the border stays visible around the footer. The host's native scroll
-  starts at the top; when content exceeds 2000 characters the tail is shown
-  with a leading `...`. The waiting input footer has no timer; the timer
-  appears only while the agent is working.
+- Chat history keeps all lines in one native-scroll text container
+  (`x=0, y=0, 576 × 216`, textColor 4, z-order 0). The full-size `chat-footer`
+  container (`x=0, y=0, 576 × 288`, border 1, radius 12, padding 8, z-order 1)
+  draws the rounded frame and pads the footer to the bottom with 8 blank lines
+  before the divider/status, so its transparent upper area leaves the history
+  visible while the history viewport ends above the divider. Footer text is
+  dimmer (textColor 2) than chat history, and `chat-hint` (z-order 2,
+  textColor 1) sits at bottom-right. No image masks are used; the host's
+  native scroll starts at the top, and when content exceeds 2000 characters
+  the tail is shown with a leading `...`. The waiting input footer has no
+  timer; the timer appears only while the agent is working.
 - Entry labels and source URLs are flattened to one line; field values keep
   line breaks.
 - Row title resolution prefers `title`, `name`, `company`, `person`, or

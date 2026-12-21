@@ -150,13 +150,11 @@ text container keeps `isEventCapture: 1`).
   z-order update, and `rebuildPageContainer` clears image containers. Stacking
   four preloaded frame containers therefore cannot animate by reordering them
   (and would consume all four image slots); cycling frames in one container via
-  `updateImageRawData` is the supported path. The chat footer uses the opposite
-  pattern for occlusion: two static black 284×68 image containers sit at
-  z-order 1–2 over the full-height chat text (z-order 0) and under the inset
-  footer (z-order 3) / hint (z-order 4), masking chat text that scrolls behind
-  the footer because text containers have no fill field; an empty full-screen
-  border container (z-order 5) keeps the rounded chat border visible above the
-  masks.
+  `updateImageRawData` is the supported path. Text containers are transparent
+  (no fill field), so the chat page avoids image masks entirely: the scrollable
+  history container ends above the footer divider, while a full-size
+  `chat-footer` container with 8 leading blank lines draws the frame and bottom
+  footer text above it via `zOrderIndex`.
 - Wait ~100 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
   a time and await each. Since SDK `0.0.14`, calls are paced at a 100 ms floor;

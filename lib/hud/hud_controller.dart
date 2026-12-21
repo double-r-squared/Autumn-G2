@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:image/image.dart' as img;
-
 import '../models/saved_task.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
@@ -48,6 +46,7 @@ class HudController {
   static const int _profileHeaderId = 5;
   static const int _counterId = 6;
   static const int _previewHeaderId = 7;
+  static const int _previewBorderId = 8;
   static const int _menuNewTaskId = 1;
   static const int _menuSelectModelId = 2;
   static const int _menuBackId = 3;
@@ -55,13 +54,10 @@ class HudController {
   static const int _chatId = 3;
   static const int _composeId = 7;
   static const int _chatFooterId = 9;
-  static const int _chatFooterHeight = 68;
-  static const int _chatFooterInset = 4;
-  static const int _chatFooterPadding = 4;
+  static const int _chatFooterHeight = 72;
+  static const int _chatFooterPadding = 8;
+  static const int _chatFooterBlankLines = 8;
   static const int _chatHintId = 13;
-  static const int _chatMaskLeftId = 14;
-  static const int _chatMaskRightId = 15;
-  static const int _chatBorderId = 16;
   static const int _composeFooterId = 10;
   static const int _composeX = 4;
   static const int _composeWidth = HudLayout.canvasWidth - 8;
@@ -78,21 +74,6 @@ class HudController {
       'find graph theory researchers working in Cascadia for at least five years';
   static const String _demoFollowUpPrompt =
       'also drop active professors and keep graph theory as the focus.';
-
-  static final String _chatMaskBase64 = base64Encode(
-    _solidPng((HudLayout.canvasWidth - _chatFooterInset * 2) ~/ 2,
-        _chatFooterHeight),
-  );
-
-  static Uint8List _solidPng(int width, int height) {
-    final image = img.Image(width: width, height: height, numChannels: 3);
-    for (var y = 0; y < height; y++) {
-      for (var x = 0; x < width; x++) {
-        image.setPixelRgb(x, y, 0, 0, 0);
-      }
-    }
-    return Uint8List.fromList(img.encodePng(image));
-  }
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -401,7 +382,7 @@ class HudController {
       await _updateContainerSafe(
         _chatFooterId,
         'chat-footer',
-        _chatFooterText(),
+        _chatFooterFrameText(),
       );
     } finally {
       _chatFooterUpdating = false;
@@ -578,7 +559,7 @@ class HudController {
             unawaited(_openChat());
           } else if (!_previewExpanded) {
             _previewExpanded = true;
-            unawaited(_updateSelection());
+            unawaited(_pushResultPage(rebuild: true));
           } else {
             unawaited(_openEntry());
           }
@@ -1010,6 +991,10 @@ class HudController {
     );
   }
 
+  String _chatFooterFrameText() {
+    return '${'\n' * _chatFooterBlankLines}${_chatFooterText()}';
+  }
+
   String _chatHintText() {
     return chatHintText(working: _isWorking(_chatTaskId));
   }
@@ -1042,48 +1027,8 @@ class HudController {
   }
 
   HudPage _chatPage() {
-    if (_chatComposerOpen) {
-      return HudPage(
-        textContainers: _chatContainers(),
-        menuItems: _menuItems(),
-      );
-    }
-    const maskWidth = (HudLayout.canvasWidth - _chatFooterInset * 2) ~/ 2;
-    final maskY = HudLayout.canvasHeight - _chatFooterHeight;
     return HudPage(
       textContainers: _chatContainers(),
-      imageContainers: <HudImageContainer>[
-        HudImageContainer(
-          id: _chatMaskLeftId,
-          name: 'chat-mask-l',
-          x: _chatFooterInset,
-          y: maskY,
-          width: maskWidth,
-          height: _chatFooterHeight,
-          zOrder: 1,
-        ),
-        HudImageContainer(
-          id: _chatMaskRightId,
-          name: 'chat-mask-r',
-          x: _chatFooterInset + maskWidth,
-          y: maskY,
-          width: maskWidth,
-          height: _chatFooterHeight,
-          zOrder: 2,
-        ),
-      ],
-      imageData: <HudImageData>[
-        HudImageData(
-          containerId: _chatMaskLeftId,
-          containerName: 'chat-mask-l',
-          base64Data: _chatMaskBase64,
-        ),
-        HudImageData(
-          containerId: _chatMaskRightId,
-          containerName: 'chat-mask-r',
-          base64Data: _chatMaskBase64,
-        ),
-      ],
       menuItems: _menuItems(),
     );
   }
@@ -1148,10 +1093,7 @@ class HudController {
     _chatWorkingDividerRendered = working;
     final hint = _chatHintText();
     final hintWidth = g2TextWidthPx(hint);
-    final hintX = HudLayout.canvasWidth -
-        _chatFooterInset -
-        _chatFooterPadding -
-        hintWidth;
+    final hintX = HudLayout.canvasWidth - _chatFooterPadding - hintWidth;
     return <HudTextContainer>[
       HudTextContainer(
         id: _chatId,
@@ -1159,12 +1101,12 @@ class HudController {
         x: 0,
         y: 0,
         width: HudLayout.canvasWidth,
-        height: HudLayout.canvasHeight,
+        height: HudLayout.canvasHeight - _chatFooterHeight,
         content: _chatPageText(),
         capture: true,
         borderWidth: 0,
         borderColor: 8,
-        borderRadius: 12,
+        borderRadius: 0,
         padding: 6,
         textColor: 4,
         zOrder: 0,
@@ -1172,40 +1114,29 @@ class HudController {
       HudTextContainer(
         id: _chatFooterId,
         name: 'chat-footer',
-        x: _chatFooterInset,
-        y: HudLayout.canvasHeight - _chatFooterHeight,
-        width: HudLayout.canvasWidth - _chatFooterInset * 2,
-        height: _chatFooterHeight,
-        content: _chatFooterText(),
+        x: 0,
+        y: 0,
+        width: HudLayout.canvasWidth,
+        height: HudLayout.canvasHeight,
+        content: _chatFooterFrameText(),
         padding: _chatFooterPadding,
-        textColor: 4,
-        zOrder: 3,
+        borderWidth: 1,
+        borderColor: 8,
+        borderRadius: 12,
+        textColor: 2,
+        zOrder: 1,
       ),
       HudTextContainer(
         id: _chatHintId,
         name: 'chat-hint',
         x: hintX,
-        y: HudLayout.canvasHeight - _chatFooterHeight + _chatFooterPadding + 27,
+        y: _chatFooterPadding + (_chatFooterBlankLines + 1) * 27,
         width: hintWidth,
         height: 27,
         content: hint,
         padding: 0,
         textColor: 1,
-        zOrder: 4,
-      ),
-      HudTextContainer(
-        id: _chatBorderId,
-        name: 'chat-border',
-        x: 0,
-        y: 0,
-        width: HudLayout.canvasWidth,
-        height: HudLayout.canvasHeight,
-        content: '',
-        borderWidth: 1,
-        borderColor: 8,
-        borderRadius: 12,
-        padding: 0,
-        zOrder: 5,
+        zOrder: 2,
       ),
     ];
   }
@@ -1286,8 +1217,13 @@ class HudController {
     if (_rows.length < 2) return;
     _rowIndex = (_rowIndex + delta) % _rows.length;
     if (_rowIndex < 0) _rowIndex += _rows.length;
+    final wasExpanded = _previewExpanded;
     _previewExpanded = false;
-    unawaited(_updateSelection());
+    if (wasExpanded) {
+      unawaited(_pushResultPage(rebuild: true));
+    } else {
+      unawaited(_updateSelection());
+    }
   }
 
   Future<void> _updateSelection() async {
@@ -1711,9 +1647,14 @@ class HudController {
     final data = _previewEntryData();
     final image = data.images.isEmpty ? null : data.images.first;
     final hasImage = image != null;
-    final nav = _navContainer(_navText(), textColor: 2);
+    final nav = _navContainer(
+      _navText(),
+      textColor: _previewExpanded ? 1 : 2,
+      borderWidth: _previewExpanded ? 0 : 1,
+    );
     final header = _previewHeaderText(data, withImage: hasImage);
     final body = _previewBodyText(data);
+    final border = _previewExpanded ? _previewBorderContainer() : null;
     if (!hasImage) {
       _resultsHasImageLayout = false;
       _resultsPreviewImageUrl = null;
@@ -1722,6 +1663,7 @@ class HudController {
           nav,
           _previewHeaderContainer(header, withImage: false),
           _previewContainer(body, compact: true),
+          ?border,
         ],
         menuItems: _menuItems(),
       );
@@ -1744,6 +1686,7 @@ class HudController {
         nav,
         _previewHeaderContainer(header, withImage: true),
         _previewContainer(body, compact: true),
+        ?border,
       ],
       imageContainers: <HudImageContainer>[_previewImageContainer()],
       imageData: <HudImageData>[?imageData],
@@ -1816,6 +1759,22 @@ class HudController {
       y: 6,
       width: profileEntryImageSize,
       height: profileEntryImageSize,
+    );
+  }
+
+  HudTextContainer _previewBorderContainer() {
+    return HudTextContainer(
+      id: _previewBorderId,
+      name: 'preview-border',
+      x: _layout.navWidth + HudLayoutConfig.gap,
+      y: 0,
+      width: _layout.previewWidth,
+      height: HudLayout.canvasHeight,
+      content: '',
+      borderWidth: 1,
+      borderColor: 8,
+      borderRadius: 4,
+      padding: 0,
     );
   }
 }

@@ -158,14 +158,13 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    `counter`, with every other field in one native-scroll body container.
    Results previews mirror the entry header for every template with the body
    truncated to the Preview chars setting + 7-line window (`...`) so swipes
-   move rows; click expands the preview to the full scrollable entry text and
-   click again opens the full entry view (the Tasks preview stays the compact
-   task summary). Full entry and chat content is never faked with line-window
-   swaps; host-native scrolling handles overflow, and boundary scroll events do
-   not jump entries. Chat is a
-   full-height text container with z-ordered black mask images under the
-   inset footer text and a border overlay so scrolled lines disappear behind
-   the pinned footer while the chat border stays visible. The Results nav
+   move rows; click expands the preview to the full scrollable entry text,
+   draws a border around the preview pane, and dims/thins the menu border; click
+   again opens the full entry view (the Tasks preview stays the compact task
+   summary). Full entry and chat content is never faked with line-window swaps;
+   host-native scrolling handles overflow, and boundary scroll events do not
+   jump entries. Chat is a single scrollable history container above a dimmer
+   full-size footer frame; no image masks are used. The Results nav
    is dimmed (`textColor: 2`) and brightens back on Tasks. Both split menus use
    border 1, radius 4, padding 6 on-screen. The contextual menu (`menuObject`)
    has New Task + Select Model at the root, then the Ranger/Scout/Magpie picker

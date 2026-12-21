@@ -191,10 +191,19 @@ void main() {
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(hud.screen, HudScreen.results);
+    expect(
+      pageContainer(glasses.lastPage, 'nav').borderWidth,
+      0,
+    );
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 1);
+    expect(
+      pageContainer(glasses.lastPage, 'preview-border').borderWidth,
+      1,
+    );
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(hud.screen, HudScreen.entry);
-    expect(glasses.rebuildCalls, 1);
+    expect(glasses.rebuildCalls, 2);
     expect(glasses.lastPage, hasLength(3));
     final entryHeader = pageContainer(glasses.lastPage, 'profile');
     final entry = pageContainer(glasses.lastPage, 'entry');
@@ -233,7 +242,7 @@ void main() {
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
     expect(hud.screen, HudScreen.results);
-    expect(glasses.rebuildCalls, 2);
+    expect(glasses.rebuildCalls, 3);
     expect(glasses.lastPage, hasLength(3));
     expect(glasses.lastPage.first.content, contains('> Modal Labs'));
     expect(
@@ -545,9 +554,16 @@ void main() {
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
     expect(hud.screen, HudScreen.results);
-    expect(glasses.updates[2], contains('Description: finding-0'));
-    expect(glasses.updates[2], contains('finding-119'));
-    expect(glasses.updates[2], isNot(endsWith('...')));
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('finding-119'),
+    );
+    expect(
+      pageContainer(glasses.lastPage, 'preview-border').borderWidth,
+      1,
+    );
+    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 0);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 1);
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -561,15 +577,36 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.results);
     expect(pageContainer(glasses.lastPage, 'preview').content, endsWith('...'));
+    expect(
+      glasses.lastPage.any((container) => container.name == 'preview-border'),
+      isFalse,
+    );
+    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
-    expect(glasses.updates[2], contains('finding-119'));
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('finding-119'),
+    );
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.rowIndex, 1);
-    expect(glasses.updates[2], contains('Source: https://example.com/Second'));
-    expect(glasses.updates[2], isNot(contains('finding-119')));
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      contains('Source: https://example.com/Second'),
+    );
+    expect(
+      pageContainer(glasses.lastPage, 'preview').content,
+      isNot(contains('finding-119')),
+    );
+    expect(
+      glasses.lastPage.any((container) => container.name == 'preview-border'),
+      isFalse,
+    );
+    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
 
     await hud.dispose();
     await glasses.dispose();
@@ -1254,39 +1291,35 @@ void main() {
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
+    const footerPrefix = '\n\n\n\n\n\n\n\n';
     expect(hud.screen, HudScreen.chat);
-    expect(glasses.lastPage, hasLength(4));
+    expect(glasses.lastPage, hasLength(3));
     final chat = pageContainer(glasses.lastPage, 'chat');
     expect(chat.name, 'chat');
     expect(chat.id, 3);
     expect(chat.capture, isTrue);
     expect(chat.borderWidth, 0);
-    expect(chat.borderRadius, 12);
+    expect(chat.borderRadius, 0);
     expect(chat.textColor, 4);
     expect(chat.zOrder, 0);
-    expect(chat.height, 288);
-    final chatBorder = pageContainer(glasses.lastPage, 'chat-border');
-    expect(chatBorder.id, 16);
-    expect(chatBorder.borderWidth, 1);
-    expect(chatBorder.borderRadius, 12);
-    expect(chatBorder.capture, isFalse);
-    expect(chatBorder.zOrder, 5);
+    expect(chat.height, 216);
     expect(chat.content, '/ Find researchers\n> Found 1 result.');
     expect(chat.content, isNot(contains('/ Waiting input...')));
     final chatFooter = pageContainer(glasses.lastPage, 'chat-footer');
     expect(chatFooter.id, 9);
-    expect(chatFooter.x, 4);
-    expect(chatFooter.y, 220);
-    expect(chatFooter.width, HudLayout.canvasWidth - 8);
-    expect(chatFooter.height, 68);
+    expect(chatFooter.x, 0);
+    expect(chatFooter.y, 0);
+    expect(chatFooter.width, HudLayout.canvasWidth);
+    expect(chatFooter.height, HudLayout.canvasHeight);
     expect(chatFooter.capture, isFalse);
-    expect(chatFooter.borderWidth, 0);
-    expect(chatFooter.padding, 4);
-    expect(chatFooter.textColor, 4);
-    expect(chatFooter.zOrder, 3);
+    expect(chatFooter.borderWidth, 1);
+    expect(chatFooter.borderRadius, 12);
+    expect(chatFooter.padding, 8);
+    expect(chatFooter.textColor, 2);
+    expect(chatFooter.zOrder, 1);
     expect(
       chatFooter.content,
-      '$chatDivider\n'
+      '$footerPrefix$chatDivider\n'
       '/ Waiting input...',
     );
     final chatHint = pageContainer(glasses.lastPage, 'chat-hint');
@@ -1299,24 +1332,9 @@ void main() {
     expect(chatHint.borderWidth, 0);
     expect(chatHint.padding, 0);
     expect(chatHint.textColor, 1);
-    expect(chatHint.zOrder, 4);
+    expect(chatHint.zOrder, 2);
     expect(chatHint.content, '[Tap & hold to input]');
-    final chatPage = glasses.lastHudPage!;
-    expect(chatPage.imageContainers, hasLength(2));
-    expect(chatPage.imageContainers.map((c) => c.name), <String>[
-      'chat-mask-l',
-      'chat-mask-r',
-    ]);
-    expect(chatPage.imageContainers.map((c) => c.x), <int>[4, 288]);
-    expect(chatPage.imageContainers.map((c) => c.y), <int>[220, 220]);
-    expect(chatPage.imageContainers.map((c) => c.width), <int>[284, 284]);
-    expect(chatPage.imageContainers.map((c) => c.height), <int>[68, 68]);
-    expect(chatPage.imageContainers.map((c) => c.zOrder), <int>[1, 2]);
-    expect(chatPage.imageData, hasLength(2));
-    expect(
-      chatPage.imageData.every((data) => data.base64Data.isNotEmpty),
-      isTrue,
-    );
+    expect(glasses.lastHudPage, isNull);
 
     // Hold to talk opens the bottom composer over the dimmed chat.
     glasses.emit(GlassesEventKind.system, 9);
@@ -1419,7 +1437,7 @@ void main() {
     expect(followUp, isNotEmpty);
     expect(hud.chatComposerOpen, isFalse);
     expect(hud.working, isTrue);
-    expect(glasses.lastPage, hasLength(4));
+    expect(glasses.lastPage, hasLength(3));
     final workingChat = pageContainer(glasses.lastPage, 'chat');
     expect(workingChat.capture, isTrue);
     expect(workingChat.content, isNot(contains('Working')));
@@ -1428,7 +1446,7 @@ void main() {
     final workingFooter = pageContainer(glasses.lastPage, 'chat-footer');
     expect(
       workingFooter.content,
-      '${chatDividerForStep(0)}\n'
+      '$footerPrefix${chatDividerForStep(0)}\n'
       'Working...${' ' * 34}'
       '${formatHudTimer(hud.chatTimerSeconds)}',
     );
@@ -1437,8 +1455,7 @@ void main() {
     expect(workingHint.width, 255);
     expect(workingHint.textColor, 1);
     expect(workingHint.content, '[Tap & hold to stop response]');
-    expect(glasses.lastHudPage, isNotNull);
-    expect(glasses.lastHudPage!.imageContainers, hasLength(2));
+    expect(glasses.lastHudPage, isNull);
 
     // The divider animates via fast text updates, not image updates.
     final initialWorkingFooter = workingFooter.content;
@@ -1468,12 +1485,12 @@ void main() {
     await settle();
     await settle();
     expect(hud.chatComposerOpen, isFalse);
-    expect(glasses.lastPage, hasLength(4));
+    expect(glasses.lastPage, hasLength(3));
     final idleChat = pageContainer(glasses.lastPage, 'chat');
     expect(idleChat.capture, isTrue);
     expect(idleChat.content, isNot(contains('/ Waiting input...')));
     final idleFooter = pageContainer(glasses.lastPage, 'chat-footer');
-    expect(idleFooter.content, startsWith('$chatDivider\n'));
+    expect(idleFooter.content, startsWith('$footerPrefix$chatDivider\n'));
     expect(idleFooter.content, contains('/ Waiting input...'));
     expect(idleFooter.content, isNot(contains('Tap & hold')));
     final idleHint = pageContainer(glasses.lastPage, 'chat-hint');

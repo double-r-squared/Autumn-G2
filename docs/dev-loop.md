@@ -159,14 +159,12 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    columns to use the full canvas width.
 4. In entry, the full body text sits in container 3 and the host scrolls it
    natively one line per swipe (no `TextContainerUpgrade` window swaps and no
-   cross-entry jumps); boundary scroll events are ignored. Chat history is
-   likewise one full-height text container that scrolls natively, with two
-   static black mask image containers + inset footer/hint text stacked above it
-   by `zOrderIndex` and a border-only overlay container on top so chat text
-   scrolling underneath the footer is hidden while the chat border stays
-   visible.
-   Images sent to the glasses are filtered 64×64 monotone PNGs with rounded
-   corners.
+   cross-entry jumps); boundary scroll events are ignored. Chat history is a
+   single native-scroll container ending above the footer divider; the
+   full-size `chat-footer` container pads the footer to the bottom with blank
+   lines, draws the frame, and uses dimmer textColor than the history; no image
+   masks are used. Images sent to the glasses are filtered 64×64 monotone PNGs
+   with rounded corners.
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu
