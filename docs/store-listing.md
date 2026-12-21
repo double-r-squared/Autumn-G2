@@ -4,7 +4,7 @@
 
 - **Package ID:** `com.doublersquared.autumng2`
 - **Name:** Autumn G2
-- **Version:** 0.1.1
+- **Version:** 0.1.2
 - **Tagline:** Autumn research, at a glance on Even G2
 - **Store icon:** `assets/evenhub-icon.png` — 24×24 PNG direct downscale of the current pixelated Autumn AI logo (`assets/logo.png`), keeping its green-on-transparent image.
 - **Entrypoint:** `index.html`
