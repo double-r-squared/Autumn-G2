@@ -155,16 +155,22 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
 9. **Glasses HUD** — tasks split view → task results split view (nav + live
    preview; no counter there) → entry page with a pinned header (always name +
    first following param, even without an image) and its own top-right
-   `counter`, with every other field in a 7-line scrollable body window. Chat
-   history and full entry data are continuous line-scrolled windows (not
-   paginated chunks); entry scrolling crosses into the next/previous entry at
-   the bottom/top and updates the header. Results rows with images use the same
-   image+header+body layout inside the preview pane
-   (`previewimg`/`previewhdr`/`preview`) while keeping top-level summary
-   details; the Results nav is dimmed (`textColor: 2`) and brightens back on
-   Tasks. Both split menus use border 1, radius 4, padding 6 on-screen. New Task lives in the
-   contextual menu (`menuObject`); task switching stays on-screen, letting the
-   task menu start at y=0. Selection/scroll changes use `textContainerUpgrade`; click
+   `counter`, with every other field in one native-scroll body container.
+   Results previews mirror the entry header for every template with the body
+   truncated to the Preview chars setting + 7-line window (`...`) so swipes
+   move rows; click expands the preview to the full scrollable entry text and
+   click again opens the full entry view (the Tasks preview stays the compact
+   task summary). Full entry and chat content is never faked with line-window
+   swaps; host-native scrolling handles overflow, and boundary scroll events do
+   not jump entries. Chat is a
+   full-height text container with z-ordered black mask images under the
+   inset footer text and a border overlay so scrolled lines disappear behind
+   the pinned footer while the chat border stays visible. The Results nav
+   is dimmed (`textColor: 2`) and brightens back on Tasks. Both split menus use
+   border 1, radius 4, padding 6 on-screen. The contextual menu (`menuObject`)
+   has New Task + Select Model at the root, then the Ranger/Scout/Magpie picker
+   (+ Back), shared with the phone composer picker; task switching stays
+   on-screen, letting the task menu start at y=0. Selection changes use `textContainerUpgrade`; click
    drills in; double-click backs up (it no longer powers off the display).
    Person profiles/company logos use fixed image containers (rounded corners
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See

@@ -132,7 +132,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    the **tasks** split view: `CreateStartUpPageContainer` with 2 containers,
    `nav` (1, x=0 width 160, height 288, border 1 / radius 4 / padding 6,
    6-row window) and `preview` (2, 444×288 at x=164, y=0, capture 1), plus
-   `menuObject` item New Task; nav shows the three task titles
+   `menuObject` items New Task + model tiers; nav shows the three task titles
    (`> Cascadia G...`, `  Sample Doc...`, `  Build me t...`), preview shows
    `Cascadia Graph Theory Researchers`, `16 results` on the next line, then a
    short list (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`,
@@ -143,29 +143,36 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    no counter in results). With 16 entries the nav windows to 7 rows (max 9
    lines with arrows, no host scrollbar) and shows a
    centered `↓` glyph at the bottom initially, `↑` above and `↓` below when
-   scrolled into the middle, and `↑` at the top when at the end. Rows with a
-   headshot/logo use `previewimg` (4) + `previewhdr` (7) + compact `preview`
-   body (2) mirroring the entry layout, with top-level summary details; text
-   rows (including schema-driven graph theory/doctoral rows) use full-height
-   `preview` (2) with schema-ordered fields.
-3. In results, `down` / `up` updates containers 1 and the preview container;
-   `click` opens the entry view. Every entry uses a pinned header container
-   (`profile` 5 or `company` 5) + a 7-line scrollable body (`entry` 3 at
-   y=72) + `counter` (6); company rows with `logo_url` add logo image `logo`
-   (4), profile rows add `headshot` (4); generic rows keep the header without
-   an image (name + first field; graph theory entry shows Avery Chen's schema
+   scrolled into the middle, and `↑` at the top when at the end. Every results
+   preview uses the pinned `previewhdr` (7) + `preview` body (2) layout
+   mirroring the entry, truncated to the Preview chars setting and 7-line
+   window with `...`, with `previewimg` (4) when a headshot/logo is available.
+3. In results, `down` / `up` updates containers 1, 7, and 2 and changes rows
+   directly (the truncated preview fits without scrolling). `click` expands
+   the preview body in place to the full scrollable entry text; a second
+   `click` opens the entry view; changing rows resets the truncated preview. Every entry uses a pinned header container
+   (`profile` 5 or `company` 5) + one native-scroll body (`entry` 3 at y=72)
+   + `counter` (6); company rows with `logo_url` add logo image `logo` (4),
+   profile rows add `headshot` (4); generic rows keep the header without an
+   image (name + first field; graph theory entry shows Avery Chen's schema
    fields and `1/16`). Titles omit the `[i/total]` prefix and lines wrap at 62
    columns to use the full canvas width.
-4. `down`/`up` in entry scrolls one line at a time through the full entry line
-   list via `TextContainerUpgrade` on container 3 (and profile header when
-   present; `counter` updates when crossing entries); scrolling past the last
-   line flows to the next entry's first line, and up past the first line flows
-   to the previous entry's last window (wrapping across entries). Images sent
-   to the glasses are filtered 64×64 monotone PNGs with rounded corners.
+4. In entry, the full body text sits in container 3 and the host scrolls it
+   natively one line per swipe (no `TextContainerUpgrade` window swaps and no
+   cross-entry jumps); boundary scroll events are ignored. Chat history is
+   likewise one full-height text container that scrolls natively, with two
+   static black mask image containers + inset footer/hint text stacked above it
+   by `zOrderIndex` and a border-only overlay container on top so chat text
+   scrolling underneath the footer is hidden while the chat border stays
+   visible.
+   Images sent to the glasses are filtered 64×64 monotone PNGs with rounded
+   corners.
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu
-   `New Task` starts the draft composer.
+   `New Task` starts the draft composer; `Select Model` switches the menu to
+   the Ranger/Scout/Magpie picker (+ Back), and picking a tier updates the
+   shared tier and returns to the root menu.
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
 7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;
@@ -174,9 +181,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    (name + headline), `entry` body, top-right `counter` (`1/12`), and image
    object `headshot` (64×64); simulator logs `update_image_raw_data
    container=4` with PNG bytes and renders the headshot. `down` scrolls the
-   body line by line via `TextContainerUpgrade` on `profile` + `entry`;
-   crossing to the next person sends `UpdateImageRawData` for the new headshot
-   and updates `counter`. Profiles after the first six have no image URL and
+   body (native-scroll) via `TextContainerUpgrade` only when content changes;
+   profiles after the first six have no image URL and
    use the text-only header layout with an initials fallback on the phone.
 
 ### Screenshots

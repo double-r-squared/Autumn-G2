@@ -266,7 +266,7 @@ class WebGlassesService
     final payload = <String, dynamic>{
       'containerID': containerId,
       'containerName': containerName,
-      'content': content,
+      'content': clampHudText(content, maxChars: hudUpgradeContentLimit),
     }.jsify();
 
     await bridge

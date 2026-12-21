@@ -30,9 +30,10 @@ Enterprise mobile SDK path is intentionally stubbed for later.
   updated files`), schema-ordered entry detail, and a growing composer with
   model picker and file attachments.
 - **Glasses:** tasks → results → entry split/full-screen navigation over the
-  Even Hub bridge, with `TASKS` root label, windowed nav with `↑` / `↓`
-  overflow arrows, image headers for people/company logos, and `i/total`
-  counters.
+  Even Hub bridge, with windowed navs and `↑` / `↓` overflow arrows, image
+  headers for people/company logos, `i/total` entry counters, truncated
+  previews that expand to native-scroll text on click, full native-scroll
+  entry/chat containers, and a contextual New Task + Select Model menu.
 - **Live Autumn:** account task sync (`GET /task`), task prompts/responses and
   tool activity, credits, uploads (`draft` → `/upload` → `/task`), and an
   additive schema scaffold that works with arbitrary research outputs without

@@ -41,6 +41,29 @@ void main() {
     expect(texts[0].containsKey('textColor'), isFalse);
   });
 
+  test('page payload clamps create/rebuild content to the SDK limit', () {
+    final long = List<String>.filled(300, 'word').join(' ');
+    final payload = HudLayout.pagePayload(<HudTextContainer>[
+      HudTextContainer(
+        id: 1,
+        name: 'entry',
+        x: 0,
+        y: 72,
+        width: 576,
+        height: 216,
+        content: long,
+        capture: true,
+      ),
+    ]);
+    final texts = (payload['textObject'] as List).cast<Map<String, dynamic>>();
+    final content = texts.single['content'] as String;
+    expect(content.runes.length, lessThanOrEqualTo(hudPageContentLimit));
+    expect(content, endsWith('...'));
+    expect(clampHudText(long), long);
+    expect(clampHudText(long, maxChars: 20), endsWith('...'));
+    expect(clampHudText(long, maxChars: 20, keepTail: true), startsWith('...'));
+  });
+
   test('menu payload serializes contextual menu items', () {
     final payload = HudLayout.pagePayload(
       const <HudTextContainer>[

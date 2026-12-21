@@ -45,6 +45,8 @@ class AppState extends ChangeNotifier {
       ..onDiscardDraftTask = _discardHudDraftTask
       ..onSendNewTask = _sendHudNewTask
       ..onSendFollowUp = _sendHudFollowUp
+      ..currentModelTier = (() => version)
+      ..onSelectModelTier = setVersion
       ..onStopWorkingTask = stopHudTask
       ..onMicStart = _startHudMic
       ..onMicStop = _stopHudMic;
@@ -641,10 +643,13 @@ class AppState extends ChangeNotifier {
   }
 
   void setVersion(String value) {
-    if (!isKnownAutumnModelTier(value) || value == version) return;
-    version = value;
-    _store.setString(modelVersionStorageKey, value);
-    notifyListeners();
+    if (!isKnownAutumnModelTier(value)) return;
+    if (value != version) {
+      version = value;
+      _store.setString(modelVersionStorageKey, value);
+      notifyListeners();
+    }
+    if (_hud.isOpen) _hud.refreshMenu();
   }
 
   Future<void> _seedCannedTasks() async {

@@ -69,16 +69,28 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 - `zOrderIndex` is all-or-nothing per page and must be unique per container.
 - Content limits: create/rebuild ≤ 1000 chars, `textContainerUpgrade` ≤ 2000.
   A full-screen text container holds roughly 400–500 visible characters.
+  Overflowing capture text containers scroll natively in the host; the app
+  puts the complete text (clamped to 1999 UTF-8 bytes) in one container. Page
+  payloads clamp content to 999 UTF-8 bytes and the controller sends a
+  follow-up `textContainerUpgrade` for longer bodies/chat logs (simulator
+  enforces a 999-byte page content limit).
 
 ### Page payload used (`HudLayout.pagePayload`)
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
-page shape. The tasks and results split views both use two text containers:
-`nav` (`x=0`, width `navWidth`, border 1 / radius 4 / padding 6) and `preview`
-(`x=navWidth+4`,
-full height, capture 1). Results has no `counter`; the entry count appears only
-on the full-screen entry page. `menuObject` carries the contextual menu item
-`New Task` (id 1); tasks stay in the on-screen menu.
+page shape. The tasks split view uses two text containers: `nav` (`x=0`, width
+`navWidth`, border 1 / radius 4 / padding 6) and `preview` (`x=navWidth+4`,
+full height, capture 1). The results split view uses three text containers:
+`nav`, a pinned `previewhdr` (2-line header, `y=0`, height 68), and the
+capture `preview` body (`y=72`, height 216, truncated to the Preview chars
+setting and a 7-line window with `...` so swipes change rows; clicking expands
+it to the full native-scroll entry text and a second click opens the entry
+view); image rows add `previewimg`.
+Results has no `counter`; the entry count appears only on the full-screen entry
+page. `menuObject` root items are **New Task** (id 1) and **Select Model**
+(id 2); selecting Select Model rebuilds the page with tier items **Ranger**,
+**Scout**, **Magpie** (ids 100–102, active tier marked with `*`) plus **Back**
+(id 3). Tasks stay in the on-screen menu.
 
 ```json
 {
@@ -112,11 +124,11 @@ on the full-screen entry page. `menuObject` carries the contextual menu item
 The entry screen rebuilds to a pinned header (`containerID: 5`,
 `containerName: "profile"` or `"company"`, `508 × 68` without image / `430 × 68`
 beside image, showing name + first following field or headline/location), a
-7-line scrollable body container (`containerID: 3`, `"entry"`,
-`x=0, y=72, 576 × 216`, capture 1) holding all remaining fields/sources, and
-the top-right `counter` container (`6` / `counter`) showing `i/total`.
-Profile entries add the pinned `headshot` image container; company rows with a
-logo add `logo` (see [hud-ui.md](hud-ui.md)).
+native-scroll body container (`containerID: 3`, `"entry"`,
+`x=0, y=72, 576 × 216`, capture 1) holding all remaining fields/sources in one
+string, and the top-right `counter` container (`6` / `counter`) showing
+`i/total`. Profile entries add the pinned `headshot` image container; company
+rows with a logo add `logo` (see [hud-ui.md](hud-ui.md)).
 
 ### Image containers (profile headshots and company logos)
 
@@ -138,7 +150,13 @@ text container keeps `isEventCapture: 1`).
   z-order update, and `rebuildPageContainer` clears image containers. Stacking
   four preloaded frame containers therefore cannot animate by reordering them
   (and would consume all four image slots); cycling frames in one container via
-  `updateImageRawData` is the supported path.
+  `updateImageRawData` is the supported path. The chat footer uses the opposite
+  pattern for occlusion: two static black 284×68 image containers sit at
+  z-order 1–2 over the full-height chat text (z-order 0) and under the inset
+  footer (z-order 3) / hint (z-order 4), masking chat text that scrolls behind
+  the footer because text containers have no fill field; an empty full-screen
+  border container (z-order 5) keeps the rounded chat border visible above the
+  masks.
 - Wait ~100 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
   a time and await each. Since SDK `0.0.14`, calls are paced at a 100 ms floor;
@@ -168,12 +186,13 @@ brightness. If a future SDK adds shading, extend `HudTextContainer` and
 ```
 
 `containerID` and `containerName` must match the active page. The split view
-upgrades containers `1` (`nav`) and `2` (`preview`) separately on selection
-changes; the entry screen upgrades container `3` (`entry`) when paging or
-crossing into another entry. Profile entries also upgrade container `5`
-(`profile`, name/headline header) with text and container `4` (`headshot`) with
-image bytes; company entries with logos use container `5` (`company`) and
-container `4` (`logo`).
+upgrades containers `1` (`nav`), `7` (`previewhdr`), and `2` (`preview`)
+separately on selection changes. Entry bodies and chat history are sent as one
+full content string (clamped to 2000 chars) and then scroll natively in the
+host; model tier changes rebuild the current page so the contextual menu
+marker updates. Profile entries use container `5` (`profile`, name/headline
+header) and container `4` (`headshot`) with image bytes; company entries with
+logos use container `5` (`company`) and container `4` (`logo`).
 
 ## Events
 
@@ -199,7 +218,10 @@ container `4` (`logo`).
 Routing rules:
 
 - Text container capturing: single/double press → `sysEvent`; scroll reaching
-  top/bottom boundary → `textEvent` (eventType `1` top / `2` bottom).
+  top/bottom boundary → `textEvent` (eventType `1` top / `2` bottom). While an
+  overflowing capture container scrolls internally, no scroll events are sent
+  until the boundary is reached. Entry/chat ignore boundary events; Results
+  uses them to move the selected row.
 - List container capturing: single press selection → `listEvent`
   (`currentSelectItemIndex` / `currentSelectItemName`); double press →
   `sysEvent`.

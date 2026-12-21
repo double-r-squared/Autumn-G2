@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autumn_g2/hud/hud_text.dart';
+import 'package:autumn_g2/models/hud_layout.dart';
 import 'package:autumn_g2/models/saved_task.dart';
 import 'package:autumn_g2/services/autumn/autumn_models.dart';
 
@@ -132,8 +133,8 @@ void main() {
     final data = entryDataForRow(row);
     expect(data.header, 'Modal Labs\nStage: Series B');
     expect(data.lines.length, greaterThan(profileBodyMaxLines));
-    expect(entryMaxScrollOffset(data.lines, visibleLines: profileBodyMaxLines), greaterThan(0));
-    final text = data.lines.join('\n');
+    final text = entryBodyText(data.lines);
+    expect(text, data.lines.join('\n'));
     expect(text, isNot(contains('name\nModal Labs')));
     expect(text, contains('Description:'));
     expect(text, contains('training.'));
@@ -141,22 +142,10 @@ void main() {
     for (final line in data.lines) {
       expect(line.runes.length, lessThanOrEqualTo(entryLineMaxColumns));
     }
-    final first = entryWindowText(
-      data.lines,
-      0,
-      visibleLines: profileBodyMaxLines,
-    );
-    final last = entryWindowText(
-      data.lines,
-      entryMaxScrollOffset(data.lines, visibleLines: profileBodyMaxLines),
-      visibleLines: profileBodyMaxLines,
-    );
-    expect(first.split('\n').length, lessThanOrEqualTo(profileBodyMaxLines));
-    expect(last.split('\n').length, lessThanOrEqualTo(profileBodyMaxLines));
   });
 
-  test('entry scroll windows traverse all lines of a long value', () {
-    final long = List<String>.generate(200, (i) => 'finding-$i').join(' ');
+  test('entry body keeps all lines in one native-scroll string', () {
+    final long = List<String>.generate(50, (i) => 'finding-$i').join(' ');
     final row = AutumnRow.fromJson(<String, dynamic>{
       'name': <String, dynamic>{'value': 'Long Entry'},
       'stage': <String, dynamic>{'value': 'Seed'},
@@ -166,22 +155,61 @@ void main() {
     final data = entryDataForRow(row);
     expect(data.header, 'Long Entry\nStage: Seed');
     expect(data.lines.length, greaterThan(profileBodyMaxLines));
-    expect(data.lines.join('\n'), contains('Description: finding-0'));
-    final seen = <String>{};
-    final maxOffset = entryMaxScrollOffset(
-      data.lines,
-      visibleLines: profileBodyMaxLines,
+    final body = entryBodyText(data.lines);
+    expect(body, contains('Description: finding-0'));
+    expect(body, contains('finding-49'));
+    expect(body.runes.length, lessThanOrEqualTo(hudUpgradeContentLimit));
+  });
+
+  test('preview body truncates to the char budget and line window with ellipsis', () {
+    final lines = <String>[
+      'Line one has several words to wrap in the narrow preview pane',
+      'Line two keeps going with more details and source material',
+      'Line three has even more details that will not fit',
+      'Line four is far beyond the visible preview body height',
+    ];
+    final preview = entryPreviewBody(
+      lines,
+      maxChars: 120,
+      columns: 32,
+      maxLines: 7,
     );
-    for (var offset = 0; offset <= maxOffset; offset++) {
-      final window = entryWindowLines(
-        data.lines,
-        offset,
-        visibleLines: profileBodyMaxLines,
-      );
-      expect(window.length, lessThanOrEqualTo(profileBodyMaxLines));
-      seen.addAll(window);
+    expect(preview.runes.length, lessThanOrEqualTo(120));
+    expect(preview.split('\n').length, lessThanOrEqualTo(7));
+    expect(preview, endsWith('...'));
+    for (final line in preview.split('\n')) {
+      expect(line.runes.length, lessThanOrEqualTo(32));
     }
-    expect(data.lines.every(seen.contains), isTrue);
+
+    final short = entryPreviewBody(
+      const <String>['Short body'],
+      maxChars: 120,
+      columns: 32,
+      maxLines: 7,
+    );
+    expect(short, 'Short body');
+
+    final tiny = entryPreviewBody(
+      lines,
+      maxChars: 60,
+      columns: 32,
+      maxLines: 7,
+    );
+    expect(tiny.runes.length, lessThanOrEqualTo(60));
+    expect(tiny, endsWith('...'));
+  });
+
+  test('entry body clamps oversized text at the native upgrade limit', () {
+    final huge = List<String>.filled(400, 'long-field-value').join(' ');
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Huge Entry'},
+      'stage': <String, dynamic>{'value': 'Seed'},
+      'description': <String, dynamic>{'value': huge},
+    });
+    final data = entryDataForRow(row);
+    final body = entryBodyText(data.lines);
+    expect(body.runes.length, lessThanOrEqualTo(hudUpgradeContentLimit));
+    expect(body, endsWith('...'));
   });
 
   test('company logo rows build a header, logo image, and skip header fields', () {
@@ -315,21 +343,7 @@ void main() {
     expect(joined, isNot(contains('https://')));
     expect(joined, isNot(contains('website')));
 
-    final maxOffset = entryMaxScrollOffset(
-      data.lines,
-      visibleLines: profileBodyMaxLines,
-    );
-    expect(maxOffset, greaterThan(0));
-    for (var offset = 0; offset <= maxOffset; offset++) {
-      expect(
-        entryWindowLines(
-          data.lines,
-          offset,
-          visibleLines: profileBodyMaxLines,
-        ).length,
-        lessThanOrEqualTo(profileBodyMaxLines),
-      );
-    }
+    expect(entryBodyText(data.lines), contains('NOTES'));
 
     final preview = resultsPreview(row, 0, 3);
     expect(preview, startsWith('Claude Shannon'));
@@ -368,9 +382,12 @@ void main() {
     );
     expect(lines, contains('/ Find graph theory researchers'));
     expect(lines, contains('> Found 16 rows.'));
-    final text = chatPageText(chatWindowLines(lines, 0));
-    expect(text, '/ Find graph theory researchers\n> Found 16 rows.\n');
+    final text = chatPageText(lines);
+    expect(text, '/ Find graph theory researchers\n> Found 16 rows.');
     expect(text, isNot(contains('/ Waiting input...')));
+    final tail = chatPageText(List<String>.filled(400, 'chat-line-value'));
+    expect(tail.runes.length, lessThanOrEqualTo(hudUpgradeContentLimit));
+    expect(tail, startsWith('...'));
     final footer = chatFooterText(working: false);
     final footerSplit = footer.split('\n');
     expect(footerSplit, hasLength(2));
@@ -382,7 +399,7 @@ void main() {
     expect(chatDivider, '─' * 28);
     expect(chatDivider, isNot(contains('-')));
 
-    final working = chatPageText(chatWindowLines(lines, 0));
+    final working = chatPageText(lines);
     expect(working, text);
     expect(working, isNot(contains('Working')));
     final workingFooter = chatFooterText(working: true, dividerStep: 5);

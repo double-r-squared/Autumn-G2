@@ -15,34 +15,45 @@ Tasks (split view) ──click──► Results (split view) ──click──�
       └────────double-click──────────┘
 ```
 
-Contextual menu (`menuObject`) carries only **New Task** for now; it opens the
-draft task composer. Task switching stays in the on-screen menu because that
-menu is effectively unbounded while the contextual menu is capped at 10 items.
+Contextual menu (`menuObject`) starts with **New Task** and **Select Model**.
+Choosing Select Model rebuilds the page with a picker list (**Ranger**,
+**Scout**, **Magpie**, active tier marked with `*`, plus **Back**); picking a
+tier updates the same persisted model version used by the phone composer
+picker and returns the menu to its root items. New Task opens the draft task
+composer. Task switching stays in the on-screen menu because that menu is
+effectively unbounded while the contextual menu is capped at 10 items.
 Double-click no longer closes the HUD; display power is left to the
 host/contextual menu.
 
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
-| Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names | Scroll: change task (wraps); click: open task results; double-click ignored |
-| Results | Row titles, windowed | Selected row summary / profile preview (no entry counter) | Scroll: change row (wraps); click: open entry at top; double-click: back to tasks |
-| Entry | Pinned header: name + first following param (no image needed) | Scrollable body with every other field (7-line window) | Scroll: one line at a time; past bottom opens next entry at top and updates header, past top opens previous entry at bottom (wraps); double-click: back to results; click ignored |
-| Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras | Same line scrolling/cross-entry controls as Entry; header stays pinned |
-| Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) | Same line scrolling/cross-entry controls as Entry; logo stays pinned |
+| Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names (unchanged) | Scroll: change task (wraps); click: open task results; double-click ignored |
+| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); click: expand preview to the full scrollable body, click again: open entry; double-click: back to tasks |
+| Entry | Pinned header: name + first following param (no image needed) | One native-scroll body with every other field | Scroll: native host scrolling inside the body (no cross-entry jumps); double-click: back to results; click opens chat |
+| Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras in one native-scroll container | Same native scrolling; header stays pinned |
+| Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) in one native-scroll container | Same native scrolling; logo stays pinned |
 
-- Scroll events are boundary `textEvent`s (`1` = top, `2` = bottom) and wrap
-  around lists so every swipe moves the selection.
-- Entries keep **all** data lines in memory and scroll a visible line window
-  (10 lines generic, 7 lines with pinned profile/company header) one line per
-  scroll; chat keeps the full history and scrolls an 8-line window line by
-  line, starting at the newest lines.
-- Entry scrolling is continuous across entries: scrolling past the last line
-  opens the next entry at its first line; scrolling up past the first line
-  opens the previous entry at its last window. With multiple rows, boundaries
-  wrap around.
-- On returning to results, the results selection follows the row most recently
-  viewed in the entry. Opening HUD normally lands on **Tasks** with the active
-  phone task selected; **Show on glasses** deep-links to that task's Results at
-  the chosen row.
+- Text containers holding overflowing content scroll **natively in the host**
+  when they capture events (`isEventCapture: 1`). The app keeps the complete
+  body/chat text in that one container and never fakes line-by-line scrolling
+  by swapping windowed content. The host emits boundary `textEvent`s (`1` =
+  top, `2` = bottom) only when the user scrolls past the end; Entry ignores
+  them so scrolling never jumps pages.
+- Entry bodies and chat history are clamped to the SDK `textContainerUpgrade`
+  2000-character limit (entry bodies truncate with `...`; chat keeps the tail
+  with a leading `...`). Initial page create/rebuild payloads are clamped to
+  the 1000-character limit and immediately upgraded to the full text when
+  needed.
+- Results previews keep the same pinned two-line header for every template,
+  but their body starts truncated to the **Preview chars** setting (and a
+  7-line preview window) with a trailing `...` so it fits without scrolling
+  and a swipe moves directly to the next/previous row. Clicking the preview
+  expands its body in place to the full native-scroll entry text; clicking
+  again opens the full-screen entry page, and changing rows resets the preview
+  to its truncated form. The Tasks preview stays a compact task summary (title,
+  result count, first four entry names).
+- Opening HUD normally lands on **Tasks** with the active phone task selected;
+  **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
   flight.
 - With no tasks, the tasks split view opens with `(no tasks)` and a "No tasks
@@ -56,10 +67,9 @@ host/contextual menu.
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
-| Text-only Results | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Results with image | `4` / `previewimg` | `x=138, y=6, 64 × 64` default | none | 0 |
-| Results with image | `7` / `previewhdr` | `x=210, y=0, 310 × 68` default | none, padding 6 | 0 |
-| Results with image | `2` / `preview` | `x=132, y=72, 444 × 216` default | none, padding 6 | 1 |
+| Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
+| Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
+| Results body | `2` / `preview` | `x=navWidth+4, y=72, previewWidth × 216` default | none, padding 6 | 1 |
 | Entry header | `5` / `profile` or `company` | `x=0, y=0, 508 × 68` (or `x=78` beside a 64px image) | capture 0, padding 6; name + first following param (or headline/location) |
 | Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
 | Entry | `3` / `entry` | `x=0, y=72, 576 × 216` | none, padding 6; capture 1 |
@@ -73,16 +83,17 @@ up to 9 lines; Tasks nav windows to 6 rows. Results preview titles/headers use
 the full width to the right edge—there is no `counter` in Results anymore; the
 `i/total` entry counter appears only on the full-screen Entry page.
 
-Results rows with a headshot or company logo use the same image + header +
-body layout as the expanded entry, just sized inside the preview pane: the
-image sits top-left, the header (name + headline or name + location) aligns
-beside it, and the top-level details continue in the preview body below. The
-preview keeps its top-level summary fields rather than duplicating every entry
-field. Selecting a row updates the header/body via `textContainerUpgrade`; if
-the selected row changes between image/no-image layouts the page rebuilds.
-Brightness polish: the Results nav container is created with `textColor: 2`
-(dimmed) while the preview/entry stays default brightness 4; returning to the
-Tasks screen rebuilds the nav with default brightness 4.
+Results previews use the same pinned header + body layout as the expanded
+entry for every template, just sized inside the preview pane: the image (when
+present) sits top-left, the two-line header aligns beside it or spans the
+preview width, and the body holds the remaining fields/sources truncated to the
+**Preview chars** setting and 7-line window with a trailing `...` (so it does
+not require scrolling to change rows). Selecting a row updates the nav, header,
+and body via `textContainerUpgrade`; if the selected row changes between
+image/no-image layouts the page rebuilds. The Tasks preview stays a compact
+summary. Brightness polish: the Results nav container is created with
+`textColor: 2` (dimmed) while the preview/entry stays default brightness 4;
+returning to the Tasks screen rebuilds the nav with default brightness 4.
 
 Exactly one container per page captures events. Selection changes on results
 and page/entry changes inside the entry view use `textContainerUpgrade` on the
@@ -95,28 +106,29 @@ open uses `createStartUpPageContainer`.
 
 Every full-screen entry keeps the same pinned header/body layout: a 64×64
 image beside a two-line header when one is available, otherwise the header
-centered at `x=0` left of the counter; the 7-line scrollable body sits
-underneath at `y=72`. Generic rows put the title plus the first following
-field (`Label: value`, truncated to fit) in the header and scroll every other
-field/source below; when scrolling past the body bottom the next entry opens at
-top and its header updates in place.
+centered at `x=0` left of the counter; one native-scroll body sits underneath
+at `y=72` with the complete text (no line window). Generic rows put the title
+plus the first following field (`Label: value`, truncated to fit) in the
+header and put every other field/source in the body; profile and company rows
+use the same header/body structure. Scroll boundary events do not swap entries;
+use double-click to return to Results.
 
 | Container | `containerID` / name | Position / size | Notes |
 | --- | --- | --- | --- |
 | Image | `4` / `headshot` (person) or `logo` (company) | `x=6, y=6, 64 × 64` | PNG bytes sent after page create/rebuild via `updateImageRawData` |
 | Header text | `5` / `profile` (person/generic) or `company` (company) | `x=78` with image or `x=0` without, `width=508` without image / `430` with, `y=0, height 68` | capture 0, padding 6; generic: name + first field; person: name + headline; company: name + location |
-| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; scrolls a 7-line window over all remaining body lines; company body omits logo + name/title keys |
+| Entry body text | `3` / `entry` | `x=0, y=72, 576 × 216` | capture 1, padding 6; one native-scroll container with all remaining body lines; company body omits logo + name/title keys |
 | Entry counter | `6` / `counter` | `x=512, y=0, 64 × 40` | capture 0, padding 6; `i/total` entry position |
 
 When a profile or company has no loaded image, the header uses the width left
-of the counter (`x=0, width=508`) and only header + body + counter text
-containers are created. Window changes update both `profile` and `entry` via
-`textContainerUpgrade`; crossing to another profile updates the header/body
-text and sends new headshot bytes
-(serial `updateImageRawData`) when the image changes. If the container set
-changes (image ↔ no image), the controller uses rebuild. Image sends wait
-100 ms after create/rebuild and are additive to the text HUD, so text remains
-usable if the host rejects an image. See `HudImageRenderer` in
+of the counter (`x=0, width=508`) and header + body + counter text containers
+are created. The body is a single native-scroll container; selecting a
+different model tier from the contextual menu rebuilds the current page so the
+`*` menu marker updates. Selecting Select Model or a tier rebuilds the
+current page so the contextual menu swaps between root and picker items. If
+the container set changes (image ↔ no image), the controller uses rebuild.
+Image sends wait 100 ms after create/rebuild and are additive to the text HUD,
+so text remains usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
 
 `textColor` (brightness 0–4) is omitted on the Tasks nav, preview, entry,
@@ -181,7 +193,10 @@ The footer animations are text-only and use no image containers or spinner.
 ## Text budget
 
 - Canvas content limit for create/rebuild is 1000 chars/bytes; `updateText`
-  allows 2000.
+  allows 2000. The app clamps page payloads to 999 UTF-8 bytes and upgrades to
+  1999 UTF-8 bytes so simulator/firmware byte limits are never exceeded;
+  longer bodies or chat logs get a follow-up `textContainerUpgrade` with the
+  full clamped text so native scrolling has everything that fits.
 - Results nav shows a window of up to 7 rows around the active item; the Tasks
   root nav windows to 6 rows. Rows are prefixed with `> ` when active,
   truncated dynamically from menu width (max 24 characters per label), and use
@@ -192,8 +207,11 @@ The footer animations are text-only and use no image containers or spinner.
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
-- The contextual menu carries only `New Task`; task switching stays on-screen
-  (unbounded task menu).
+- The contextual menu has two levels: **New Task** + **Select Model** at the
+  root, then **Ranger / Scout / Magpie** (with `*` on the active tier) + **Back**
+  after choosing Select Model; task switching stays on-screen (unbounded task
+  menu). The phone composer picker and glasses menu share the same persisted
+  model tier.
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research
@@ -201,12 +219,12 @@ The footer animations are text-only and use no image containers or spinner.
   doctoral ancestry samples exercise this with schema-shaped outputs (local
   live references stay in gitignored `web/dev/reference/`); known person/company
   templates still layer their richer layouts on top.
-- Results preview shows `Title` (truncated to the available preview width,
-  now that the counter is gone) plus the first non-title fields for text-only
-  rows, truncated to 330 characters. Image rows split into a two-line header
-  beside the image (name + headline, or name + location) and a body with the
-  top-level summary fields; both are truncated to the preview budget.
-- Entries always use the pinned header + scrollable 7-line body window. Generic
+- Results preview keeps the full entry's pinned two-line header and shows the
+  remaining body fields/sources truncated to the **Preview chars** setting and
+  a 7-line window (with trailing `...`), so it fits without native scrolling;
+  swiping changes rows. The same slider continues to control the compact Tasks
+  preview.
+- Entries always use the pinned header + one native-scroll body. Generic
   fields render inline as `Label: value` (humanized labels, e.g. `Studies graph
   theory: match`), with title + first field in the header and every other
   field/source in the scrolling body; long lines wrap at 62 columns. The entry
@@ -215,11 +233,19 @@ The footer animations are text-only and use no image containers or spinner.
   about prose (no "about" label), use `EXPERIENCE` / `EDUCATION` / `NOTES`
   headings with hyphen bullets, and omit links/sources/website from the glasses
   entry.
-- Chat history keeps all lines in memory and scrolls an 8-line window one line
-  at a time; it starts at the newest lines. Entry scrolling is line-by-line
-  across the whole entry and crosses to the next/previous entry at the bottom
-  and top. The waiting input footer has no timer; the timer appears only while
-  the agent is working.
+- Chat history keeps all lines in one full-height native-scroll text container
+  (no line-by-line window swaps); the pinned footer and hint stack above it
+  using `zOrderIndex`. Because SDK 0.0.16 has no container fill field, two
+  opaque black 284×68 image containers (`chat-mask-l`/`chat-mask-r`, inset 4px,
+  z-order 1–2) sit between the chat text (z-order 0) and footer text (z-order
+  3) / hint (z-order 4) so text scrolled underneath the footer is hidden while
+  the full-height chat container remains scrollable. The footer text container
+  is inset 4px (`x=4, y=220, 568 × 68`, padding 4) and an empty
+  `chat-border` container (`16`, z-order 5) redraws the full-screen rounded
+  border above the masks so the border stays visible around the footer. The host's native scroll
+  starts at the top; when content exceeds 2000 characters the tail is shown
+  with a leading `...`. The waiting input footer has no timer; the timer
+  appears only while the agent is working.
 - Entry labels and source URLs are flattened to one line; field values keep
   line breaks.
 - Row title resolution prefers `title`, `name`, `company`, `person`, or
@@ -230,8 +256,8 @@ The footer animations are text-only and use no image containers or spinner.
 ## Extensible entry model
 
 `lib/hud/hud_text.dart` maps every row into continuous entry data via
-`HudEntryData` (always a pinned two-line header + line list) and window helpers
-(`entryWindowLines` / `entryWindowText`). Generic rows use
+`HudEntryData` (always a pinned two-line header + line list) and
+`entryBodyText` (full native-scroll body text with limit clamping). Generic rows use
 `HudEntryDocument` with `HudEntrySection` groups (optional heading + blocks);
 profile rows map through `AutumnProfileSchema` to dedicated profile data with
 headline, inline all-caps metadata, dissolved prose and bullet sections.
@@ -371,12 +397,13 @@ approximates nutshell's FK Grotesk.
   - **Glasses layout**: collapsible card modeled on nutshell-G2's layout card
     with sliders for **Menu width** (60–240 px, step 4, default 128 px) and
     **Preview chars** (60–400, step 10, default 330). Menu label truncation is
-    derived from the menu width; changes persist and are pushed to an open HUD
-    after a 300 ms debounce via `rebuildPageContainer` so the nav/preview
-    container geometry updates.
+    derived from the menu width; Preview chars truncates the results preview
+    body (with `...`) and the Tasks preview. Changes persist and are pushed to
+    an open HUD after a 300 ms debounce via `rebuildPageContainer` so the
+    nav/preview container geometry updates.
   - Controls shown only in dev mode: **Reload canned response** card. Model
     tier is no longer in Settings; it lives in the task composer picker and
-    persists locally.
+    the glasses contextual menu, and persists locally.
   - Storage: saved tasks (titles, custom-title/prompted flags, prompts, rows,
     output kind, errors), theme preference, API key, and layout knobs persist
     across reloads on web through `lib/services/storage/` (memory fallback

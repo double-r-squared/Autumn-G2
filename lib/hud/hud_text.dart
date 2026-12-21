@@ -17,6 +17,7 @@ const int entryTitleMaxChars = 50;
 const int profileHeaderNameMaxChars = 28;
 const int profileHeaderHeadlineMaxChars = 48;
 const int profileBodyMaxLines = 7;
+const int previewBodyMaxLines = 7;
 const int profileEntryImageSize = 64;
 
 String oneLine(String value) {
@@ -451,24 +452,8 @@ List<String> chatContentLines({
   return lines;
 }
 
-int chatMaxScrollOffset(List<String> contentLines) =>
-    contentLines.length <= chatPageContentLines
-        ? 0
-        : contentLines.length - chatPageContentLines;
-
-List<String> chatWindowLines(List<String> contentLines, int offset) {
-  if (contentLines.isEmpty) return const <String>[];
-  final start = offset.clamp(0, chatMaxScrollOffset(contentLines));
-  final end = start + chatPageContentLines > contentLines.length
-      ? contentLines.length
-      : start + chatPageContentLines;
-  return contentLines.sublist(start, end);
-}
-
-String chatPageText(List<String> contentChunk) {
-  if (contentChunk.isEmpty) return '';
-  return '${contentChunk.join('\n')}\n';
-}
+String chatPageText(List<String> contentLines) =>
+    clampHudText(contentLines.join('\n'), keepTail: true);
 
 String chatFooterText({
   required bool working,
@@ -849,34 +834,53 @@ List<String> _bulletLines(String item) {
   ];
 }
 
-int entryMaxScrollOffset(
-  List<String> lines, {
-  int visibleLines = entryVisibleLines,
-}) =>
-    lines.length <= visibleLines ? 0 : lines.length - visibleLines;
+String entryBodyText(List<String> lines) => clampHudText(lines.join('\n'));
 
-List<String> entryWindowLines(
-  List<String> lines,
-  int offset, {
-  int visibleLines = entryVisibleLines,
+String entryPreviewBody(
+  List<String> lines, {
+  required int maxChars,
+  required int columns,
+  int maxLines = previewBodyMaxLines,
 }) {
-  if (lines.isEmpty) return const <String>[];
-  final start = offset.clamp(
-    0,
-    entryMaxScrollOffset(lines, visibleLines: visibleLines),
-  );
-  final end = start + visibleLines > lines.length
-      ? lines.length
-      : start + visibleLines;
-  return lines.sublist(start, end);
+  final wrapped = <String>[];
+  for (final line in lines) {
+    if (line.trim().isEmpty) {
+      wrapped.add('');
+    } else {
+      wrapped.addAll(_wrapLine(line, maxColumns: columns));
+    }
+  }
+  final full = wrapped.join('\n');
+  if (wrapped.length <= maxLines && full.runes.length <= maxChars) {
+    return full;
+  }
+  if (maxChars <= 3) return truncate(full, maxChars);
+
+  final kept = <String>[];
+  var used = 0;
+  for (final line in wrapped) {
+    if (kept.length >= maxLines) break;
+    final extra = kept.isEmpty ? 0 : 1;
+    if (used + extra + line.runes.length > maxChars - 3) break;
+    kept.add(line);
+    used += extra + line.runes.length;
+  }
+  if (kept.isEmpty) return truncate(wrapped.first, maxChars);
+
+  final last = kept.removeLast();
+  final prefix = kept.isEmpty ? '' : '${kept.join('\n')}\n';
+  final lastBudget = maxChars - prefix.runes.length;
+  final widthBudget = columns < lastBudget ? columns : lastBudget;
+  final clipped = _clipWithEllipsis(last, widthBudget);
+  return '$prefix$clipped';
 }
 
-String entryWindowText(
-  List<String> lines,
-  int offset, {
-  int visibleLines = entryVisibleLines,
-}) =>
-    entryWindowLines(lines, offset, visibleLines: visibleLines).join('\n');
+String _clipWithEllipsis(String value, int maxChars) {
+  final runes = value.runes.toList();
+  if (maxChars <= 3) return String.fromCharCodes(runes.take(maxChars));
+  if (runes.length <= maxChars - 3) return '$value...';
+  return '${String.fromCharCodes(runes.take(maxChars - 3))}...';
+}
 
 List<List<String>> _entrySegments(HudEntryDocument document) {
   final segments = <List<String>>[];

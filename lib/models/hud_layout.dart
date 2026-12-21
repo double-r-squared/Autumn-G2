@@ -1,3 +1,61 @@
+import 'dart:convert';
+
+const int hudPageContentLimit = 999;
+const int hudUpgradeContentLimit = 1999;
+
+String clampHudText(
+  String value, {
+  int maxChars = hudUpgradeContentLimit,
+  bool keepTail = false,
+}) {
+  if (utf8.encode(value).length <= maxChars) return value;
+  final runes = value.runes.toList();
+  if (maxChars <= 3) {
+    final budget = maxChars;
+    final out = <String>[];
+    var used = 0;
+    if (keepTail) {
+      for (var i = runes.length - 1; i >= 0; i--) {
+        final ch = String.fromCharCode(runes[i]);
+        final len = utf8.encode(ch).length;
+        if (used + len > budget) break;
+        out.add(ch);
+        used += len;
+      }
+      return out.reversed.join();
+    }
+    for (final rune in runes) {
+      final ch = String.fromCharCode(rune);
+      final len = utf8.encode(ch).length;
+      if (used + len > budget) break;
+      out.add(ch);
+      used += len;
+    }
+    return out.join();
+  }
+  final budget = maxChars - 3;
+  final out = <String>[];
+  var used = 0;
+  if (keepTail) {
+    for (var i = runes.length - 1; i >= 0; i--) {
+      final ch = String.fromCharCode(runes[i]);
+      final len = utf8.encode(ch).length;
+      if (used + len > budget) break;
+      out.add(ch);
+      used += len;
+    }
+    return '...${out.reversed.join()}';
+  }
+  for (final rune in runes) {
+    final ch = String.fromCharCode(rune);
+    final len = utf8.encode(ch).length;
+    if (used + len > budget) break;
+    out.add(ch);
+    used += len;
+  }
+  return '${out.join()}...';
+}
+
 class HudLayout {
   HudLayout._();
 
@@ -20,6 +78,10 @@ class HudLayout {
     for (var i = 0; i < containers.length; i++) {
       final container = containers[i];
       final json = container.toJson();
+      json['content'] = clampHudText(
+        container.content,
+        maxChars: hudPageContentLimit,
+      );
       if (hasZOrder) {
         json['zOrderIndex'] = container.zOrder ?? i;
       }
@@ -42,6 +104,10 @@ class HudLayout {
     final textObjects = <Map<String, dynamic>>[];
     for (var i = 0; i < textContainers.length; i++) {
       final json = textContainers[i].toJson();
+      json['content'] = clampHudText(
+        textContainers[i].content,
+        maxChars: hudPageContentLimit,
+      );
       if (hasZOrder) {
         json['zOrderIndex'] = textContainers[i].zOrder ?? i;
       }
