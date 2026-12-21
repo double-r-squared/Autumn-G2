@@ -1,6 +1,6 @@
 const String autumnApiBase = String.fromEnvironment(
   'AUTUMN_API_BASE',
-  defaultValue: 'https://api.autumn.ai',
+  defaultValue: 'https://autumn-g2-proxy.roadview.workers.dev',
 );
 
 String autumnApiUrl(String path) {

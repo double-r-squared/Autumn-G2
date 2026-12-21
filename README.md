@@ -94,18 +94,19 @@ shows/hides the HUD.
 
 ### Live Autumn API in the browser/WebView
 
-`api.autumn.ai` only allows CORS from `https://platform.autumn.ai`; local
-WebView requests need the bundled dev proxy:
+`api.autumn.ai` only allows CORS from `https://platform.autumn.ai`; live
+builds default to the hosted Cloudflare Worker proxy
+(`https://autumn-g2-proxy.roadview.workers.dev`, source in
+[`worker/`](worker/)). Local dev can use the bundled proxy instead:
 
 ```bash
 npm run proxy       # terminal 1: http://127.0.0.1:8787 -> api.autumn.ai
-npm run dev:live    # terminal 2: dev server pointed at the proxy
+npm run dev:live    # terminal 2: dev server pointed at the local proxy
 npm run sim         # terminal 3
 ```
 
 Then save an API key in **Settings** and turn **Use canned response** off.
-A hosted/released WebView needs a hosted proxy or an Autumn CORS allowlist
-entry — see [`docs/autumn.md`](docs/autumn.md) and
+See [`docs/autumn.md`](docs/autumn.md) and
 [`docs/dev-loop.md`](docs/dev-loop.md) for details, dev hooks, and hardware/QR
 testing.
 

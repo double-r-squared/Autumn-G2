@@ -52,13 +52,15 @@ RUST_LOG=debug evenhub-simulator http://127.0.0.1:5173
 
 Autumn's API only permits CORS from `https://platform.autumn.ai`, so direct
 browser/WebView calls from `http://127.0.0.1:5173` fail at preflight/fetch even
-with a valid key. Use the bundled local proxy for development:
+with a valid key. Live builds default to the hosted Cloudflare Worker proxy
+`https://autumn-g2-proxy.roadview.workers.dev` (source in `worker/`). For
+offline/local development against the bundled proxy:
 
 ```bash
 # Terminal 1 — forwards /task, /tasks, /upload, /credits with local CORS headers
 npm run proxy   # node tool/autumn_proxy.mjs -> http://127.0.0.1:8787
 
-# Terminal 2 — Flutter dev server pointed at the proxy
+# Terminal 2 — Flutter dev server pointed at the local proxy
 npm run dev:live
 # flutter run -d web-server --web-port 5173 --web-hostname 127.0.0.1 \
 #   --dart-define=AUTUMN_API_BASE=http://127.0.0.1:8787
@@ -67,10 +69,8 @@ npm run dev:live
 Then in Settings paste the API key and turn **Use canned response** off (both
 persist locally). The Tasks root shows **Live Autumn account** with Refresh and
 loads `GET /task`; tasks without cached rows load `/task/{id}/output` on open.
-The proxy binds `127.0.0.1`; for real hardware or a released WebView, host a
-proxy reachable from the device or add the WebView origin to Autumn's CORS
-allowlist. `AUTUMN_API_BASE` overrides the default `https://api.autumn.ai` for
-both `HttpAutumnApi` and `HttpAutumnCreditsApi`.
+`AUTUMN_API_BASE` overrides the default proxy URL for both `HttpAutumnApi` and
+`HttpAutumnCreditsApi`.
 
 Notes:
 

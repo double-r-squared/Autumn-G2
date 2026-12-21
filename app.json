@@ -2,7 +2,7 @@
   "package_id": "com.doublersquared.autumng2",
   "edition": "202601",
   "name": "Autumn G2",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "min_app_version": "2.2.10",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
@@ -11,6 +11,7 @@
       "name": "network",
       "desc": "Connects to the Autumn API when you add an API key for live research tasks.",
       "whitelist": [
+        "https://autumn-g2-proxy.roadview.workers.dev",
         "https://api.autumn.ai"
       ]
     },

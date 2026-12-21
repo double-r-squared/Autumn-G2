@@ -4,7 +4,7 @@
 
 - **Package ID:** `com.doublersquared.autumng2`
 - **Name:** Autumn G2
-- **Version:** 0.1.2
+- **Version:** 0.1.3
 - **Tagline:** Autumn research, at a glance on Even G2
 - **Store icon:** `assets/evenhub-icon.png` — 24×24 PNG direct downscale of the current pixelated Autumn AI logo (`assets/logo.png`), keeping its green-on-transparent image.
 - **Entrypoint:** `index.html`
@@ -28,7 +28,7 @@ This beta build includes local sample tasks for evaluation. Add your own Autumn 
 
 ## Permissions
 
-- **network** (`https://api.autumn.ai`) — live Autumn API requests when an API key is saved.
+- **network** (`https://autumn-g2-proxy.roadview.workers.dev`, `https://api.autumn.ai`) — live Autumn API requests through the hosted Cloudflare proxy when an API key is saved.
 - **g2-microphone** — glasses microphone control while holding to talk.
 
 ## Beta distribution notes

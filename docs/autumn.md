@@ -10,8 +10,9 @@ results → one scrollable entry page with all fields for the selected row (see
 `AutumnApi` (`lib/services/autumn/autumn_api.dart`) has two implementations
 behind one interface:
 
-- `HttpAutumnApi` — live `https://api.autumn.ai` client (base overridable via
-  `--dart-define=AUTUMN_API_BASE=...`, shared by `HttpAutumnCreditsApi`).
+- `HttpAutumnApi` — live client through the hosted Cloudflare proxy
+  (`https://autumn-g2-proxy.roadview.workers.dev` by default; base overridable
+  via `--dart-define=AUTUMN_API_BASE=...`, shared by `HttpAutumnCreditsApi`).
 - `FixtureAutumnApi` — canned response loaded over HTTP from
   `/dev/autumn_response.json` (default in dev, toggleable in Settings; the
   choice persists under `autumn:use-fixture`).
@@ -19,20 +20,26 @@ behind one interface:
 `AppState` picks the implementation on first run. Switching the canned
 response switch or changing the API key while live resets the client.
 
-### Browser CORS and the dev proxy
+### Browser CORS and the hosted proxy
 
 `api.autumn.ai` answers CORS preflights only for allowed origins
 (`https://platform.autumn.ai` at the time of testing); it returns
 `access-control-allow-origin` only for that origin and otherwise rejects with
-`Disallowed CORS origin`. A browser/WebView page served from
-`http://127.0.0.1:5173` therefore sees `ClientException: Failed to fetch` even
-with a valid key. `tool/autumn_proxy.mjs` is a local dev proxy on
-`http://127.0.0.1:8787` that forwards `/task`, `/tasks`, `/upload`, and
-`/credits` to `https://api.autumn.ai`, adds CORS headers for local dev, and
-preserves `X-API-Key`. Run it with `npm run proxy` and start Flutter with
-`AUTUMN_API_BASE=http://127.0.0.1:8787` (`npm run dev:live`). A released
-WebView/hosted build needs either a hosted proxy or an Autumn CORS allowlist
-entry for its origin; the API key and endpoints themselves work.
+`Disallowed CORS origin`. A browser/WebView page therefore needs a proxy that
+forwards the API paths with permissive CORS headers.
+
+- **Hosted beta/live proxy:** `https://autumn-g2-proxy.roadview.workers.dev`
+  (Cloudflare Worker in `worker/`, deployed with
+  `wrangler deploy` from `worker/`). It forwards `/task`, `/tasks`, `/upload`,
+  and `/credits` to `https://api.autumn.ai`, forwards `X-API-Key` unchanged,
+  and exposes CORS headers. This is the default `autumnApiBase`; the origin is
+  in `app.json` `network.whitelist`.
+- **Local dev proxy:** `tool/autumn_proxy.mjs` listens on
+  `http://127.0.0.1:8787` with the same path forwarding and CORS headers. Run
+  it with `npm run proxy` and start Flutter with
+  `AUTUMN_API_BASE=http://127.0.0.1:8787` (`npm run dev:live`).
+
+No API key is stored in the proxy; callers send their own `X-API-Key` header.
 
 ## Live API flow
 

@@ -43,7 +43,7 @@ void main() {
     expect(captured.headers['X-API-Key'], 'test_key');
     expect(
       captured.url.toString(),
-      'https://api.autumn.ai/task/task-1/output?limit=100',
+      'https://autumn-g2-proxy.roadview.workers.dev/task/task-1/output?limit=100',
     );
     expect(output.kind, 'person');
     expect(output.rows, hasLength(1));
@@ -80,7 +80,7 @@ void main() {
 
     expect(
       captured.url.toString(),
-      'https://api.autumn.ai/task/srv1?wait=0',
+      'https://autumn-g2-proxy.roadview.workers.dev/task/srv1?wait=0',
     );
     expect(task.message, 'Done');
     expect(task.prompts, <String>['Build a sample graph theory table']);
@@ -114,7 +114,7 @@ void main() {
     final tasks = await api.listTasks(limit: 20);
 
     expect(captured.headers['X-API-Key'], 'test_key');
-    expect(captured.url.toString(), 'https://api.autumn.ai/task?limit=20');
+    expect(captured.url.toString(), 'https://autumn-g2-proxy.roadview.workers.dev/task?limit=20');
     expect(tasks, hasLength(1));
     expect(tasks.single.id, 'srv1');
     expect(tasks.single.name, 'Cascadia Graph Theory Researchers');
@@ -148,7 +148,7 @@ void main() {
     );
 
     final body = jsonDecode(captured.body) as Map<String, dynamic>;
-    expect(captured.url.toString(), 'https://api.autumn.ai/task');
+    expect(captured.url.toString(), 'https://autumn-g2-proxy.roadview.workers.dev/task');
     expect(body['prompt'], 'Enrich leads');
     expect(body['version'], 'scout');
     expect(body['task_id'], 'draft-1');
@@ -180,7 +180,7 @@ void main() {
     final draftId = await api.createDraft(name: 'Leads');
     expect(draftId, 'draft-1');
     expect(requests.first.method, 'POST');
-    expect(requests.first.url.toString(), 'https://api.autumn.ai/tasks/draft');
+    expect(requests.first.url.toString(), 'https://autumn-g2-proxy.roadview.workers.dev/tasks/draft');
     expect(requests.first.headers['X-API-Key'], 'test_key');
     expect(jsonDecode(requests.first.body)['name'], 'Leads');
 
@@ -191,7 +191,7 @@ void main() {
     final request = requests.last;
     expect(
       request.url.toString(),
-      'https://api.autumn.ai/upload?task_id=draft-1&filename=leads.csv',
+      'https://autumn-g2-proxy.roadview.workers.dev/upload?task_id=draft-1&filename=leads.csv',
     );
     expect(request.headers['X-API-Key'], 'test_key');
     expect(request.headers['Content-Type'], 'application/octet-stream');

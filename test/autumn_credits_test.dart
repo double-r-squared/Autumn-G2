@@ -53,7 +53,7 @@ void main() {
 
     final credits = await api.fetch('autumn_test_key');
 
-    expect(captured.url.toString(), 'https://api.autumn.ai/credits');
+    expect(captured.url.toString(), 'https://autumn-g2-proxy.roadview.workers.dev/credits');
     expect(captured.headers['X-API-Key'], 'autumn_test_key');
     expect(credits.creditsRemaining, 250);
     expect(credits.creditsUsed, 50);
