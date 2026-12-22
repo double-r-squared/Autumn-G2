@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/images/image_loader.dart';
 import '../theme/autumn_theme.dart';
 
 class ProfileHeadshot extends StatelessWidget {
@@ -45,7 +46,7 @@ class ProfileHeadshot extends StatelessWidget {
     final url = imageUrl?.trim() ?? '';
     if (url.isEmpty) return fallback;
     final image = Image.network(
-      Uri.base.resolve(url).toString(),
+      resolveAppAssetUri(url).toString(),
       width: size,
       height: size,
       fit: fit,

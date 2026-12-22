@@ -1422,7 +1422,7 @@ void main() {
     expect(chat.borderRadius, 0);
     expect(chat.textColor, 4);
     expect(chat.zOrder, 0);
-    expect(chat.height, 216);
+    expect(chat.height, 224);
     expect(chat.content, '/ Find researchers\n> Found 1 result.');
     expect(chat.content, isNot(contains('/ Waiting input...')));
     final chatFooter = pageContainer(glasses.lastPage, 'chat-footer');

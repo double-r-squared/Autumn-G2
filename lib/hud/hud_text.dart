@@ -8,9 +8,11 @@ import '../services/autumn/company_schema.dart';
 import '../services/autumn/entry_scaffold.dart';
 import '../services/autumn/profile_schema.dart';
 
-const int navWindow = 7;
+const int navWindow = 8;
 const int taskNavWindow = 6;
 const int navMaxChars = 24;
+const int _navArrowWidthPx = 11;
+const int _navTextPaddingPx = 6;
 const int entryVisibleLines = 10;
 const int entryLineMaxColumns = 62;
 const int entryTitleMaxChars = 50;
@@ -47,6 +49,7 @@ String windowedNav(
   int active, {
   int window = navWindow,
   int maxChars = navMaxChars,
+  int navWidth = 0,
   bool showSelection = true,
 }) {
   if (labels.isEmpty) return '(no results)';
@@ -62,17 +65,25 @@ String windowedNav(
   if (end == count && start > 0) start -= 1;
 
   final lines = <String>[];
-  if (start > 0) lines.add(_centeredNavGlyph('↑', maxChars));
+  if (start > 0) lines.add(_centeredNavGlyph('↑', maxChars, navWidth));
   for (var i = start; i < end; i++) {
     final prefix = showSelection && i == index ? '> ' : '   ';
     lines.add('$prefix${truncate(oneLine(labels[i]), maxChars)}');
   }
-  if (end < count) lines.add(_centeredNavGlyph('↓', maxChars));
+  if (end < count) lines.add(_centeredNavGlyph('↓', maxChars, navWidth));
 
   return lines.join('\n');
 }
 
-String _centeredNavGlyph(String glyph, int maxChars) {
+String _centeredNavGlyph(String glyph, int maxChars, int navWidth) {
+  if (navWidth > 0) {
+    final targetLeft = (navWidth - _navArrowWidthPx) ~/ 2;
+    final spaces = ((targetLeft - _navTextPaddingPx) / _g2SpacePx)
+        .round()
+        .clamp(0, 999)
+        .toInt();
+    return '${' ' * spaces}$glyph';
+  }
   final columnChars = 2 + maxChars;
   final pad = ((columnChars - glyph.runes.length) ~/ 2)
       .clamp(0, 999)
@@ -287,7 +298,7 @@ List<String> _prefixWrappedLines(
   final wrapped = _wrapText(text, maxColumns: columns - 2);
   final out = <String>[];
   for (var i = 0; i < wrapped.length; i++) {
-    out.add('${i == 0 ? prefix : '  '}${wrapped[i]}');
+    out.add('${i == 0 ? prefix : '   '}${wrapped[i]}');
   }
   if (out.length > maxLines) {
     final clipped = out.take(maxLines).toList();

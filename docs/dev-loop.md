@@ -142,10 +142,11 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
    `RebuildPageContainer` (nav textColor 4 + selected preview; no counter in
-   results). With 16 entries the nav windows to 7 rows (max 9 lines with
+   results). With 16 entries the nav windows to 8 rows (max 10 lines with
    arrows, no host scrollbar) and shows a centered `↓` glyph at the bottom
    initially, `↑` above and `↓` below when scrolled into the middle, and `↑`
-   at the top when at the end. Every results preview uses the pinned
+   at the top when at the end; arrows are centered against the actual nav
+   width. Every results preview uses the pinned
    `previewhdr` (7) + `preview` body (2) layout mirroring the entry, wrapped
    at the preview column width and truncated to the Preview chars setting and
    7-line window with `...`, with `previewimg` (4) when a headshot/logo is
@@ -171,10 +172,12 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 4. In entry, the full body text sits in container 3 and the host scrolls it
    natively one line per swipe; hitting the bottom boundary advances to the
    next entry (in place, wrapping). Chat history is a
-   single native-scroll container ending above the footer divider; the
-   full-size `chat-footer` container pads the footer to the bottom with blank
-   lines, draws the frame, and uses dimmer textColor than the history; no image
-   masks are used. The Tasks/Results nav has experimental ordered-dithered
+   single native-scroll container ending exactly at the footer top (height
+   224px, aligned with the 8 blank footer lines + padding) so the last line is
+   not clipped early; the full-size `chat-footer` container pads the footer to
+   the bottom with blank lines, draws the frame, and uses dimmer textColor than
+   the history; chat continuation lines use three spaces to align with the
+   `/ ` / `> ` prefix text; no image masks are used. The Tasks/Results nav has experimental ordered-dithered
    white/transparent gradient images underneath the menu at top and bottom
    (64px, inset 1px, rounded outer corners); the max-brightness white dither
    pixels match the nav text brightness (textColor 4) so the dots blend with

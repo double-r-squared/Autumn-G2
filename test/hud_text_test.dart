@@ -9,22 +9,26 @@ void main() {
   test('windowed nav marks the active row and shows arrows for overflow', () {
     final labels = List<String>.generate(12, (i) => 'Row $i');
 
-    final first = windowedNav(labels, 0);
+    final first = windowedNav(labels, 0, navWidth: 160);
     expect(first, contains('> Row 0'));
     expect(first, contains('   Row 1'));
     expect(first, contains('↓'));
     expect(first, isNot(contains('↑')));
+    expect(first.split('\n').length, 10);
 
-    final middle = windowedNav(labels, 6);
+    final middle = windowedNav(labels, 6, navWidth: 160);
     expect(middle, contains('> Row 6'));
     expect(middle, contains('↑'));
     expect(middle, contains('↓'));
     expect(middle.split('\n').length, lessThanOrEqualTo(10));
+    expect(middle.split('\n').where((line) => line.startsWith('>')).length, 1);
 
     for (final arrow in <String>['↑', '↓']) {
       final line = middle.split('\n').firstWhere((line) => line.contains(arrow));
-      expect(line, startsWith(' '));
+      expect(line, '${' ' * 14}$arrow');
     }
+    final narrow = windowedNav(labels, 0, navWidth: 148);
+    expect(narrow.split('\n').last, '${' ' * 12}↓');
   });
 
   test('truncate keeps short strings and ellipsizes long ones', () {
@@ -403,6 +407,15 @@ void main() {
     );
     expect(lines, contains('/ Find graph theory researchers'));
     expect(lines, contains('> Found 16 rows.'));
+    final wrapped = chatContentLines(
+      prompts: const <String>[
+        'Find graph theory researchers working across Cascadia and nearby '
+        'institutions with detailed profile links and sources for each person',
+      ],
+      responses: const <String>[],
+    );
+    expect(wrapped.first, startsWith('/ '));
+    expect(wrapped.skip(1).every((line) => line.startsWith('   ')), isTrue);
     final text = chatPageText(lines);
     expect(text, '/ Find graph theory researchers\n> Found 16 rows.');
     expect(text, isNot(contains('/ Waiting input...')));

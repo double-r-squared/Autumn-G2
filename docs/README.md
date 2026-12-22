@@ -167,7 +167,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    next entry at the bottom boundary and expanded preview focus advances to the
    next/previous entry while keeping focus. Chat is a single scrollable history
    container above a dimmer
-   full-size footer frame; no image masks are used there. The Tasks/Results nav
+   full-size footer frame; no image masks are used there. Chat history ends
+   exactly at the footer top (224px) and wrapped chat lines align under the
+   turn text with three-space indentation. The Tasks/Results nav
    menus use an experimental ordered-dithered white/transparent gradient
    underneath the nav at top and bottom (64px, inset 1px, hugging the rounded
    border): max-brightness white pixels at the edge thin to transparent holes

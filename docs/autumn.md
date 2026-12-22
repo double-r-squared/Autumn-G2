@@ -233,10 +233,12 @@ elsewhere):
   metadata and the latest message; once finished it shows the saved `answer`
   (or latest `message`) as selectable AI response text. This task/response UI
   is intentionally phone-only for now.
-- **Canned multi-task dev state**: in canned/dev mode, the app auto-seeds all
-  three local fixtures together as saved tasks when no task has rows:
-  **Cascadia Graph Theory Researchers** (16 rows), **Sample Doctoral Ancestry
-  Tree** (15 rows), and the **people profile sample** (12 rows).
+- **Canned multi-task dev state**: in canned/dev mode, the app seeds/refreshes
+  all three local fixtures as saved tasks: **Cascadia Graph Theory
+  Researchers** (16 rows), **Sample Doctoral Ancestry Tree** (15 rows), and the
+  **people profile sample** (12 rows). Existing sample tasks are updated in
+  place on launch from their fixtures (matched by prompt/title) so stale saved
+  rows do not persist across fixture updates; user-created tasks are preserved.
   `?seed=1` triggers seeding explicitly; connecting the bridge / `openHud()`
   ensures the fixtures are seeded before opening the HUD. The glasses root task
   list
@@ -333,7 +335,9 @@ Margaret Hamilton, and Tim Berners-Lee). The first six have headshots at
 `profile_marie_curie.png`, and `profile_albert_einstein.png` (downloaded
 public-domain Wikimedia portraits, center cropped to 160×160, converted to
 grayscale) referenced as `/dev/profile_*.png`; phone images and HUD
-`ImageLoader` resolve relative to the app base URL. The remaining six omit
+`ImageLoader` resolve leading-slash local asset paths relative to the app base
+URL (`resolveAppAssetUri`), so packaged builds served under a path still find
+the bundled fixtures and images. The remaining six omit
 `image_url` and use initials fallbacks on the phone / text-only profile headers
 on the glasses.
 The 12 rows overflow the 8-row HUD results window so the centered `↑` / `↓`

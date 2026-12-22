@@ -97,9 +97,11 @@ host/contextual menu.
 The Tasks root no longer has a `tasks-title` container: New Task lives in the
 contextual menu and the task menu starts at `y=0` with full height. Both left
 menus share the same on-screen geometry (`x=0`, `width=navWidth`, border 1,
-radius 4, padding 6). Results nav lists window to 7 rows and add centered `↑` / `↓`
+radius 4, padding 6). Results nav lists window to 8 rows and add centered `↑` / `↓`
 glyph rows when entries exist above or below the window (matching nutshell-G2),
-up to 9 lines; Tasks nav windows to 6 rows. Results preview titles/headers use
+up to 10 lines; Tasks nav windows to 6 rows. Arrow rows are centered in the
+actual `navWidth` using the G2 space/glyph pixel metrics so they stay centered
+when the menu width changes. Results preview titles/headers use
 the full width to the right edge—there is no `counter` in Results anymore; the
 `i/total` entry counter appears only on the full-screen Entry page.
 
@@ -232,13 +234,15 @@ container 9 / 10 while active.
   1999 UTF-8 bytes so simulator/firmware byte limits are never exceeded;
   longer bodies or chat logs get a follow-up `textContainerUpgrade` with the
   full clamped text so native scrolling has everything that fits.
-- Results nav shows a window of up to 7 rows around the active item; the Tasks
+- Results nav shows a window of up to 8 rows around the active item; the Tasks
   root nav windows to 6 rows. Rows are prefixed with `> ` when active and
   three spaces when inactive so the first label character aligns across
   selector/no-selector rows, truncated dynamically from menu width (max 24
-  characters per label), and use
-  centered `↑` / `↓` overflow markers (at most 9 lines on Results, 8 on Tasks,
-  fitting inside the padded menu without a host scrollbar).
+  characters per label), and use centered `↑` / `↓` overflow markers
+  (at most 10 lines on Results, 8 on Tasks, fitting inside the padded menu
+  without a host scrollbar). Chat continuation lines are indented with three
+  spaces so wrapped chat text aligns with the text after the `/ ` or `> `
+  turn prefix.
 - Task preview keeps the task name to one line at 444px (cut with `...` if
   needed), puts the result count (`16 results`) on a second line underneath,
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`
@@ -272,16 +276,18 @@ container 9 / 10 while active.
   headings with hyphen bullets, and omit links/sources/website from the glasses
   entry.
 - Chat history keeps all lines in one native-scroll text container
-  (`x=0, y=0, 576 × 216`, textColor 4, z-order 0). The full-size `chat-footer`
-  container (`x=0, y=0, 576 × 288`, border 1, radius 12, padding 8, z-order 1)
-  draws the rounded frame and pads the footer to the bottom with 8 blank lines
-  before the divider/status, so its transparent upper area leaves the history
-  visible while the history viewport ends above the divider. Footer text is
-  dimmer (textColor 2) than chat history, and `chat-hint` (z-order 2,
-  textColor 1) sits at bottom-right. No image masks are used; the host's
-  native scroll starts at the top, and when content exceeds 2000 characters
-  the tail is shown with a leading `...`. The waiting input footer has no
-  timer; the timer appears only while the agent is working.
+  (`x=0, y=0, 576 × 224`, textColor 4, z-order 0) ending exactly at the footer
+  top (`224 = 8px padding + 8 blank lines × 27px`) so the last visible chat
+  line is not clipped early. The full-size `chat-footer` container
+  (`x=0, y=0, 576 × 288`, border 1, radius 12, padding 8, z-order 1) draws the
+  rounded frame and pads the footer to the bottom with 8 blank lines before
+  the divider/status, so its transparent upper area leaves the history visible
+  while the history viewport ends exactly where the footer content begins.
+  Footer text is dimmer (textColor 2) than chat history, and `chat-hint`
+  (z-order 2, textColor 1) sits at bottom-right. No image masks are used; the
+  host's native scroll starts at the top, and when content exceeds 2000
+  characters the tail is shown with a leading `...`. The waiting input footer
+  has no timer; the timer appears only while the agent is working.
 - Entry labels and source URLs are flattened to one line; field values keep
   line breaks.
 - Row title resolution prefers `title`, `name`, `company`, `person`, or

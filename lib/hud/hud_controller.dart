@@ -54,9 +54,11 @@ class HudController {
   static const int _chatId = 3;
   static const int _composeId = 7;
   static const int _chatFooterId = 9;
-  static const int _chatFooterHeight = 72;
+  static const int _chatLinePx = 27;
   static const int _chatFooterPadding = 8;
   static const int _chatFooterBlankLines = 8;
+  static const int _chatFooterTop =
+      _chatFooterPadding + _chatFooterBlankLines * _chatLinePx;
   static const int _chatHintId = 13;
   static const int _navFadeTopId = 14;
   static const int _navFadeBottomId = 15;
@@ -1267,7 +1269,7 @@ class HudController {
         x: 0,
         y: 0,
         width: HudLayout.canvasWidth,
-        height: HudLayout.canvasHeight - _chatFooterHeight,
+        height: _chatFooterTop,
         content: _chatPageText(),
         capture: true,
         borderWidth: 0,
@@ -1296,9 +1298,9 @@ class HudController {
         id: _chatHintId,
         name: 'chat-hint',
         x: hintX,
-        y: _chatFooterPadding + (_chatFooterBlankLines + 1) * 27,
+        y: _chatFooterTop + _chatLinePx,
         width: hintWidth,
-        height: 27,
+        height: _chatLinePx,
         content: hint,
         padding: 0,
         textColor: 1,
@@ -1801,6 +1803,7 @@ class HudController {
       _taskIndex,
       window: taskNavWindow,
       maxChars: _layout.navMaxChars,
+      navWidth: _layout.navWidth,
     );
   }
 
@@ -1844,6 +1847,7 @@ class HudController {
       _rows.map((row) => row.title).toList(),
       _rowIndex,
       maxChars: _layout.navMaxChars,
+      navWidth: _layout.navWidth,
     );
   }
 

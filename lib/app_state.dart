@@ -87,6 +87,7 @@ class AppState extends ChangeNotifier {
   int _previewChars = HudLayoutConfig.defaultPreviewChars;
   int _taskSequence = 0;
   Future<void>? _cannedSeedFuture;
+  bool _cannedSeedDone = false;
   bool _stopHudRequested = false;
   bool _fetchingHudRows = false;
   bool _disposed = false;
@@ -236,6 +237,7 @@ class AppState extends ChangeNotifier {
     _tasks.clear();
     _taskSequence = 0;
     _activeTaskId = null;
+    _cannedSeedDone = false;
     _saveTasks();
   }
 
@@ -662,7 +664,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _runAutostart() async {
-    if (useFixture && (_tasks.isEmpty || _tasks.every((c) => c.rows.isEmpty))) {
+    if (useFixture) {
       await _ensureCannedTasks();
     }
     final activeId =
@@ -673,15 +675,14 @@ class AppState extends ChangeNotifier {
 
   Future<void> _ensureCannedTasks() {
     if (!useFixture) return Future<void>.value();
-    if (_tasks.any((item) => item.rows.isNotEmpty)) {
-      return Future<void>.value();
-    }
     final pending = _cannedSeedFuture;
     if (pending != null) return pending;
+    if (_cannedSeedDone) return Future<void>.value();
     final future = _seedAllCannedTasks();
     _cannedSeedFuture = future;
     return future.whenComplete(() {
       if (identical(_cannedSeedFuture, future)) _cannedSeedFuture = null;
+      _cannedSeedDone = true;
     });
   }
 
@@ -706,28 +707,59 @@ class AppState extends ChangeNotifier {
       final prompts = info.prompts.isNotEmpty
           ? List<String>.from(info.prompts)
           : <String>[fallbackPrompt];
-      final item = SavedTask(
-        id: 'task-${now.microsecondsSinceEpoch}-$_taskSequence',
-        title: (promptName != null && promptName.isNotEmpty)
-            ? promptName
-            : _taskTitleFromPrompt(fallbackPrompt),
-        hasPrompted: true,
-        prompts: prompts,
-        rows: output.rows,
-        outputKind: output.kind,
-        lastMessage: info.message,
-        answer: info.answer,
-        toolCalls: info.toolCalls,
-        toolNames: info.toolNames,
-        responses: info.responses,
-        activityGroups: info.activityGroups,
-        creditsUsed: info.creditsUsed,
-        elapsedSeconds: info.elapsedSeconds,
-        schema: output.schema,
-        createdAt: now,
-        updatedAt: now,
+      final title = (promptName != null && promptName.isNotEmpty)
+          ? promptName
+          : _taskTitleFromPrompt(fallbackPrompt);
+      final existingIndex = _tasks.indexWhere(
+        (item) =>
+            (item.prompts.isNotEmpty && item.prompts.first == fallbackPrompt) ||
+            (!item.titleCustomized &&
+                promptName != null &&
+                promptName.isNotEmpty &&
+                item.title == promptName),
       );
-      _tasks.insert(0, item);
+      if (existingIndex >= 0) {
+        final existing = _tasks[existingIndex];
+        existing.title = existing.titleCustomized ? existing.title : title;
+        existing.hasPrompted = true;
+        existing.isDraft = false;
+        existing.prompts = prompts;
+        existing.rows = output.rows;
+        existing.outputKind = output.kind;
+        existing.error = null;
+        existing.lastMessage = info.message;
+        existing.answer = info.answer;
+        existing.toolCalls = info.toolCalls;
+        existing.toolNames = info.toolNames;
+        existing.responses = info.responses;
+        existing.activityGroups = info.activityGroups;
+        existing.creditsUsed = info.creditsUsed;
+        existing.elapsedSeconds = info.elapsedSeconds;
+        existing.remoteRowCount = null;
+        existing.schema = output.schema;
+        existing.updatedAt = now;
+      } else {
+        final item = SavedTask(
+          id: 'task-${now.microsecondsSinceEpoch}-$_taskSequence',
+          title: title,
+          hasPrompted: true,
+          prompts: prompts,
+          rows: output.rows,
+          outputKind: output.kind,
+          lastMessage: info.message,
+          answer: info.answer,
+          toolCalls: info.toolCalls,
+          toolNames: info.toolNames,
+          responses: info.responses,
+          activityGroups: info.activityGroups,
+          creditsUsed: info.creditsUsed,
+          elapsedSeconds: info.elapsedSeconds,
+          schema: output.schema,
+          createdAt: now,
+          updatedAt: now,
+        );
+        _tasks.insert(0, item);
+      }
       _saveTasks();
     } on Object {
       // A missing local fixture should not block the HUD from opening.
@@ -999,7 +1031,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> openHud() async {
-    if (useFixture && _tasks.every((item) => item.rows.isEmpty)) {
+    if (useFixture) {
       await _ensureCannedTasks();
     }
     final activeId =

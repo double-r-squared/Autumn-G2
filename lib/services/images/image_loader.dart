@@ -7,6 +7,18 @@ abstract class ImageLoader {
   void dispose();
 }
 
+/// Resolves app-relative asset paths (including canned `/dev/...` paths)
+/// against the app base URL so packaged builds served under a path still find
+/// the bundled fixtures and images.
+Uri resolveAppAssetUri(String url, {Uri? base}) {
+  final trimmed = url.trim();
+  final origin = base ?? Uri.base;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return origin.resolve(trimmed.substring(1));
+  }
+  return origin.resolve(trimmed);
+}
+
 class HttpImageLoader implements ImageLoader {
   final http.Client _client;
   final Map<String, Uint8List> _cache = <String, Uint8List>{};
@@ -20,7 +32,7 @@ class HttpImageLoader implements ImageLoader {
     final cached = _cache[key];
     if (cached != null) return cached;
     try {
-      final response = await _client.get(Uri.base.resolve(key));
+      final response = await _client.get(resolveAppAssetUri(key));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final bytes = response.bodyBytes;
       if (bytes.isEmpty) return null;
