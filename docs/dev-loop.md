@@ -187,8 +187,9 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu
    `New Task` starts the draft composer; `Select Model` opens the separate
-   `model-picker` container (scroll moves selection, click applies, double-click
-   cancels) and returns to the previous screen.
+   `model-picker` container (just Ranger/Scout/Magpie; `>` points at the
+   selection, active tier bracketed, no instructions; scroll moves selection,
+   click applies, double-click cancels) and returns to the previous screen.
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
 7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;

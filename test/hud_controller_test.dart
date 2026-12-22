@@ -1255,17 +1255,15 @@ void main() {
     expect(picker.id, 17);
     expect(picker.capture, isTrue);
     expect(picker.borderWidth, 1);
-    expect(picker.content, contains('Select Model'));
-    expect(picker.content, contains('> Ranger *'));
-    expect(picker.content, contains('   Scout'));
-    expect(picker.content, contains('   Magpie'));
-    expect(picker.content, contains('Tap: select'));
-    expect(picker.content, contains('Double-tap: back'));
+    expect(picker.content, '> [Ranger]\n   Scout\n   Magpie');
+    expect(picker.content, isNot(contains('Select Model')));
+    expect(picker.content, isNot(contains('Tap: select')));
+    expect(picker.content, isNot(contains('Double-tap: back')));
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(glasses.updates[17], contains('> Scout'));
-    expect(glasses.updates[17], contains('   Ranger *'));
+    expect(glasses.updates[17], contains('   [Ranger]'));
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(glasses.updates[17], contains('> Magpie'));
@@ -1283,12 +1281,12 @@ void main() {
       'Select Model',
     ]);
 
-    // Reopen, verify current marker, then double-click cancels.
+    // Reopen, verify current bracket, then double-click cancels.
     glasses.emit(GlassesEventKind.menu, 2);
     await settle();
     await settle();
     picker = pageContainer(glasses.lastPage, 'model-picker');
-    expect(picker.content, contains('> Scout *'));
+    expect(picker.content, '   Ranger\n> [Scout]\n   Magpie');
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
     await settle();

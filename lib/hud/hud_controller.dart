@@ -763,16 +763,13 @@ class HudController {
 
   String _modelPickerText() {
     final current = currentModelTier?.call() ?? autumnModelTiers.first.id;
-    final lines = <String>['Select Model', ''];
+    final lines = <String>[];
     for (var i = 0; i < autumnModelTiers.length; i++) {
       final tier = autumnModelTiers[i];
       final marker = i == _modelPickerIndex ? '> ' : '   ';
-      final active = tier.id == current ? ' *' : '';
-      lines.add('$marker${tier.label}$active');
+      final label = tier.id == current ? '[${tier.label}]' : tier.label;
+      lines.add('$marker$label');
     }
-    lines.add('');
-    lines.add('Tap: select');
-    lines.add('Double-tap: back');
     return lines.join('\n');
   }
 

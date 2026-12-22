@@ -92,8 +92,9 @@ Results has no `counter`; the entry count appears only on the full-screen entry
 page. `menuObject` stays flat with root items **New Task** (id 1) and
 **Select Model** (id 2) — the SDK supports only first-level menu items (max 10,
 no submenus). Selecting Select Model opens a separate on-screen `model-picker`
-text container (`17`, `150,24, 276 × 240`, capture 1) listing **Ranger**,
-**Scout**, **Magpie** (active tier marked with `*`); scroll moves `>`, click
+text container (`17`, `150,24, 276 × 240`, capture 1) listing just **Ranger**,
+**Scout**, **Magpie**; `>` points at the picker selection and the active tier
+is bracketed (`[Ranger]`), with no title/instructions. Scroll moves `>`, click
 selects, double-click cancels. Tasks stay in the on-screen menu.
 
 ```json
@@ -200,8 +201,8 @@ brightness. If a future SDK adds shading, extend `HudTextContainer` and
 upgrades containers `1` (`nav`), `7` (`previewhdr`), and `2` (`preview`)
 separately on selection changes. Entry bodies and chat history are sent as one
 full content string (clamped to 2000 chars) and then scroll natively in the
-host; model tier changes rebuild the current page so the contextual menu
-marker updates. Profile entries use container `5` (`profile`, name/headline
+host; closing the model picker rebuilds the previous screen. Profile entries
+use container `5` (`profile`, name/headline
 header) and container `4` (`headshot`) with image bytes; company entries with
 logos use container `5` (`company`) and container `4` (`logo`).
 

@@ -18,8 +18,10 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 Contextual menu (`menuObject`) starts with **New Task** and **Select Model**.
 The SDK's contextual menu is flat first-level items only (max 10, no nested
 submenus), so selecting Select Model opens a separate on-screen `model-picker`
-container listing **Ranger**, **Scout**, **Magpie** (active tier marked with
-`*`), with scroll to move `>` and click/double-click to select/cancel. Picking a
+container listing just **Ranger**, **Scout**, **Magpie** (no title or
+instructions; `>` points at the highlighted tier and the currently active tier
+is bracketed, e.g. `> [Ranger]`), with scroll to move `>` and click/double-click
+to select/cancel. Picking a
 tier updates the same persisted model version used by the phone composer
 picker and returns to the previous screen. New Task opens the draft task
 composer. Task switching stays in the on-screen menu because that menu is
@@ -156,10 +158,10 @@ Use double-click to return to Results.
 
 When a profile or company has no loaded image, the header uses the width left
 of the counter (`x=0, width=508`) and header + body + counter text containers
-are created. The body is a single native-scroll container; selecting a
-different model tier from the contextual menu rebuilds the current page so the
-`*` marker updates. Selecting Select Model opens the separate on-screen
-`model-picker` container and returns to the previous screen on select/cancel.
+are created. The body is a single native-scroll container. Selecting Select
+Model opens the separate on-screen `model-picker` container (model names only;
+`>` highlights the picker selection and the active tier is bracketed); closing
+it rebuilds the previous screen.
 If the container set changes (image ↔ no image), the controller uses rebuild.
 Image sends wait 100 ms after create/rebuild and are additive to the text HUD,
 so text remains usable if the host rejects an image. See `HudImageRenderer` in
@@ -250,10 +252,11 @@ container 9 / 10 while active.
   the host's scrollbar. The Tasks screen has no task-position counter.
 - The contextual menu has **New Task** + **Select Model** only; Select Model
   opens the separate `model-picker` container (`17`, `150,24, 276 × 240`,
-  capture 1, border 1/radius 4) with Ranger / Scout / Magpie (active tier `*`),
-  scroll to move `>` and click to select or double-click to cancel. Task
-  switching stays on-screen (unbounded task menu). The phone composer picker
-  and glasses picker share the same persisted model tier.
+  capture 1, border 1/radius 4) with just Ranger / Scout / Magpie: `>` points
+  at the picker selection and the active tier is bracketed (`[Ranger]`), no
+  title or instructions; scroll moves `>`, click selects, double-click
+  cancels. Task switching stays on-screen (unbounded task menu). The phone
+  composer picker and glasses picker share the same persisted model tier.
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research
