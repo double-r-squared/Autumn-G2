@@ -53,8 +53,8 @@ host/contextual menu.
   and a swipe moves directly to the next/previous row. Clicking the preview
   expands its body in place to the full native-scroll entry text, draws a
   `preview-border` (`1px`, radius 4) around the whole preview pane (header +
-  content), lowers the left menu border to 0, and dims the menu text to
-  brightness 1; clicking again opens the full-screen entry page, double-click
+  content) and lowers the left menu border to 0; clicking again opens the
+  full-screen entry page, double-click
   while expanded returns to the collapsed menu-focused preview, and changing
   rows resets the preview, border, and menu styling. While expanded, hitting
   the bottom/top scroll boundary moves to the next/previous entry and keeps
@@ -63,10 +63,12 @@ host/contextual menu.
 - Menu gradient experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
   image containers (`14`/`15`, inset 1px, `(navWidth-2) × 64`, rounded outer
   corners, z-order **underneath** the nav: 0/1 vs nav 2) carry an
-  ordered-dithered (Bayer 4×4) white-on-transparent gradient: brightest white
-  (`255`) pixels at the screen edge thinning to transparent holes inward, so
-  the dimmed nav text sits on top of the bright dither. Nav text is dimmed
-  below the gradient peak (`textColor: 3` on Tasks, `2`/`1` on Results).
+  ordered-dithered (Bayer 4×4) white-on-transparent gradient. The "on" pixels
+  are max brightness white (`255`) and the nav text is max brightness
+  (`textColor: 4`) so the dither and text have the same brightness/color and
+  the dots do not stand out as a cover layer; transparent holes let the black
+  background through and thin out inward. No smooth alpha gradient or solid
+  mask is used.
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -79,13 +81,14 @@ host/contextual menu.
 
 | Screen | `containerID` / name | Position / size | Border | `isEventCapture` |
 | --- | --- | --- | --- | --- |
-| Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
-| Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered white/transparent gradient PNG with rounded outer corners, underneath nav (z-order 0/1; nav z2) | 0 |
-| Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 (width 0 + textColor 1 while preview is expanded) | 0 |
+| Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6, textColor 4 | 0 |
+| Tasks root | `2` / `preview` | `x=navWidth+4, y=0, previewWidth × 288` default | none, padding 6 | 0 |
+| Tasks/Results capture box | `18` / `capture` | `x=0, y=0, 576 × 288` | none, padding 0, empty content | 1 while the collapsed menu/preview is shown |
+| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered white/transparent gradient PNG with rounded outer corners, underneath nav (z-order 0/1; nav z2), white matches text brightness | 0 |
+| Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6, textColor 4 (width 0 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
-| Results body | `2` / `preview` | `x=navWidth+4, y=72, previewWidth × 216` default | none, padding 6 | 1 |
+| Results body | `2` / `preview` | `x=navWidth+4, y=72, previewWidth × 216` default | none, padding 6 | 1 only while preview is expanded |
 | Expanded preview border | `8` / `preview-border` | `x=navWidth+4, y=0, previewWidth × 288` | width 1, color 8, radius 4, padding 0 | 0 |
 | Entry header | `5` / `profile` or `company` | `x=0, y=0, 508 × 68` (or `x=78` beside a 64px image) | capture 0, padding 6; name + first following param (or headline/location) |
 | Entry | `6` / `counter` | `x=512, y=0, 64 × 40` | none, padding 6 | 0 |
@@ -105,12 +108,23 @@ entry for every template, just sized inside the preview pane: the image (when
 present) sits top-left, the two-line header aligns beside it or spans the
 preview width, and the body holds the remaining fields/sources truncated to the
 **Preview chars** setting and 7-line window with a trailing `...` (so it does
-not require scrolling to change rows). Selecting a row updates the nav, header,
-and body via `textContainerUpgrade`; if the selected row changes between
-image/no-image layouts the page rebuilds. The Tasks preview stays a compact
-summary. Brightness polish: the Results nav container is created with
-`textColor: 2` (dimmed) while the preview/entry stays default brightness 4;
-returning to the Tasks screen rebuilds the nav with default brightness 4.
+not require scrolling to change rows). Preview rows are wrapped from the
+original fields at the preview column width (not re-wrapped from 62-column
+full-screen lines), and expanding keeps the same body container geometry
+(`y=72, height 216, padding 6`) while reflowing at that same preview width, so
+text does not shift or pick up unexpected host wrapping. Selecting a row
+updates the nav, header, and body via `textContainerUpgrade`; if the selected
+row changes between image/no-image layouts the page rebuilds. The Tasks preview
+stays a compact summary, wrapped/truncated to the same preview column width.
+Brightness: the Results nav uses `textColor: 4` to match the max-brightness
+dither pixels; preview/entry stays default brightness 4.
+
+While the Results preview is collapsed (and on Tasks), the visible text
+containers have `isEventCapture: 0` and the empty full-canvas `capture` box
+(`18`) is the only capture container, so scrolling the menu list updates the
+preview content without host scroll movement/jump. Expanding the preview moves
+capture to the `preview` body so the host can natively scroll it, and removes
+the `capture` box; collapsing swaps it back.
 
 Exactly one container per page captures events. Selection changes on results
 and page/entry changes inside the entry view use `textContainerUpgrade` on the
@@ -149,11 +163,11 @@ Image sends wait 100 ms after create/rebuild and are additive to the text HUD,
 so text remains usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
 
-`textColor` (brightness 0–4) is omitted on the Tasks nav, preview, entry,
-header, and counter containers so the host defaults to brightness 4.
-The Results nav is the one exception: it is dimmed to `textColor: 2` while the
-preview is focused, then rebuilt at brightness 4 when double-clicking back to
-Tasks. SDK `0.0.16` has no container fill/shading field; the palette uses
+`textColor` (brightness 0–4) is omitted on the preview, entry, header, and
+counter containers so the host defaults to brightness 4. The Tasks/Results nav
+containers also use brightness 4 so the ordered-dither gradient pixels (white
+255) match the text brightness instead of appearing as a brighter/darker cover
+layer. SDK `0.0.16` has no container fill/shading field; the palette uses
 borders and layout, and `HudTextContainer` can carry a future shading field
 when the SDK adds one.
 

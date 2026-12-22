@@ -231,21 +231,25 @@ String taskPreview(
   int index,
   int total, {
   int maxChars = HudLayoutConfig.defaultPreviewChars,
+  int? columns,
   bool working = false,
   String workingLabel = 'Working...',
 }) {
   final count = item.resultCount;
-  final title = truncate(oneLine(item.title), 44);
+  final title = truncate(oneLine(item.title), columns ?? 44);
   final countLine = working
       ? workingLabel
       : '$count ${count == 1 ? 'result' : 'results'}';
+  final nameMax = columns == null
+      ? 38
+      : (columns - 2 < 8 ? 8 : columns - 2);
   final names = item.rows
       .map(
         (row) => truncate(
           oneLine(
             AutumnEntryScaffold.fromRow(row, schema: item.schema).title,
           ),
-          38,
+          nameMax,
         ),
       )
       .where((name) => name.isNotEmpty)
@@ -520,6 +524,7 @@ String composeReviewFooter({required bool cancelSelected}) {
 String draftComposerText({
   required String prompt,
   required bool review,
+  int columns = 46,
 }) {
   final text = prompt.trim();
   final lines = <String>['New task', ''];
@@ -530,7 +535,7 @@ String draftComposerText({
       _prefixWrappedLines(
         text,
         '· ',
-        columns: 46,
+        columns: columns,
         maxLines: 3,
       ),
     );
@@ -656,9 +661,10 @@ HudEntryData entryDataForRow(
   AutumnRow row, {
   String? kind,
   AutumnSchema? schema,
+  int columns = entryLineMaxColumns,
 }) {
   final profile = AutumnProfileSchema.tryParse(row, outputKind: kind);
-  if (profile != null) return _profileEntryData(profile);
+  if (profile != null) return _profileEntryData(profile, columns: columns);
   final company = AutumnCompanySchema.parse(
     row,
     outputKind: kind,
@@ -669,6 +675,7 @@ HudEntryData entryDataForRow(
       row,
       company,
       schema: schema,
+      columns: columns,
     );
   }
   final scaffold = AutumnEntryScaffold.fromRow(
@@ -691,7 +698,12 @@ HudEntryData entryDataForRow(
   if (first != null &&
       first.source != null &&
       oneLine(first.source!).isNotEmpty) {
-    segments.add(_wrapText('Source: ${oneLine(first.source!)}'));
+    segments.add(
+      _wrapText(
+        'Source: ${oneLine(first.source!)}',
+        maxColumns: columns,
+      ),
+    );
   }
   if (fields.length > 1) {
     segments.addAll(
@@ -713,6 +725,7 @@ HudEntryData entryDataForRow(
             ),
           ],
         ),
+        columns: columns,
       ),
     );
   }
@@ -737,6 +750,7 @@ HudEntryData _companyEntryData(
   AutumnRow row,
   AutumnCompany company, {
   AutumnSchema? schema,
+  int columns = entryLineMaxColumns,
 }) {
   final name = truncate(oneLine(company.name), profileHeaderNameMaxChars);
   final location = company.location == null
@@ -755,7 +769,7 @@ HudEntryData _companyEntryData(
     },
     schema: schema,
   );
-  final body = _flattenSegments(_entrySegments(document));
+  final body = _flattenSegments(_entrySegments(document, columns: columns));
   return HudEntryData(
     header: header,
     lines: body.isEmpty ? const <String>['(no fields)'] : body,
@@ -766,7 +780,10 @@ HudEntryData _companyEntryData(
   );
 }
 
-HudEntryData _profileEntryData(AutumnProfile profile) {
+HudEntryData _profileEntryData(
+  AutumnProfile profile, {
+  int columns = entryLineMaxColumns,
+}) {
   final name = truncate(oneLine(profile.name), profileHeaderNameMaxChars);
   final headline = profile.headline == null
       ? ''
@@ -775,7 +792,7 @@ HudEntryData _profileEntryData(AutumnProfile profile) {
     name,
     if (headline.isNotEmpty) headline,
   ];
-  final body = _flattenSegments(_profileSegments(profile));
+  final body = _flattenSegments(_profileSegments(profile, columns: columns));
   return HudEntryData(
     header: headerLines.join('\n'),
     lines: body.isEmpty ? const <String>['(no profile details)'] : body,
@@ -786,46 +803,62 @@ HudEntryData _profileEntryData(AutumnProfile profile) {
   );
 }
 
-List<List<String>> _profileSegments(AutumnProfile profile) {
+List<List<String>> _profileSegments(
+  AutumnProfile profile, {
+  int columns = entryLineMaxColumns,
+}) {
   final segments = <List<String>>[];
   if (profile.location != null) {
     segments.add(
-      _wrapText('LOCATION: ${oneLine(profile.location!)}'),
+      _wrapText(
+        'LOCATION: ${oneLine(profile.location!)}',
+        maxColumns: columns,
+      ),
     );
   }
   if (profile.about != null) {
-    segments.add(_wrapText(profile.about!));
+    segments.add(_wrapText(profile.about!, maxColumns: columns));
   }
   if (profile.experience.isNotEmpty) {
     segments.add(<String>[
       'EXPERIENCE',
-      for (final item in profile.experience) ..._bulletLines(item),
+      for (final item in profile.experience)
+        ..._bulletLines(item, columns: columns),
     ]);
   }
   if (profile.education.isNotEmpty) {
     segments.add(<String>[
       'EDUCATION',
-      for (final item in profile.education) ..._bulletLines(item),
+      for (final item in profile.education)
+        ..._bulletLines(item, columns: columns),
     ]);
   }
   if (profile.highlights.isNotEmpty) {
     segments.add(<String>[
       'NOTES',
-      for (final item in profile.highlights) ..._bulletLines(item),
+      for (final item in profile.highlights)
+        ..._bulletLines(item, columns: columns),
     ]);
   }
   for (final extra in profile.extras) {
     segments.add(
-      _wrapText('${extra.label.toUpperCase()}: ${preserveLines(extra.value)}'),
+      _wrapText(
+        '${extra.label.toUpperCase()}: ${preserveLines(extra.value)}',
+        maxColumns: columns,
+      ),
     );
   }
   return segments;
 }
 
-List<String> _bulletLines(String item) {
+List<String> _bulletLines(
+  String item, {
+  int columns = entryLineMaxColumns,
+}) {
+  final width = columns - 2 < 8 ? 8 : columns - 2;
   final wrapped = _wrapText(
     preserveLines(item),
-    maxColumns: entryLineMaxColumns - 2,
+    maxColumns: width,
   );
   if (wrapped.isEmpty) return const <String>[];
   return <String>[
@@ -882,21 +915,33 @@ String _clipWithEllipsis(String value, int maxChars) {
   return '${String.fromCharCodes(runes.take(maxChars - 3))}...';
 }
 
-List<List<String>> _entrySegments(HudEntryDocument document) {
+List<List<String>> _entrySegments(
+  HudEntryDocument document, {
+  int columns = entryLineMaxColumns,
+}) {
   final segments = <List<String>>[];
   for (final section in document.sections) {
     final heading = section.heading == null ? '' : oneLine(section.heading!);
     if (heading.isNotEmpty) {
-      segments.add(_wrapText(heading));
+      segments.add(_wrapText(heading, maxColumns: columns));
     }
     for (final block in section.blocks) {
       final lines = <String>[];
       final label = oneLine(block.label);
       final value = preserveLines(block.value);
       final rendered = value.isEmpty ? '(empty)' : value;
-      lines.addAll(_wrapText(label.isEmpty ? rendered : '$label: $rendered'));
+      lines.addAll(
+        _wrapText(
+          label.isEmpty ? rendered : '$label: $rendered',
+          maxColumns: columns,
+        ),
+      );
       final source = block.source == null ? '' : oneLine(block.source!);
-      if (source.isNotEmpty) lines.addAll(_wrapText('Source: $source'));
+      if (source.isNotEmpty) {
+        lines.addAll(
+          _wrapText('Source: $source', maxColumns: columns),
+        );
+      }
       if (lines.isNotEmpty) segments.add(lines);
     }
   }

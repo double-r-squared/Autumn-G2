@@ -48,6 +48,7 @@ class HudController {
   static const int _previewHeaderId = 7;
   static const int _previewBorderId = 8;
   static const int _modelPickerId = 17;
+  static const int _captureId = 18;
   static const int _menuNewTaskId = 1;
   static const int _menuSelectModelId = 2;
   static const int _chatId = 3;
@@ -1803,6 +1804,8 @@ class HudController {
     );
   }
 
+  int get _previewColumns => _clampColumns((_layout.previewWidth - 12) ~/ 10);
+
   String _taskPreviewText() {
     if (_tasks.isEmpty) {
       return 'No tasks yet.\n\nUse the menu to start a new task.';
@@ -1815,6 +1818,7 @@ class HudController {
             ? (_draftPrompt ?? '')
             : (_voiceText ?? ''),
         review: _draftPhase == _ComposerPhase.review,
+        columns: _previewColumns,
       );
     }
     final working = _isWorking(item.id);
@@ -1823,14 +1827,16 @@ class HudController {
       index,
       _tasks.length,
       maxChars: _layout.previewMaxChars,
+      columns: _previewColumns,
       working: working,
       workingLabel: 'Working${workingDots(_workingTick)}',
     );
   }
 
   List<HudTextContainer> _taskContainers() => <HudTextContainer>[
-        _navContainer(_taskNavText(), textColor: 3),
+        _navContainer(_taskNavText(), textColor: 4),
         _previewContainer(_taskPreviewText()),
+        _captureBox(),
       ];
 
   String _navText() {
@@ -1853,6 +1859,7 @@ class HudController {
       row,
       kind: _outputKind,
       schema: _outputSchema,
+      columns: _previewColumns,
     );
   }
 
@@ -1869,11 +1876,12 @@ class HudController {
   }
 
   String _previewBodyText(HudEntryData data) {
+    final columns = _previewColumns;
     if (_previewExpanded) return entryBodyText(data.lines);
     return entryPreviewBody(
       data.lines,
       maxChars: _layout.previewMaxChars,
-      columns: _clampColumns((_layout.previewWidth - 12) ~/ 10),
+      columns: columns,
     );
   }
 
@@ -1889,7 +1897,7 @@ class HudController {
     final hasImage = image != null;
     final nav = _navContainer(
       _navText(),
-      textColor: _previewExpanded ? 1 : 2,
+      textColor: 4,
       borderWidth: _previewExpanded ? 0 : 1,
     );
     final header = _previewHeaderText(data, withImage: hasImage);
@@ -1904,8 +1912,14 @@ class HudController {
         textContainers: <HudTextContainer>[
           nav,
           _previewHeaderContainer(header, withImage: false),
-          _previewContainer(body, compact: true, zOrder: 4),
+          _previewContainer(
+            body,
+            compact: true,
+            zOrder: 4,
+            capture: _previewExpanded,
+          ),
           ?border,
+          if (!_previewExpanded) _captureBox(),
         ],
         imageContainers: navFades,
         imageData: navFadeData,
@@ -1929,8 +1943,14 @@ class HudController {
       textContainers: <HudTextContainer>[
         nav,
         _previewHeaderContainer(header, withImage: true),
-        _previewContainer(body, compact: true, zOrder: 4),
+        _previewContainer(
+          body,
+          compact: true,
+          zOrder: 4,
+          capture: _previewExpanded,
+        ),
         ?border,
+        if (!_previewExpanded) _captureBox(),
       ],
       imageContainers: <HudImageContainer>[
         ...navFades,
@@ -1971,6 +1991,7 @@ class HudController {
     bool compact = false,
     int? textColor,
     int zOrder = 3,
+    bool capture = false,
   }) {
     return HudTextContainer(
       id: _previewId,
@@ -1980,10 +2001,28 @@ class HudController {
       width: _layout.previewWidth,
       height: compact ? 216 : HudLayout.canvasHeight,
       content: content,
-      capture: true,
+      capture: capture,
       padding: 6,
       textColor: textColor,
       zOrder: zOrder,
+    );
+  }
+
+  HudTextContainer _captureBox() {
+    return const HudTextContainer(
+      id: _captureId,
+      name: 'capture',
+      x: 0,
+      y: 0,
+      width: HudLayout.canvasWidth,
+      height: HudLayout.canvasHeight,
+      content: '',
+      capture: true,
+      borderWidth: 0,
+      borderColor: 8,
+      borderRadius: 0,
+      padding: 0,
+      zOrder: 7,
     );
   }
 

@@ -157,17 +157,20 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(glasses.createCalls, 1);
     expect(glasses.rebuildCalls, 0);
-    expect(glasses.lastPage, hasLength(3));
+    expect(glasses.lastPage, hasLength(4));
     final nav = pageContainer(glasses.lastPage, 'nav');
     final previewHeader = pageContainer(glasses.lastPage, 'previewhdr');
     final preview = pageContainer(glasses.lastPage, 'preview');
+    final capture = pageContainer(glasses.lastPage, 'capture');
     expect(nav.content, contains('> Modal Labs'));
     expect(nav.capture, isFalse);
     expect(previewHeader.content, 'Modal Labs\nDescription: Serverless GPUs');
     expect(previewHeader.capture, isFalse);
     expect(previewHeader.y, 0);
     expect(previewHeader.height, 68);
-    expect(preview.capture, isTrue);
+    expect(preview.capture, isFalse);
+    expect(capture.capture, isTrue);
+    expect(capture.content, isEmpty);
     expect(preview.y, 72);
     expect(preview.height, 216);
     expect(preview.content, contains('Source: https://example.com/Modal Labs'));
@@ -195,7 +198,7 @@ void main() {
       pageContainer(glasses.lastPage, 'nav').borderWidth,
       0,
     );
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 1);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 4);
     expect(
       pageContainer(glasses.lastPage, 'preview-border').borderWidth,
       1,
@@ -261,7 +264,7 @@ void main() {
     await settle();
     expect(hud.screen, HudScreen.results);
     expect(glasses.rebuildCalls, 3);
-    expect(glasses.lastPage, hasLength(3));
+    expect(glasses.lastPage, hasLength(4));
     expect(glasses.lastPage.first.content, contains('> Modal Labs'));
     expect(
       pageContainer(glasses.lastPage, 'previewhdr').content,
@@ -540,7 +543,70 @@ void main() {
     );
     expect(
       pageContainer(glasses.lastPage, 'preview').capture,
+      isFalse,
+    );
+    expect(
+      pageContainer(glasses.lastPage, 'capture').capture,
       isTrue,
+    );
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
+  test('preview body wraps at the preview width for both collapsed and expanded states', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(
+      glasses,
+      layout: const HudLayoutConfig(previewMaxChars: 120),
+    );
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Preview Row'},
+      'stage': <String, dynamic>{'value': 'Seed'},
+      'description': <String, dynamic>{
+        'value':
+            'Graph theory focus: Graph algorithms for resilient networks; '
+            'spectral graph theory; planar separators and a longer '
+            'https://example.org/people/avery-chen profile link.',
+      },
+    });
+    await hud.open(rows: <AutumnRow>[row]);
+    final columns = ((HudLayout.canvasWidth -
+                HudLayoutConfig.defaultNavWidth -
+                HudLayoutConfig.gap -
+                12) ~/
+            10)
+        .clamp(8, 60);
+    final collapsed = pageContainer(glasses.lastPage, 'preview');
+    expect(collapsed.capture, isFalse);
+    expect(pageContainer(glasses.lastPage, 'capture').capture, isTrue);
+    for (final line in collapsed.content.split('\n')) {
+      expect(line.runes.length, lessThanOrEqualTo(columns));
+    }
+
+    glasses.emit(GlassesEventKind.system, 0);
+    await settle();
+    final expanded = pageContainer(glasses.lastPage, 'preview');
+    expect(expanded.x, collapsed.x);
+    expect(expanded.y, collapsed.y);
+    expect(expanded.width, collapsed.width);
+    expect(expanded.height, collapsed.height);
+    expect(expanded.padding, collapsed.padding);
+    expect(expanded.capture, isTrue);
+    expect(
+      glasses.lastPage.any((container) => container.name == 'capture'),
+      isFalse,
+    );
+    for (final line in expanded.content.split('\n')) {
+      expect(line.runes.length, lessThanOrEqualTo(columns));
+    }
+    expect(
+      expanded.content.split('\n'),
+      isNot(contains('resilient networks;')),
+    );
+    expect(
+      expanded.content.replaceAll('\n', ' '),
+      contains('resilient networks; spectral graph theory; planar separators'),
     );
 
     await hud.dispose();
@@ -590,7 +656,7 @@ void main() {
       1,
     );
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 0);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 1);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 4);
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -609,7 +675,7 @@ void main() {
       isFalse,
     );
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 4);
 
     // Double-click while expanded returns to the collapsed menu-focus state.
     glasses.emit(GlassesEventKind.system, 0);
@@ -627,7 +693,7 @@ void main() {
       isFalse,
     );
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 4);
 
     glasses.emit(GlassesEventKind.system, 0);
     await settle();
@@ -650,7 +716,7 @@ void main() {
       1,
     );
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 0);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 1);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 4);
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
@@ -940,7 +1006,7 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     expect(hud.taskIndex, 1);
     expect(glasses.createCalls, 1);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     final taskNav = pageContainer(glasses.lastPage, 'nav');
     expect(taskNav.x, 0);
     expect(taskNav.width, 160);
@@ -951,7 +1017,7 @@ void main() {
     expect(taskNav.padding, 6);
     expect(taskNav.content, contains('> Task B'));
     expect(taskNav.content, contains('   Task A'));
-    expect(taskNav.textColor, 3);
+    expect(taskNav.textColor, 4);
     expect(glasses.lastMenuItems.map((item) => item.id), <int>[1, 2]);
     expect(glasses.lastMenuItems.map((item) => item.name), <String>[
       'New Task',
@@ -960,7 +1026,11 @@ void main() {
     final taskPreviewContainer = pageContainer(glasses.lastPage, 'preview');
     expect(taskPreviewContainer.y, 0);
     expect(taskPreviewContainer.height, 288);
-    expect(taskPreviewContainer.capture, isTrue);
+    expect(taskPreviewContainer.capture, isFalse);
+    expect(
+      pageContainer(glasses.lastPage, 'capture').capture,
+      isTrue,
+    );
     expect(taskPreviewContainer.content, startsWith('Task B\n1 result'));
     expect(taskPreviewContainer.content, contains('· Together AI'));
     expect(
@@ -979,7 +1049,7 @@ void main() {
     expect(hud.screen, HudScreen.results);
     expect(hud.rows.single.title, 'Modal Labs');
     expect(glasses.lastPage.first.content, contains('> Modal Labs'));
-    expect(glasses.lastPage.first.textColor, 2);
+    expect(glasses.lastPage.first.textColor, 4);
     expect(
       pageContainer(glasses.lastPage, 'previewhdr').content,
       'Modal Labs\nDescription: Serverless GPUs',
@@ -1018,7 +1088,7 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     final taskNavAgain = pageContainer(glasses.lastPage, 'nav');
     expect(taskNavAgain.content, contains('> Task A'));
-    expect(taskNavAgain.textColor, 3);
+    expect(taskNavAgain.textColor, 4);
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -1040,10 +1110,10 @@ void main() {
 
     await hud.openTasks(const <SavedTask>[]);
     expect(hud.screen, HudScreen.tasks);
-    expect(glasses.lastPage, hasLength(2));
+    expect(glasses.lastPage, hasLength(3));
     expect(pageContainer(glasses.lastPage, 'nav').content, '(no tasks)');
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 3);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 4);
     expect(
       pageContainer(glasses.lastPage, 'preview').content,
       'No tasks yet.\n\nUse the menu to start a new task.',

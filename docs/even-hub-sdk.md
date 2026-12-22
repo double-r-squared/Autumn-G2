@@ -78,14 +78,16 @@ with an 8 second timeout; failure/timeout also falls back to `browserPreview`.
 ### Page payload used (`HudLayout.pagePayload`)
 
 Both `createStartUpPageContainer` and `rebuildPageContainer` take the same
-page shape. The tasks split view uses two text containers: `nav` (`x=0`, width
-`navWidth`, border 1 / radius 4 / padding 6) and `preview` (`x=navWidth+4`,
-full height, capture 1). The results split view uses three text containers:
-`nav`, a pinned `previewhdr` (2-line header, `y=0`, height 68), and the
-capture `preview` body (`y=72`, height 216, truncated to the Preview chars
-setting and a 7-line window with `...` so swipes change rows; clicking expands
-it to the full native-scroll entry text and a second click opens the entry
-view); image rows add `previewimg`.
+page shape. The tasks split view uses three text containers: `nav` (`x=0`, width
+`navWidth`, border 1 / radius 4 / padding 6, textColor 4), `preview`
+(`x=navWidth+4`, full height, capture 0), and an empty full-canvas `capture`
+box (`18`, capture 1) so scrolling the menu does not move the preview. The
+results split view uses `nav`, a pinned `previewhdr` (2-line header, `y=0`,
+height 68), and the `preview` body (`y=72`, height 216, truncated to the
+Preview chars setting and a 7-line window with `...` so swipes change rows;
+clicking expands it in place to the full native-scroll entry text at the same
+preview width, removing the `capture` box and moving capture to `preview`; a
+second click opens the entry view); image rows add `previewimg`.
 Results has no `counter`; the entry count appears only on the full-screen entry
 page. `menuObject` stays flat with root items **New Task** (id 1) and
 **Select Model** (id 2) — the SDK supports only first-level menu items (max 10,
@@ -96,14 +98,14 @@ selects, double-click cancels. Tasks stay in the on-screen menu.
 
 ```json
 {
-  "containerTotalNum": 2,
+  "containerTotalNum": 3,
   "textObject": [
     {
       "xPosition": 0, "yPosition": 0,
       "width": 160, "height": 288,
       "borderWidth": 1, "borderColor": 8, "borderRadius": 4, "paddingLength": 6,
       "containerID": 1, "containerName": "nav",
-      "isEventCapture": 0,
+      "isEventCapture": 0, "textColor": 4,
       "content": "..."
     },
     {
@@ -111,13 +113,22 @@ selects, double-click cancels. Tasks stay in the on-screen menu.
       "width": 412, "height": 288,
       "borderWidth": 0, "borderColor": 5, "borderRadius": 0, "paddingLength": 6,
       "containerID": 2, "containerName": "preview",
-      "isEventCapture": 1,
+      "isEventCapture": 0,
       "content": "..."
+    },
+    {
+      "xPosition": 0, "yPosition": 0,
+      "width": 576, "height": 288,
+      "borderWidth": 0, "borderColor": 8, "borderRadius": 0, "paddingLength": 0,
+      "containerID": 18, "containerName": "capture",
+      "isEventCapture": 1,
+      "content": ""
     }
   ],
   "menuObject": {
     "menuItems": [
-      {"itemID": 1, "itemName": "New Task"}
+      {"itemID": 1, "itemName": "New Task"},
+      {"itemID": 2, "itemName": "Select Model"}
     ]
   }
 }

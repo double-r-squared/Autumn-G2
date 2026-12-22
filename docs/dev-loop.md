@@ -129,32 +129,39 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 
 1. Bridge connected → auto-seeds all three canned tasks (Cascadia graph
    theory 16 rows, doctoral ancestry 15 rows, people profile 12 rows) and opens
-   the **tasks** split view: `CreateStartUpPageContainer` with 2 containers,
-   `nav` (1, x=0 width 160, height 288, border 1 / radius 4 / padding 6,
-   6-row window) and `preview` (2, 444×288 at x=164, y=0, capture 1), plus
-   `menuObject` items New Task + model tiers; nav shows the three task titles
-   (`> Cascadia G...`, `   Sample Doc...`, `   Build me t...`), preview shows
-   `Cascadia Graph Theory Researchers`, `16 results` on the next line, then a
-   short list (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`,
-   `· Riley Nakamura`, and `...`).
+   the **tasks** split view: `CreateStartUpPageContainer` with 3 text
+   containers: `nav` (1, x=0 width 160, height 288, border 1 / radius 4 /
+   padding 6, textColor 4, 6-row window), `preview` (2, 412×288 at x=164, y=0,
+   capture 0), and the invisible full-canvas `capture` box (18, empty content,
+   capture 1) so scrolling the menu does not jump the preview; `menuObject` has
+   New Task + Select Model; nav shows the three task titles (`> Cascadia G...`,
+   `   Sample Doc...`, `   Build me t...`), preview shows `Cascadia Graph
+   Theory Researchers`, `16 results` on the next line, then a short list
+   (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`, `· Riley Nakamura`, and
+   `...`).
 2. `down` / `up` on tasks scrolls tasks with `TextContainerUpgrade` on
    containers 1 and 2. `click` opens that task's results with
-   `RebuildPageContainer` (`nav` dimmed via `textColor: 2` + selected preview;
-   no counter in results). With 16 entries the nav windows to 7 rows (max 9
-   lines with arrows, no host scrollbar) and shows a
-   centered `↓` glyph at the bottom initially, `↑` above and `↓` below when
-   scrolled into the middle, and `↑` at the top when at the end. Every results
-   preview uses the pinned `previewhdr` (7) + `preview` body (2) layout
-   mirroring the entry, truncated to the Preview chars setting and 7-line
-   window with `...`, with `previewimg` (4) when a headshot/logo is available.
-   Menu gradient images (`nav-fade-top`/`nav-fade-bot`, 14/15) sit underneath
-   the nav (z-order 0/1 vs nav 2).
+   `RebuildPageContainer` (nav textColor 4 + selected preview; no counter in
+   results). With 16 entries the nav windows to 7 rows (max 9 lines with
+   arrows, no host scrollbar) and shows a centered `↓` glyph at the bottom
+   initially, `↑` above and `↓` below when scrolled into the middle, and `↑`
+   at the top when at the end. Every results preview uses the pinned
+   `previewhdr` (7) + `preview` body (2) layout mirroring the entry, wrapped
+   at the preview column width and truncated to the Preview chars setting and
+   7-line window with `...`, with `previewimg` (4) when a headshot/logo is
+   available. While collapsed, `preview` has capture 0 and the invisible
+   `capture` box (18) has capture 1. Menu gradient images
+   (`nav-fade-top`/`nav-fade-bot`, 14/15) sit underneath the nav (z-order 0/1
+   vs nav 2); their max-brightness white dither matches the nav textColor 4.
 3. In results, `down` / `up` updates containers 1, 7, and 2 and changes rows
    directly (the truncated preview fits without scrolling). `click` expands
-   the preview body in place to the full scrollable entry text; a second
-   `click` opens the entry view; changing rows resets the truncated preview.
-   `double_click` while expanded collapses back to the menu-focused preview;
-   `double_click` from the collapsed results returns to tasks. Every entry uses a pinned header container
+   the preview body in place to the full native-scroll entry text at the same
+   preview width/geometry, removes the `capture` box, moves capture to
+   `preview` (1), and adds the `preview-border`; a second `click` opens the
+   entry view; changing rows resets the truncated preview. `double_click`
+   while expanded collapses back to the menu-focused preview and swaps capture
+   back to the invisible box; `double_click` from the collapsed results returns
+   to tasks. Every entry uses a pinned header container
    (`profile` 5 or `company` 5) + one native-scroll body (`entry` 3 at y=72)
    + `counter` (6); company rows with `logo_url` add logo image `logo` (4),
    profile rows add `headshot` (4); generic rows keep the header without an
@@ -169,9 +176,10 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    lines, draws the frame, and uses dimmer textColor than the history; no image
    masks are used. The Tasks/Results nav has experimental ordered-dithered
    white/transparent gradient images underneath the menu at top and bottom
-   (64px, inset 1px, rounded outer corners) so the dimmed text sits on the
-   brightest white dither. Images sent to the glasses are filtered 64×64
-   monotone PNGs with rounded corners.
+   (64px, inset 1px, rounded outer corners); the max-brightness white dither
+   pixels match the nav text brightness (textColor 4) so the dots blend with
+   the text instead of standing out as a cover layer. Images sent to the
+   glasses are filtered 64×64 monotone PNGs with rounded corners.
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu

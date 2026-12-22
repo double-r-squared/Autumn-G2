@@ -200,6 +200,26 @@ void main() {
     expect(tiny, endsWith('...'));
   });
 
+  test('entry body wraps paragraphs at the preview width instead of pre-wrapped breaks', () {
+    final row = AutumnRow.fromJson(<String, dynamic>{
+      'name': <String, dynamic>{'value': 'Preview Row'},
+      'stage': <String, dynamic>{'value': 'Seed'},
+      'description': <String, dynamic>{
+        'value':
+            'Graph theory focus: Graph algorithms for resilient networks; '
+            'spectral graph theory; planar separators',
+      },
+    });
+    final preview = entryDataForRow(row, columns: 40);
+    for (final line in preview.lines) {
+      expect(line.runes.length, lessThanOrEqualTo(40));
+    }
+    expect(preview.lines, contains('Description: Graph theory focus: Graph'));
+    expect(preview.lines, contains('algorithms for resilient networks;'));
+    expect(preview.lines, contains('spectral graph theory; planar separators'));
+    expect(preview.lines, isNot(contains('resilient networks;')));
+  });
+
   test('entry body clamps oversized text at the native upgrade limit', () {
     final huge = List<String>.filled(400, 'long-field-value').join(' ');
     final row = AutumnRow.fromJson(<String, dynamic>{

@@ -170,11 +170,16 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    full-size footer frame; no image masks are used there. The Tasks/Results nav
    menus use an experimental ordered-dithered white/transparent gradient
    underneath the nav at top and bottom (64px, inset 1px, hugging the rounded
-   border, brightest white pixels above the dimmed nav text): white pixels at
-   the edge thin to transparent holes inward. Full-screen entries
+   border): max-brightness white pixels at the edge thin to transparent holes
+   inward, matching the max-brightness nav text so the dots blend with text
+   instead of appearing as a cover layer. Full-screen entries
    advance to the next entry at the bottom scroll boundary; expanded preview
-   focus does the same while keeping focus and updating the menu. The Results nav
-   is dimmed (`textColor: 2`) and brightens back on Tasks. Both split menus use
+   focus does the same while keeping focus and updating the menu. While the
+   preview is collapsed, an invisible full-canvas `capture` text box is the
+   event-capture container so menu scrolling updates the preview without host
+   scroll movement; expanding moves capture to the preview body for native
+   scrolling. Preview text wraps at the preview column width in both states so
+   it does not shift or pick up unexpected host wrapping. Both split menus use
    border 1, radius 4, padding 6 on-screen. The contextual menu (`menuObject`)
    stays flat with New Task + Select Model; Select Model opens a separate
    on-screen `model-picker` container for Ranger/Scout/Magpie (shared with the
