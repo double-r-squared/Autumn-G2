@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" width="112" alt="Autumn-G2 pixel logo">
+  <img src="assets/logo.png" width="112" alt="Autumn AI pixel logo">
 </p>
 
 <h1 align="center">Autumn-G2</h1>

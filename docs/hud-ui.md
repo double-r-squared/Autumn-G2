@@ -432,7 +432,7 @@ approximates nutshell's FK Grotesk.
 
 ## Screenshots
 
-- Pixel logo: [`assets/logo.png`](../assets/logo.png)
+- Pixel logo: [`assets/logo.png`](../assets/logo.png) (dark badge around the white 24×24 source icon [`assets/autumn-ai.png`](../assets/autumn-ai.png))
 - Phone Tasks (Dark, default, all three canned tasks): [`assets/screenshot.png`](../assets/screenshot.png)
 - Phone Task view (canned graph theory): [`assets/screenshot-case.png`](../assets/screenshot-case.png)
 - Phone expanded activity groups: [`assets/screenshot-activity.png`](../assets/screenshot-activity.png)
