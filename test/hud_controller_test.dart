@@ -950,7 +950,7 @@ void main() {
     expect(taskNav.borderRadius, 4);
     expect(taskNav.padding, 6);
     expect(taskNav.content, contains('> Task B'));
-    expect(taskNav.content, contains('  Task A'));
+    expect(taskNav.content, contains('   Task A'));
     expect(taskNav.textColor, 3);
     expect(glasses.lastMenuItems.map((item) => item.id), <int>[1, 2]);
     expect(glasses.lastMenuItems.map((item) => item.name), <String>[
@@ -1187,15 +1187,15 @@ void main() {
     expect(picker.borderWidth, 1);
     expect(picker.content, contains('Select Model'));
     expect(picker.content, contains('> Ranger *'));
-    expect(picker.content, contains('  Scout'));
-    expect(picker.content, contains('  Magpie'));
+    expect(picker.content, contains('   Scout'));
+    expect(picker.content, contains('   Magpie'));
     expect(picker.content, contains('Tap: select'));
     expect(picker.content, contains('Double-tap: back'));
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(glasses.updates[17], contains('> Scout'));
-    expect(glasses.updates[17], contains('  Ranger *'));
+    expect(glasses.updates[17], contains('   Ranger *'));
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(glasses.updates[17], contains('> Magpie'));

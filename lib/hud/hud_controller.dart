@@ -763,7 +763,7 @@ class HudController {
     final lines = <String>['Select Model', ''];
     for (var i = 0; i < autumnModelTiers.length; i++) {
       final tier = autumnModelTiers[i];
-      final marker = i == _modelPickerIndex ? '> ' : '  ';
+      final marker = i == _modelPickerIndex ? '> ' : '   ';
       final active = tier.id == current ? ' *' : '';
       lines.add('$marker${tier.label}$active');
     }

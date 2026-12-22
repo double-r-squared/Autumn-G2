@@ -11,6 +11,7 @@ void main() {
 
     final first = windowedNav(labels, 0);
     expect(first, contains('> Row 0'));
+    expect(first, contains('   Row 1'));
     expect(first, contains('↓'));
     expect(first, isNot(contains('↑')));
 

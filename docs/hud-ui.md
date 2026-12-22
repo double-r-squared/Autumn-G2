@@ -219,8 +219,10 @@ container 9 / 10 while active.
   longer bodies or chat logs get a follow-up `textContainerUpgrade` with the
   full clamped text so native scrolling has everything that fits.
 - Results nav shows a window of up to 7 rows around the active item; the Tasks
-  root nav windows to 6 rows. Rows are prefixed with `> ` when active,
-  truncated dynamically from menu width (max 24 characters per label), and use
+  root nav windows to 6 rows. Rows are prefixed with `> ` when active and
+  three spaces when inactive so the first label character aligns across
+  selector/no-selector rows, truncated dynamically from menu width (max 24
+  characters per label), and use
   centered `↑` / `↓` overflow markers (at most 9 lines on Results, 8 on Tasks,
   fitting inside the padded menu without a host scrollbar).
 - Task preview keeps the task name to one line at 444px (cut with `...` if

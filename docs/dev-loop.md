@@ -133,7 +133,7 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    `nav` (1, x=0 width 160, height 288, border 1 / radius 4 / padding 6,
    6-row window) and `preview` (2, 444×288 at x=164, y=0, capture 1), plus
    `menuObject` items New Task + model tiers; nav shows the three task titles
-   (`> Cascadia G...`, `  Sample Doc...`, `  Build me t...`), preview shows
+   (`> Cascadia G...`, `   Sample Doc...`, `   Build me t...`), preview shows
    `Cascadia Graph Theory Researchers`, `16 results` on the next line, then a
    short list (`· Avery Chen`, `· Jordan Ellis`, `· Morgan Patel`,
    `· Riley Nakamura`, and `...`).

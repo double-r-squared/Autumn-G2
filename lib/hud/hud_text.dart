@@ -64,7 +64,7 @@ String windowedNav(
   final lines = <String>[];
   if (start > 0) lines.add(_centeredNavGlyph('↑', maxChars));
   for (var i = start; i < end; i++) {
-    final prefix = showSelection && i == index ? '> ' : '  ';
+    final prefix = showSelection && i == index ? '> ' : '   ';
     lines.add('$prefix${truncate(oneLine(labels[i]), maxChars)}');
   }
   if (end < count) lines.add(_centeredNavGlyph('↓', maxChars));
