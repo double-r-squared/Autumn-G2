@@ -18,8 +18,6 @@ enum HudScreen { tasks, results, entry, chat }
 
 enum _EntryMode { headerText, headerImage }
 
-enum _HudMenu { root, model }
-
 enum _ComposerPhase { listening, review }
 
 class _LoadedImage {
@@ -49,10 +47,9 @@ class HudController {
   static const int _counterId = 6;
   static const int _previewHeaderId = 7;
   static const int _previewBorderId = 8;
+  static const int _modelPickerId = 17;
   static const int _menuNewTaskId = 1;
   static const int _menuSelectModelId = 2;
-  static const int _menuBackId = 3;
-  static const int _menuTierBaseId = 100;
   static const int _chatId = 3;
   static const int _composeId = 7;
   static const int _chatFooterId = 9;
@@ -62,8 +59,9 @@ class HudController {
   static const int _chatHintId = 13;
   static const int _navFadeTopId = 14;
   static const int _navFadeBottomId = 15;
-  static const int _navFadeHeight = 32;
-  static const int _navFadeRadius = 4;
+  static const int _navFadeHeight = 64;
+  static const int _navFadeInset = 1;
+  static const int _navFadeRadius = 3;
   static const int _composeFooterId = 10;
   static const int _composeX = 4;
   static const int _composeWidth = HudLayout.canvasWidth - 8;
@@ -98,7 +96,9 @@ class HudController {
     final image = img.Image(width: width, height: height, numChannels: 3);
     for (var y = 0; y < height; y++) {
       final t = y / (height - 1);
-      final value = ((bottom ? t : 1 - t) * 255).round();
+      final raw = bottom ? t : 1 - t;
+      final eased = raw * raw * (3 - 2 * raw);
+      final value = (eased * 255).round();
       for (var x = 0; x < width; x++) {
         var inside = true;
         if (!bottom && y < radius) {
@@ -145,7 +145,8 @@ class HudController {
   void Function()? onMicStop;
   String Function()? currentModelTier;
   void Function(String tierId)? onSelectModelTier;
-  _HudMenu _menuMode = _HudMenu.root;
+  bool _modelPickerOpen = false;
+  int _modelPickerIndex = 0;
 
   List<SavedTask> _tasks = const <SavedTask>[];
   int _taskIndex = 0;
@@ -352,7 +353,6 @@ class HudController {
   }
 
   void _resetChatState() {
-    _menuMode = _HudMenu.root;
     _previewExpanded = false;
     _stopDividerTimer();
     _stopChatTimer();
@@ -387,12 +387,14 @@ class HudController {
 
   bool get _workingDividerActive =>
       _open &&
+      !_modelPickerOpen &&
       _screen == HudScreen.chat &&
       !_chatComposerOpen &&
       _isWorking(_chatTaskId);
 
   bool get _composeListeningDividerActive =>
       _open &&
+      !_modelPickerOpen &&
       _screen == HudScreen.chat &&
       _chatComposerOpen &&
       _composerPhase == _ComposerPhase.listening;
@@ -411,22 +413,36 @@ class HudController {
       return;
     }
     if (_dividerTimer != null) return;
-    _dividerTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (!_dividerActive) {
-        _stopDividerTimer();
-        return;
-      }
-      if (_busy) return;
-      if (_workingDividerActive && !_chatFooterUpdating) {
-        _dividerStep = (_dividerStep + 1) % hudWorkingDividerSteps;
-        unawaited(_refreshChatFooter());
-      }
-      if (_composeListeningDividerActive && !_composeFooterUpdating) {
-        _composeDividerStep =
-            (_composeDividerStep + 1) % composeListeningDividerSteps;
-        unawaited(_refreshComposerFooter());
-      }
-    });
+    _scheduleDividerTick(const Duration(milliseconds: 100));
+  }
+
+  void _scheduleDividerTick(Duration delay) {
+    _dividerTimer?.cancel();
+    _dividerTimer = Timer(delay, () => unawaited(_tickDivider()));
+  }
+
+  Future<void> _tickDivider() async {
+    _dividerTimer = null;
+    if (!_dividerActive) return;
+    if (_busy) {
+      _scheduleDividerTick(const Duration(milliseconds: 50));
+      return;
+    }
+    final stopwatch = Stopwatch()..start();
+    if (_workingDividerActive && !_chatFooterUpdating) {
+      _dividerStep = (_dividerStep + 1) % hudWorkingDividerSteps;
+      await _refreshChatFooter();
+    }
+    if (_composeListeningDividerActive && !_composeFooterUpdating) {
+      _composeDividerStep =
+          (_composeDividerStep + 1) % composeListeningDividerSteps;
+      await _refreshComposerFooter();
+    }
+    if (!_dividerActive) return;
+    final remaining = 100 - stopwatch.elapsedMilliseconds;
+    _scheduleDividerTick(
+      Duration(milliseconds: remaining < 16 ? 16 : remaining),
+    );
   }
 
   Future<void> _refreshChatFooter() async {
@@ -563,6 +579,7 @@ class HudController {
   void _handle(GlassesInputEvent event) {
     if (!_open || _busy) return;
     if (event.kind == GlassesEventKind.menu) {
+      if (_modelPickerOpen) return;
       _handleMenu(event.type);
       return;
     }
@@ -576,6 +593,16 @@ class HudController {
     final isLong = event.kind == GlassesEventKind.system && event.type == 9;
     final isLongRelease =
         event.kind == GlassesEventKind.system && event.type == 10;
+
+    if (_modelPickerOpen) {
+      _handleModelPickerInput(
+        isClick: isClick,
+        isDouble: isDouble,
+        isUp: isUp,
+        isDown: isDown,
+      );
+      return;
+    }
 
     switch (_screen) {
       case HudScreen.tasks:
@@ -659,7 +686,6 @@ class HudController {
   void _handleMenu(int itemId) {
     if (itemId == _menuNewTaskId) {
       if (_draftTaskId != null) return;
-      _menuMode = _HudMenu.root;
       _screen = HudScreen.tasks;
       _rows = const <AutumnRow>[];
       _outputKind = null;
@@ -671,29 +697,92 @@ class HudController {
       return;
     }
     if (itemId == _menuSelectModelId) {
-      _menuMode = _HudMenu.model;
-      unawaited(_refreshMenuPage());
-      return;
+      unawaited(_openModelPicker());
     }
-    if (itemId == _menuBackId) {
-      _menuMode = _HudMenu.root;
+  }
+
+  Future<void> _openModelPicker() async {
+    if (_busy) return;
+    final current = currentModelTier?.call() ?? autumnModelTiers.first.id;
+    final index = autumnModelTiers.indexWhere((tier) => tier.id == current);
+    _modelPickerIndex = index < 0 ? 0 : index;
+    _modelPickerOpen = true;
+    await _pushPage(_modelPickerPage(), rebuild: true);
+  }
+
+  void _handleModelPickerInput({
+    required bool isClick,
+    required bool isDouble,
+    required bool isUp,
+    required bool isDown,
+  }) {
+    if (isUp) {
+      unawaited(_moveModelPicker(-1));
+    } else if (isDown) {
+      unawaited(_moveModelPicker(1));
+    } else if (isClick) {
+      final tier = autumnModelTiers[_modelPickerIndex];
+      _modelPickerOpen = false;
+      onSelectModelTier?.call(tier.id);
       unawaited(_refreshMenuPage());
-      return;
-    }
-    final tierIndex = itemId - _menuTierBaseId;
-    if (tierIndex < 0 || tierIndex >= autumnModelTiers.length) return;
-    _menuMode = _HudMenu.root;
-    final callback = onSelectModelTier;
-    if (callback != null) {
-      callback(autumnModelTiers[tierIndex].id);
-    } else {
+    } else if (isDouble) {
+      _modelPickerOpen = false;
       unawaited(_refreshMenuPage());
     }
   }
 
-  void refreshMenu() {
-    if (!_open) return;
-    unawaited(_refreshMenuPage());
+  Future<void> _moveModelPicker(int delta) async {
+    if (_busy || !_modelPickerOpen) return;
+    _modelPickerIndex =
+        (_modelPickerIndex + delta) % autumnModelTiers.length;
+    if (_modelPickerIndex < 0) _modelPickerIndex += autumnModelTiers.length;
+    _busy = true;
+    try {
+      await _glasses.updateText(
+        containerId: _modelPickerId,
+        containerName: 'model-picker',
+        content: _modelPickerText(),
+      );
+    } finally {
+      _busy = false;
+    }
+  }
+
+  String _modelPickerText() {
+    final current = currentModelTier?.call() ?? autumnModelTiers.first.id;
+    final lines = <String>['Select Model', ''];
+    for (var i = 0; i < autumnModelTiers.length; i++) {
+      final tier = autumnModelTiers[i];
+      final marker = i == _modelPickerIndex ? '> ' : '  ';
+      final active = tier.id == current ? ' *' : '';
+      lines.add('$marker${tier.label}$active');
+    }
+    lines.add('');
+    lines.add('Tap: select');
+    lines.add('Double-tap: back');
+    return lines.join('\n');
+  }
+
+  HudPage _modelPickerPage() {
+    return HudPage(
+      textContainers: <HudTextContainer>[
+        HudTextContainer(
+          id: _modelPickerId,
+          name: 'model-picker',
+          x: 150,
+          y: 24,
+          width: 276,
+          height: 240,
+          content: _modelPickerText(),
+          capture: true,
+          borderWidth: 1,
+          borderColor: 8,
+          borderRadius: 4,
+          padding: 6,
+        ),
+      ],
+      menuItems: _menuItems(),
+    );
   }
 
   Future<void> _refreshMenuPage() async {
@@ -1000,7 +1089,6 @@ class HudController {
     _composerSelection = 0;
     _composeDividerStep = 0;
     _rebuildChatLines(item);
-    _menuMode = _HudMenu.root;
     _screen = HudScreen.chat;
     _chatTimerSeconds = 0;
     _syncChatTimer();
@@ -1253,7 +1341,6 @@ class HudController {
     if (item.rows.isEmpty && (item.hasPrompted || _isWorking(item.id))) {
       _chatTaskId = item.id;
       _rebuildChatLines(item);
-      _menuMode = _HudMenu.root;
       _screen = HudScreen.chat;
       _chatTimerSeconds = 0;
       _syncChatTimer();
@@ -1354,7 +1441,6 @@ class HudController {
     try {
       final image = await _loadEntryImage(data);
       _entryData = data;
-      _menuMode = _HudMenu.root;
       _screen = HudScreen.entry;
       _entryMode = _modeFor(data, image != null);
       _entryImageUrl = image?.url;
@@ -1453,7 +1539,6 @@ class HudController {
   }
 
   void _resetEntry() {
-    _menuMode = _HudMenu.root;
     _previewExpanded = false;
     _entryData = null;
     _entryMode = _EntryMode.headerText;
@@ -1653,24 +1738,10 @@ class HudController {
     }
   }
 
-  List<HudMenuItem> _menuItems() {
-    if (_menuMode == _HudMenu.model) {
-      final current = currentModelTier?.call() ?? autumnModelTiers.first.id;
-      return <HudMenuItem>[
-        for (var i = 0; i < autumnModelTiers.length; i++)
-          HudMenuItem(
-            id: _menuTierBaseId + i,
-            name: '${autumnModelTiers[i].label}'
-                '${autumnModelTiers[i].id == current ? ' *' : ''}',
-          ),
-        const HudMenuItem(id: _menuBackId, name: 'Back'),
+  List<HudMenuItem> _menuItems() => const <HudMenuItem>[
+        HudMenuItem(id: _menuNewTaskId, name: 'New Task'),
+        HudMenuItem(id: _menuSelectModelId, name: 'Select Model'),
       ];
-    }
-    return const <HudMenuItem>[
-      HudMenuItem(id: _menuNewTaskId, name: 'New Task'),
-      HudMenuItem(id: _menuSelectModelId, name: 'Select Model'),
-    ];
-  }
 
   Future<void> _push(
     List<HudTextContainer> containers, {
@@ -1679,7 +1750,7 @@ class HudController {
     return _pushPage(
       HudPage(
         textContainers: containers,
-        imageContainers: _navFadeContainers(),
+        imageContainers: _navFadeContainers(zOrderStart: 2),
         imageData: _navFadeImageData(),
         menuItems: _menuItems(),
       ),
@@ -1814,7 +1885,7 @@ class HudController {
     final header = _previewHeaderText(data, withImage: hasImage);
     final body = _previewBodyText(data);
     final border = _previewExpanded ? _previewBorderContainer() : null;
-    final navFades = _navFadeContainers();
+    final navFades = _navFadeContainers(zOrderStart: 5);
     final navFadeData = _navFadeImageData();
     if (!hasImage) {
       _resultsHasImageLayout = false;
@@ -1823,7 +1894,7 @@ class HudController {
         textContainers: <HudTextContainer>[
           nav,
           _previewHeaderContainer(header, withImage: false),
-          _previewContainer(body, compact: true, zOrder: 4),
+          _previewContainer(body, compact: true, zOrder: 2),
           ?border,
         ],
         imageContainers: navFades,
@@ -1848,12 +1919,12 @@ class HudController {
       textContainers: <HudTextContainer>[
         nav,
         _previewHeaderContainer(header, withImage: true),
-        _previewContainer(body, compact: true, zOrder: 4),
+        _previewContainer(body, compact: true, zOrder: 2),
         ?border,
       ],
       imageContainers: <HudImageContainer>[
-        ...navFades,
         _previewImageContainer(),
+        ...navFades,
       ],
       imageData: <HudImageData>[
         ?imageData,
@@ -1881,7 +1952,7 @@ class HudController {
       borderRadius: 4,
       padding: 6,
       textColor: textColor,
-      zOrder: 2,
+      zOrder: 0,
     );
   }
 
@@ -1889,7 +1960,7 @@ class HudController {
     String content, {
     bool compact = false,
     int? textColor,
-    int zOrder = 3,
+    int zOrder = 1,
   }) {
     return HudTextContainer(
       id: _previewId,
@@ -1920,7 +1991,7 @@ class HudController {
       height: 68,
       content: content,
       padding: 6,
-      zOrder: 3,
+      zOrder: 1,
     );
   }
 
@@ -1932,7 +2003,7 @@ class HudController {
       y: 6,
       width: profileEntryImageSize,
       height: profileEntryImageSize,
-      zOrder: 6,
+      zOrder: 4,
     );
   }
 
@@ -1949,36 +2020,36 @@ class HudController {
       borderColor: 8,
       borderRadius: 4,
       padding: 0,
-      zOrder: 5,
+      zOrder: 3,
     );
   }
 
-  List<HudImageContainer> _navFadeContainers() {
-    final width = _layout.navWidth;
+  List<HudImageContainer> _navFadeContainers({required int zOrderStart}) {
+    final width = _layout.navWidth - _navFadeInset * 2;
     return <HudImageContainer>[
       HudImageContainer(
         id: _navFadeTopId,
         name: 'nav-fade-top',
-        x: 0,
-        y: 0,
+        x: _navFadeInset,
+        y: _navFadeInset,
         width: width,
         height: _navFadeHeight,
-        zOrder: 0,
+        zOrder: zOrderStart,
       ),
       HudImageContainer(
         id: _navFadeBottomId,
         name: 'nav-fade-bot',
-        x: 0,
-        y: HudLayout.canvasHeight - _navFadeHeight,
+        x: _navFadeInset,
+        y: HudLayout.canvasHeight - _navFadeInset - _navFadeHeight,
         width: width,
         height: _navFadeHeight,
-        zOrder: 1,
+        zOrder: zOrderStart + 1,
       ),
     ];
   }
 
   List<HudImageData> _navFadeImageData() {
-    final width = _layout.navWidth;
+    final width = _layout.navWidth - _navFadeInset * 2;
     return <HudImageData>[
       HudImageData(
         containerId: _navFadeTopId,

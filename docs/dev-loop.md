@@ -147,8 +147,8 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    preview uses the pinned `previewhdr` (7) + `preview` body (2) layout
    mirroring the entry, truncated to the Preview chars setting and 7-line
    window with `...`, with `previewimg` (4) when a headshot/logo is available.
-   Menu gradient images (`nav-fade-top`/`nav-fade-bot`, 14/15) sit underneath
-   the nav (z-order 0/1 vs nav 2).
+   Menu gradient images (`nav-fade-top`/`nav-fade-bot`, 14/15) sit in front of
+   the nav (Tasks z2/3, Results z5/6; nav z0).
 3. In results, `down` / `up` updates containers 1, 7, and 2 and changes rows
    directly (the truncated preview fits without scrolling). `click` expands
    the preview body in place to the full scrollable entry text; a second
@@ -168,15 +168,16 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    full-size `chat-footer` container pads the footer to the bottom with blank
    lines, draws the frame, and uses dimmer textColor than the history; no image
    masks are used. The Tasks/Results nav has experimental opaque dark→bright
-   gradient images underneath the menu at top and bottom (32px, rounded outer
-   corners) so scrolling words fade into the bright edge. Images sent to the
-   glasses are filtered 64×64 monotone PNGs with rounded corners.
+   smoothstep gradient images in front of the menu at top and bottom (64px,
+   inset 1px, rounded outer corners) so scrolling words disappear into the
+   bright edge. Images sent to the glasses are filtered 64×64 monotone PNGs
+   with rounded corners.
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu
-   `New Task` starts the draft composer; `Select Model` switches the menu to
-   the Ranger/Scout/Magpie picker (+ Back), and picking a tier updates the
-   shared tier and returns to the root menu.
+   `New Task` starts the draft composer; `Select Model` opens the separate
+   `model-picker` container (scroll moves selection, click applies, double-click
+   cancels) and returns to the previous screen.
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
 7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;

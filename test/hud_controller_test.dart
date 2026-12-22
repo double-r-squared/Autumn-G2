@@ -683,13 +683,13 @@ void main() {
     ]);
     final top = tasksPage.imageContainers.first;
     final bottom = tasksPage.imageContainers.last;
-    expect(top.x, 0);
-    expect(top.y, 0);
-    expect(top.width, HudLayoutConfig.defaultNavWidth);
-    expect(top.height, 32);
-    expect(top.zOrder, 0);
-    expect(bottom.y, HudLayout.canvasHeight - 32);
-    expect(bottom.zOrder, 1);
+    expect(top.x, 1);
+    expect(top.y, 1);
+    expect(top.width, HudLayoutConfig.defaultNavWidth - 2);
+    expect(top.height, 64);
+    expect(top.zOrder, 2);
+    expect(bottom.y, HudLayout.canvasHeight - 1 - 64);
+    expect(bottom.zOrder, 3);
     expect(tasksPage.imageData, hasLength(2));
     expect(tasksPage.imageData.every((d) => d.base64Data.isNotEmpty), isTrue);
 
@@ -699,15 +699,15 @@ void main() {
       'nav-fade-top',
       'nav-fade-bot',
     ]);
-    expect(resultsPage.imageContainers.first.zOrder, 0);
-    expect(resultsPage.imageContainers.last.zOrder, 1);
+    expect(resultsPage.imageContainers.first.zOrder, 5);
+    expect(resultsPage.imageContainers.last.zOrder, 6);
     expect(
       pageContainer(glasses.lastPage, 'nav').zOrder,
-      2,
+      0,
     );
     expect(
       pageContainer(glasses.lastPage, 'preview').zOrder,
-      4,
+      2,
     );
 
     await hud.dispose();
@@ -758,9 +758,9 @@ void main() {
     );
     expect(previewImage.id, 4);
     expect(resultsPage.imageContainers.map((c) => c.name), <String>[
+      'previewimg',
       'nav-fade-top',
       'nav-fade-bot',
-      'previewimg',
     ]);
     expect(
       resultsPage.imageData
@@ -1155,15 +1155,12 @@ void main() {
     await glasses.dispose();
   });
 
-  test('contextual menu picks the model tier from the glasses', () async {
+  test('contextual Select Model opens an on-screen picker container', () async {
     final glasses = FakeGlasses();
     final hud = HudController(glasses);
     var tier = 'ranger';
     hud.currentModelTier = () => tier;
-    hud.onSelectModelTier = (value) {
-      tier = value;
-      hud.refreshMenu();
-    };
+    hud.onSelectModelTier = (value) => tier = value;
     final task = SavedTask(
       id: 'a',
       title: 'Task A',
@@ -1176,56 +1173,57 @@ void main() {
       'Select Model',
     ]);
 
+    // Select Model opens an on-screen picker container, not menu items.
     glasses.emit(GlassesEventKind.menu, 2);
     await settle();
     await settle();
-    expect(glasses.lastMenuItems.map((item) => item.id), <int>[100, 101, 102, 3]);
     expect(glasses.lastMenuItems.map((item) => item.name), <String>[
-      'Ranger *',
-      'Scout',
-      'Magpie',
-      'Back',
+      'New Task',
+      'Select Model',
     ]);
+    var picker = pageContainer(glasses.lastPage, 'model-picker');
+    expect(picker.id, 17);
+    expect(picker.capture, isTrue);
+    expect(picker.borderWidth, 1);
+    expect(picker.content, contains('Select Model'));
+    expect(picker.content, contains('> Ranger *'));
+    expect(picker.content, contains('  Scout'));
+    expect(picker.content, contains('  Magpie'));
+    expect(picker.content, contains('Tap: select'));
+    expect(picker.content, contains('Double-tap: back'));
 
-    glasses.emit(GlassesEventKind.menu, 101);
+    glasses.emit(GlassesEventKind.text, 2);
+    await settle();
+    expect(glasses.updates[17], contains('> Scout'));
+    expect(glasses.updates[17], contains('  Ranger *'));
+    glasses.emit(GlassesEventKind.text, 2);
+    await settle();
+    expect(glasses.updates[17], contains('> Magpie'));
+    glasses.emit(GlassesEventKind.text, 1);
+    await settle();
+    expect(glasses.updates[17], contains('> Scout'));
+
+    glasses.emit(GlassesEventKind.system, 0);
     await settle();
     await settle();
     expect(tier, 'scout');
+    expect(glasses.lastPage.first.name, 'nav');
     expect(glasses.lastMenuItems.map((item) => item.name), <String>[
       'New Task',
       'Select Model',
     ]);
 
+    // Reopen, verify current marker, then double-click cancels.
     glasses.emit(GlassesEventKind.menu, 2);
     await settle();
     await settle();
-    expect(glasses.lastMenuItems.map((item) => item.name), <String>[
-      'Ranger',
-      'Scout *',
-      'Magpie',
-      'Back',
-    ]);
-
-    glasses.emit(GlassesEventKind.menu, 102);
+    picker = pageContainer(glasses.lastPage, 'model-picker');
+    expect(picker.content, contains('> Scout *'));
+    glasses.emit(GlassesEventKind.system, 3);
     await settle();
     await settle();
-    expect(tier, 'magpie');
-    expect(glasses.lastMenuItems.map((item) => item.name), <String>[
-      'New Task',
-      'Select Model',
-    ]);
-
-    glasses.emit(GlassesEventKind.menu, 2);
-    await settle();
-    await settle();
-    glasses.emit(GlassesEventKind.menu, 3);
-    await settle();
-    await settle();
-    expect(tier, 'magpie');
-    expect(glasses.lastMenuItems.map((item) => item.name), <String>[
-      'New Task',
-      'Select Model',
-    ]);
+    expect(tier, 'scout');
+    expect(glasses.lastPage.first.name, 'nav');
 
     await hud.dispose();
     await glasses.dispose();

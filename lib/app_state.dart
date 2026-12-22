@@ -649,7 +649,6 @@ class AppState extends ChangeNotifier {
       _store.setString(modelVersionStorageKey, value);
       notifyListeners();
     }
-    if (_hud.isOpen) _hud.refreshMenu();
   }
 
   Future<void> _seedCannedTasks() async {

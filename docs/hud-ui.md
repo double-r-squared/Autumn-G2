@@ -16,10 +16,12 @@ Tasks (split view) ──click──► Results (split view) ──click──�
 ```
 
 Contextual menu (`menuObject`) starts with **New Task** and **Select Model**.
-Choosing Select Model rebuilds the page with a picker list (**Ranger**,
-**Scout**, **Magpie**, active tier marked with `*`, plus **Back**); picking a
+The SDK's contextual menu is flat first-level items only (max 10, no nested
+submenus), so selecting Select Model opens a separate on-screen `model-picker`
+container listing **Ranger**, **Scout**, **Magpie** (active tier marked with
+`*`), with scroll to move `>` and click/double-click to select/cancel. Picking a
 tier updates the same persisted model version used by the phone composer
-picker and returns the menu to its root items. New Task opens the draft task
+picker and returns to the previous screen. New Task opens the draft task
 composer. Task switching stays in the on-screen menu because that menu is
 effectively unbounded while the contextual menu is capped at 10 items.
 Double-click no longer closes the HUD; display power is left to the
@@ -59,12 +61,13 @@ host/contextual menu.
   preview focus while updating the menu selection. The Tasks preview stays a
   compact task summary (title, result count, first four entry names).
 - Menu gradient experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
-  opaque image containers (`14`/`15`, full `navWidth × 32`, rounded outer
-  corners baked as black pixels, z-order 0/1 underneath the nav at z-order 2)
-  carry a dark→bright vertical grayscale gradient (brightest at the screen
-  edge, dark inward). Nav text is dimmed below the gradient peak (`textColor:
-  3` on Tasks, `2`/`1` on Results) so the bright edge can swallow scrolling
-  words. No alpha mask is used.
+  opaque image containers (`14`/`15`, inset 1px, `(navWidth-2) × 64`, rounded
+  outer corners baked as black pixels, z-order above the nav: 2/3 on Tasks,
+  5/6 on Results) carry a dark→bright vertical grayscale gradient with
+  smoothstep easing (brightest at the screen edge, black inward). The gradient
+  is in front of the nav text; nav text is dimmed below the gradient peak
+  (`textColor: 3` on Tasks, `2`/`1` on Results) so scrolling words disappear
+  into the gradient. No alpha mask is used.
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -79,7 +82,7 @@ host/contextual menu.
 | --- | --- | --- | --- | --- |
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=0, y=0` and `y=256`, `navWidth × 32` | opaque dark→bright gradient PNG with rounded outer corners, z-order 0/1 underneath nav (z-order 2) | 0 |
+| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | opaque dark→bright smoothstep gradient PNG with rounded outer corners, in front of nav (Tasks z2/3, Results z5/6; nav z0) | 0 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 (width 0 + textColor 1 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
@@ -140,9 +143,9 @@ When a profile or company has no loaded image, the header uses the width left
 of the counter (`x=0, width=508`) and header + body + counter text containers
 are created. The body is a single native-scroll container; selecting a
 different model tier from the contextual menu rebuilds the current page so the
-`*` menu marker updates. Selecting Select Model or a tier rebuilds the
-current page so the contextual menu swaps between root and picker items. If
-the container set changes (image ↔ no image), the controller uses rebuild.
+`*` marker updates. Selecting Select Model opens the separate on-screen
+`model-picker` container and returns to the previous screen on select/cancel.
+If the container set changes (image ↔ no image), the controller uses rebuild.
 Image sends wait 100 ms after create/rebuild and are additive to the text HUD,
 so text remains usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
@@ -188,8 +191,11 @@ never drops an image. The phone continues to display the original images.
 ### Working and listening dividers
 
 The footer animations are text-only and use no image containers or spinner.
-`HudController` advances the divider step on a 100ms timer and calls
-`textContainerUpgrade` on the footer container while the state is active.
+`HudController` runs a self-scheduling 100ms divider loop: it awaits each
+`textContainerUpgrade` completion, then waits the remaining interval (minimum
+16ms) before the next frame, avoiding the old skip-tick stutter when a host
+call takes slightly longer than 100ms. The working/listening dividers use
+container 9 / 10 while active.
 
 - **Working (agent running):** `chat-footer` container `9` shows a 28-cell
   connected rule (`─`, 20px advance). The thinnest `─` cells form the full-width
@@ -223,11 +229,12 @@ The footer animations are text-only and use no image containers or spinner.
   then shows just the first four result names (`· Avery Chen`, ...) plus `...`
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
-- The contextual menu has two levels: **New Task** + **Select Model** at the
-  root, then **Ranger / Scout / Magpie** (with `*` on the active tier) + **Back**
-  after choosing Select Model; task switching stays on-screen (unbounded task
-  menu). The phone composer picker and glasses menu share the same persisted
-  model tier.
+- The contextual menu has **New Task** + **Select Model** only; Select Model
+  opens the separate `model-picker` container (`17`, `150,24, 276 × 240`,
+  capture 1, border 1/radius 4) with Ranger / Scout / Magpie (active tier `*`),
+  scroll to move `>` and click to select or double-click to cancel. Task
+  switching stays on-screen (unbounded task menu). The phone composer picker
+  and glasses picker share the same persisted model tier.
 - When a row carries `AutumnSchema` metadata (`output.schema` /
   `schema_order`), explicit fields are ordered by that schema and the primary
   name field is preferred for titles; this is additive for arbitrary research

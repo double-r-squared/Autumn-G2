@@ -168,16 +168,18 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    next/previous entry while keeping focus. Chat is a single scrollable history
    container above a dimmer
    full-size footer frame; no image masks are used there. The Tasks/Results nav
-   menus use an experimental dark→bright opaque gradient underneath the nav at
-   top and bottom (hugging the rounded border, max brightness above the dimmed
-   nav text) so scrolling words fade into the bright edge. Full-screen entries
+   menus use an experimental opaque dark→bright smoothstep gradient in front of
+   the nav at top and bottom (64px, inset 1px, hugging the rounded border, max
+   brightness above the dimmed nav text) so scrolling words disappear into the
+   gradient. Full-screen entries
    advance to the next entry at the bottom scroll boundary; expanded preview
    focus does the same while keeping focus and updating the menu. The Results nav
    is dimmed (`textColor: 2`) and brightens back on Tasks. Both split menus use
    border 1, radius 4, padding 6 on-screen. The contextual menu (`menuObject`)
-   has New Task + Select Model at the root, then the Ranger/Scout/Magpie picker
-   (+ Back), shared with the phone composer picker; task switching stays
-   on-screen, letting the task menu start at y=0. Selection changes use `textContainerUpgrade`; click
+   stays flat with New Task + Select Model; Select Model opens a separate
+   on-screen `model-picker` container for Ranger/Scout/Magpie (shared with the
+   phone composer picker). Task switching stays on-screen, letting the task
+   menu start at y=0. Selection changes use `textContainerUpgrade`; click
    drills in; double-click backs up (it no longer powers off the display).
    Person profiles/company logos use fixed image containers (rounded corners
    baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See

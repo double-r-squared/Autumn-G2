@@ -87,10 +87,12 @@ setting and a 7-line window with `...` so swipes change rows; clicking expands
 it to the full native-scroll entry text and a second click opens the entry
 view); image rows add `previewimg`.
 Results has no `counter`; the entry count appears only on the full-screen entry
-page. `menuObject` root items are **New Task** (id 1) and **Select Model**
-(id 2); selecting Select Model rebuilds the page with tier items **Ranger**,
-**Scout**, **Magpie** (ids 100–102, active tier marked with `*`) plus **Back**
-(id 3). Tasks stay in the on-screen menu.
+page. `menuObject` stays flat with root items **New Task** (id 1) and
+**Select Model** (id 2) — the SDK supports only first-level menu items (max 10,
+no submenus). Selecting Select Model opens a separate on-screen `model-picker`
+text container (`17`, `150,24, 276 × 240`, capture 1) listing **Ranger**,
+**Scout**, **Magpie** (active tier marked with `*`); scroll moves `>`, click
+selects, double-click cancels. Tasks stay in the on-screen menu.
 
 ```json
 {
