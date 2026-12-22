@@ -228,16 +228,34 @@ void main() {
     expect(entryCounter.content, '1/2');
     expect(entryCounter.capture, isFalse);
 
-    // Native boundary scroll events no longer swap entries.
+    // Native boundary scroll at the bottom advances to the next entry.
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
+    expect(hud.screen, HudScreen.entry);
+    expect(hud.rowIndex, 1);
+    expect(
+      glasses.updates[5],
+      'Together AI\nDescription: Open-source inference',
+    );
+    expect(
+      glasses.updates[3],
+      contains('Source: https://example.com/Together AI'),
+    );
+    expect(glasses.updates[6], '2/2');
+
+    // Top boundary stays on the current entry; bottom wraps around.
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
-    expect(hud.screen, HudScreen.entry);
+    expect(hud.rowIndex, 1);
+    glasses.emit(GlassesEventKind.text, 2);
+    await settle();
     expect(hud.rowIndex, 0);
-    expect(glasses.updates[5], isNull);
-    expect(glasses.updates[3], isNull);
-    expect(glasses.updates[6], isNull);
+    expect(glasses.updates[5], 'Modal Labs\nDescription: Serverless GPUs');
+    expect(
+      glasses.updates[3],
+      contains('Source: https://example.com/Modal Labs'),
+    );
+    expect(glasses.updates[6], '1/2');
 
     glasses.emit(GlassesEventKind.system, 3);
     await settle();
@@ -320,12 +338,21 @@ void main() {
 
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
+    expect(hud.screen, HudScreen.entry);
+    expect(hud.rowIndex, 1);
+    expect(
+      glasses.updates[5],
+      'Second Entry\nDescription: Short',
+    );
+    expect(
+      glasses.updates[3],
+      startsWith('Source: https://example.com/Second Entry'),
+    );
+    expect(glasses.updates[6], '2/2');
+
     glasses.emit(GlassesEventKind.text, 1);
     await settle();
-    expect(hud.screen, HudScreen.entry);
-    expect(hud.rowIndex, 0);
-    expect(glasses.updates[5], isNull);
-    expect(glasses.updates[6], isNull);
+    expect(hud.rowIndex, 1);
 
     await hud.dispose();
     await glasses.dispose();
@@ -611,20 +638,29 @@ void main() {
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.rowIndex, 1);
+    expect(glasses.updates[1], contains('> Second'));
+    expect(glasses.updates[7], 'Second\nDescription: Short');
     expect(
-      pageContainer(glasses.lastPage, 'preview').content,
+      glasses.updates[2],
       contains('Source: https://example.com/Second'),
     );
+    expect(glasses.updates[2], isNot(contains('finding-119')));
     expect(
-      pageContainer(glasses.lastPage, 'preview').content,
-      isNot(contains('finding-119')),
+      pageContainer(glasses.lastPage, 'preview-border').borderWidth,
+      1,
     );
+    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 0);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 1);
+
+    glasses.emit(GlassesEventKind.text, 2);
+    await settle();
+    expect(hud.rowIndex, 0);
+    expect(glasses.updates[1], contains('> Long Row'));
+    expect(glasses.updates[2], contains('finding-119'));
     expect(
-      glasses.lastPage.any((container) => container.name == 'preview-border'),
-      isFalse,
+      pageContainer(glasses.lastPage, 'preview-border').borderWidth,
+      1,
     );
-    expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, 2);
 
     await hud.dispose();
     await glasses.dispose();
@@ -647,13 +683,13 @@ void main() {
     ]);
     final top = tasksPage.imageContainers.first;
     final bottom = tasksPage.imageContainers.last;
-    expect(top.x, 2);
-    expect(top.y, 2);
-    expect(top.width, HudLayoutConfig.defaultNavWidth - 4);
-    expect(top.height, 48);
-    expect(top.zOrder, 2);
-    expect(bottom.y, HudLayout.canvasHeight - 2 - 48);
-    expect(bottom.zOrder, 3);
+    expect(top.x, 0);
+    expect(top.y, 0);
+    expect(top.width, HudLayoutConfig.defaultNavWidth);
+    expect(top.height, 32);
+    expect(top.zOrder, 0);
+    expect(bottom.y, HudLayout.canvasHeight - 32);
+    expect(bottom.zOrder, 1);
     expect(tasksPage.imageData, hasLength(2));
     expect(tasksPage.imageData.every((d) => d.base64Data.isNotEmpty), isTrue);
 
@@ -663,15 +699,15 @@ void main() {
       'nav-fade-top',
       'nav-fade-bot',
     ]);
-    expect(resultsPage.imageContainers.first.zOrder, 5);
-    expect(resultsPage.imageContainers.last.zOrder, 6);
+    expect(resultsPage.imageContainers.first.zOrder, 0);
+    expect(resultsPage.imageContainers.last.zOrder, 1);
     expect(
       pageContainer(glasses.lastPage, 'nav').zOrder,
-      0,
+      2,
     );
     expect(
       pageContainer(glasses.lastPage, 'preview').zOrder,
-      2,
+      4,
     );
 
     await hud.dispose();
@@ -722,9 +758,9 @@ void main() {
     );
     expect(previewImage.id, 4);
     expect(resultsPage.imageContainers.map((c) => c.name), <String>[
-      'previewimg',
       'nav-fade-top',
       'nav-fade-bot',
+      'previewimg',
     ]);
     expect(
       resultsPage.imageData
@@ -777,46 +813,19 @@ void main() {
     expect(counter.content, '1/2');
     expect(counter.capture, isFalse);
 
-    // Scroll boundaries stay inside the entry; navigate back to pick row 2.
+    // Bottom boundary advances to the next profile in place.
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.screen, HudScreen.entry);
-    expect(hud.rowIndex, 0);
-
-    glasses.emit(GlassesEventKind.system, 3);
-    await settle();
-    expect(hud.screen, HudScreen.results);
-    glasses.emit(GlassesEventKind.text, 2);
-    await settle();
     expect(hud.rowIndex, 1);
-    expect(glasses.updates[7], contains('Grace Hopper'));
-    glasses.emit(GlassesEventKind.system, 0);
-    await settle();
-    expect(hud.screen, HudScreen.results);
-    glasses.emit(GlassesEventKind.system, 0);
-    await settle();
-    await settle();
-    expect(hud.screen, HudScreen.entry);
-    final nextPage = glasses.lastHudPage!;
+    expect(glasses.updates[5], contains('Grace Hopper'));
     expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 5).content,
-      contains('Grace Hopper'),
-    );
-    expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 3).content,
+      glasses.updates[3],
       contains('LOCATION: Arlington, Virginia'),
     );
-    expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 6).content,
-      '2/2',
-    );
-    expect(nextPage.imageData, hasLength(1));
-    expect(nextPage.imageData.single.containerName, 'headshot');
-    expect(
-      nextPage.imageData.single.base64Data,
-      base64Encode(<int>[4, 5, 6]),
-    );
+    expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
+    expect(glasses.imageUpdates.last.containerName, 'headshot');
     expect(
       glasses.imageUpdates.last.base64Data,
       base64Encode(<int>[4, 5, 6]),
@@ -890,50 +899,14 @@ void main() {
     glasses.emit(GlassesEventKind.text, 2);
     await settle();
     expect(hud.screen, HudScreen.entry);
-    expect(hud.rowIndex, 0);
-
-    glasses.emit(GlassesEventKind.system, 3);
-    await settle();
-    expect(hud.screen, HudScreen.results);
-    glasses.emit(GlassesEventKind.text, 2);
-    await settle();
     expect(hud.rowIndex, 1);
-    expect(glasses.updates[7], contains('Together AI'));
-    expect(glasses.updates[2], contains('Description: AI infrastructure.'));
-    expect(glasses.updates[2], isNot(contains('Name: Together AI')));
-    expect(glasses.updates[2], isNot(contains('San Francisco, CA')));
-    glasses.emit(GlassesEventKind.system, 0);
-    await settle();
-    expect(hud.screen, HudScreen.results);
-    glasses.emit(GlassesEventKind.system, 0);
-    await settle();
-    await settle();
-    expect(hud.screen, HudScreen.entry);
-    final nextPage = glasses.lastHudPage!;
-    expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 5).content,
-      contains('Together AI'),
-    );
-    expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 3).content,
-      contains('Description: AI infrastructure.'),
-    );
-    expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 3).content,
-      isNot(contains('Name: Together AI')),
-    );
-    expect(
-      nextPage.textContainers.firstWhere((c) => c.id == 6).content,
-      '2/2',
-    );
-    expect(nextPage.imageData, hasLength(1));
-    expect(nextPage.imageData.single.containerName, 'logo');
-    expect(
-      nextPage.imageData.single.base64Data,
-      base64Encode(<int>[10, 11, 12]),
-    );
+    expect(glasses.updates[5], contains('Together AI'));
+    expect(glasses.updates[3], contains('Description: AI infrastructure.'));
+    expect(glasses.updates[3], isNot(contains('Name: Together AI')));
+    expect(glasses.updates[3], isNot(contains('San Francisco, CA')));
+    expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
-    expect(glasses.imageUpdates.last.containerName, 'previewimg');
+    expect(glasses.imageUpdates.last.containerName, 'logo');
     expect(
       glasses.imageUpdates.last.base64Data,
       base64Encode(<int>[10, 11, 12]),
@@ -978,7 +951,7 @@ void main() {
     expect(taskNav.padding, 6);
     expect(taskNav.content, contains('> Task B'));
     expect(taskNav.content, contains('  Task A'));
-    expect(taskNav.textColor, isNull);
+    expect(taskNav.textColor, 3);
     expect(glasses.lastMenuItems.map((item) => item.id), <int>[1, 2]);
     expect(glasses.lastMenuItems.map((item) => item.name), <String>[
       'New Task',
@@ -1045,7 +1018,7 @@ void main() {
     expect(hud.screen, HudScreen.tasks);
     final taskNavAgain = pageContainer(glasses.lastPage, 'nav');
     expect(taskNavAgain.content, contains('> Task A'));
-    expect(taskNavAgain.textColor, isNull);
+    expect(taskNavAgain.textColor, 3);
     expect(
       glasses.lastPage.any((container) => container.name == 'counter'),
       isFalse,
@@ -1070,7 +1043,7 @@ void main() {
     expect(glasses.lastPage, hasLength(2));
     expect(pageContainer(glasses.lastPage, 'nav').content, '(no tasks)');
     expect(pageContainer(glasses.lastPage, 'nav').borderWidth, 1);
-    expect(pageContainer(glasses.lastPage, 'nav').textColor, isNull);
+    expect(pageContainer(glasses.lastPage, 'nav').textColor, 3);
     expect(
       pageContainer(glasses.lastPage, 'preview').content,
       'No tasks yet.\n\nUse the menu to start a new task.',

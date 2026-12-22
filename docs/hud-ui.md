@@ -28,8 +28,8 @@ host/contextual menu.
 | Screen | Left container | Right / full container | Touchpad / ring |
 | --- | --- | --- | --- |
 | Tasks | Task titles, windowed (full height) | Selected task name (one cut line), count underneath, then a few entry names (unchanged) | Scroll: change task (wraps); click: open task results; double-click ignored |
-| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); click: expand preview to the full scrollable body and border it, click again: open entry; double-click: while expanded returns to the collapsed menu-focused preview, otherwise back to tasks |
-| Entry | Pinned header: name + first following param (no image needed) | One native-scroll body with every other field | Scroll: native host scrolling inside the body (no cross-entry jumps); double-click: back to results; click opens chat |
+| Results | Row titles, windowed | Pinned entry header + truncated preview body with `...` (no entry counter) | Scroll: change row (wraps); when preview is expanded, scroll natively and hit bottom/top boundaries to move to the next/previous entry while keeping preview focus; click: expand preview to the full scrollable body and border it, click again: open entry; double-click: while expanded returns to the collapsed menu-focused preview, otherwise back to tasks |
+| Entry | Pinned header: name + first following param (no image needed) | One native-scroll body with every other field | Scroll: native host scrolling inside the body; hitting the bottom boundary advances to the next entry (wraps); top boundary stays; double-click: back to results; click opens chat |
 | Profile entry | Headshot image + name/headline header | Profile body: location, about, experience, education, notes, extras in one native-scroll container | Same native scrolling; header stays pinned |
 | Company logo entry | Logo image + name/location header | Compact field body (logo key omitted) in one native-scroll container | Same native scrolling; logo stays pinned |
 
@@ -37,8 +37,9 @@ host/contextual menu.
   when they capture events (`isEventCapture: 1`). The app keeps the complete
   body/chat text in that one container and never fakes line-by-line scrolling
   by swapping windowed content. The host emits boundary `textEvent`s (`1` =
-  top, `2` = bottom) only when the user scrolls past the end; Entry ignores
-  them so scrolling never jumps pages.
+  top, `2` = bottom) only when the user scrolls past the end; Entry uses the
+  bottom boundary to advance to the next entry (in place, wrapping) and ignores
+  the top boundary.
 - Entry bodies and chat history are clamped to the SDK `textContainerUpgrade`
   2000-character limit (entry bodies truncate with `...`; chat keeps the tail
   with a leading `...`). Initial page create/rebuild payloads are clamped to
@@ -53,14 +54,17 @@ host/contextual menu.
   content), lowers the left menu border to 0, and dims the menu text to
   brightness 1; clicking again opens the full-screen entry page, double-click
   while expanded returns to the collapsed menu-focused preview, and changing
-  rows resets the preview, border, and menu styling. The Tasks preview stays a
+  rows resets the preview, border, and menu styling. While expanded, hitting
+  the bottom/top scroll boundary moves to the next/previous entry and keeps
+  preview focus while updating the menu selection. The Tasks preview stays a
   compact task summary (title, result count, first four entry names).
-- Menu fade experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
-  image containers (`14`/`15`, inset 2px, `navWidth-4 × 48`, z-order above the
-  nav) carry a black PNG with a vertical alpha gradient (opaque at the screen
-  edge, transparent inward). They act as a soft black mask over the menu edges;
-  the selected top row is intentionally dimmed by the experiment so it can be
-  tuned after hardware testing.
+- Menu gradient experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
+  opaque image containers (`14`/`15`, full `navWidth × 32`, rounded outer
+  corners baked as black pixels, z-order 0/1 underneath the nav at z-order 2)
+  carry a dark→bright vertical grayscale gradient (brightest at the screen
+  edge, dark inward). Nav text is dimmed below the gradient peak (`textColor:
+  3` on Tasks, `2`/`1` on Results) so the bright edge can swallow scrolling
+  words. No alpha mask is used.
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -75,7 +79,7 @@ host/contextual menu.
 | --- | --- | --- | --- | --- |
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Menu fade top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=2, y=2` and `y=238`, `(navWidth-4) × 48` | alpha gradient PNG (black 255→0 / 0→255) | 0 |
+| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=0, y=0` and `y=256`, `navWidth × 32` | opaque dark→bright gradient PNG with rounded outer corners, z-order 0/1 underneath nav (z-order 2) | 0 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 (width 0 + textColor 1 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
@@ -121,8 +125,9 @@ centered at `x=0` left of the counter; one native-scroll body sits underneath
 at `y=72` with the complete text (no line window). Generic rows put the title
 plus the first following field (`Label: value`, truncated to fit) in the
 header and put every other field/source in the body; profile and company rows
-use the same header/body structure. Scroll boundary events do not swap entries;
-use double-click to return to Results.
+use the same header/body structure. At the bottom scroll boundary a swipe down
+advances to the next entry (in place, wrapping); the top boundary is ignored.
+Use double-click to return to Results.
 
 | Container | `containerID` / name | Position / size | Notes |
 | --- | --- | --- | --- |

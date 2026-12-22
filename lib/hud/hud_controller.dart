@@ -62,8 +62,8 @@ class HudController {
   static const int _chatHintId = 13;
   static const int _navFadeTopId = 14;
   static const int _navFadeBottomId = 15;
-  static const int _navFadeHeight = 48;
-  static const int _navFadeInset = 2;
+  static const int _navFadeHeight = 32;
+  static const int _navFadeRadius = 4;
   static const int _composeFooterId = 10;
   static const int _composeX = 4;
   static const int _composeWidth = HudLayout.canvasWidth - 8;
@@ -81,22 +81,48 @@ class HudController {
   static const String _demoFollowUpPrompt =
       'also drop active professors and keep graph theory as the focus.';
 
-  static final String _navFadeTopBase64 = base64Encode(
-    _navFadePng(bottom: false),
-  );
-  static final String _navFadeBottomBase64 = base64Encode(
-    _navFadePng(bottom: true),
-  );
+  static final Map<int, String> _navFadeTopCache = <int, String>{};
+  static final Map<int, String> _navFadeBottomCache = <int, String>{};
 
-  static Uint8List _navFadePng({required bool bottom}) {
-    const width = 288;
+  static String _navFadeBase64(int width, {required bool bottom}) {
+    final cache = bottom ? _navFadeBottomCache : _navFadeTopCache;
+    return cache.putIfAbsent(
+      width,
+      () => base64Encode(_navFadePng(width, bottom)),
+    );
+  }
+
+  static Uint8List _navFadePng(int width, bool bottom) {
     const height = _navFadeHeight;
-    final image = img.Image(width: width, height: height, numChannels: 4);
+    const radius = _navFadeRadius;
+    final image = img.Image(width: width, height: height, numChannels: 3);
     for (var y = 0; y < height; y++) {
       final t = y / (height - 1);
-      final alpha = ((bottom ? t : 1 - t) * 255).round();
+      final value = ((bottom ? t : 1 - t) * 255).round();
       for (var x = 0; x < width; x++) {
-        image.setPixelRgba(x, y, 0, 0, 0, alpha);
+        var inside = true;
+        if (!bottom && y < radius) {
+          if (x < radius) {
+            final dx = radius - x;
+            final dy = radius - y;
+            if (dx * dx + dy * dy > radius * radius) inside = false;
+          } else if (x >= width - radius) {
+            final dx = x - (width - radius - 1);
+            final dy = radius - y;
+            if (dx * dx + dy * dy > radius * radius) inside = false;
+          }
+        } else if (bottom && y >= height - radius) {
+          final dy = y - (height - radius - 1);
+          if (x < radius) {
+            final dx = radius - x;
+            if (dx * dx + dy * dy > radius * radius) inside = false;
+          } else if (x >= width - radius) {
+            final dx = x - (width - radius - 1);
+            if (dx * dx + dy * dy > radius * radius) inside = false;
+          }
+        }
+        final v = inside ? value : 0;
+        image.setPixelRgb(x, y, v, v, v);
       }
     }
     return Uint8List.fromList(img.encodePng(image));
@@ -130,6 +156,7 @@ class HudController {
   String? _outputKind;
   AutumnSchema? _outputSchema;
   _EntryMode _entryMode = _EntryMode.headerText;
+  String? _entryImageUrl;
   bool _resultsHasImageLayout = false;
   String? _resultsPreviewImageUrl;
   bool _previewExpanded = false;
@@ -578,9 +605,17 @@ class HudController {
         break;
       case HudScreen.results:
         if (isUp) {
-          _moveRow(-1);
+          if (_previewExpanded) {
+            unawaited(_advancePreviewEntry(-1));
+          } else {
+            _moveRow(-1);
+          }
         } else if (isDown) {
-          _moveRow(1);
+          if (_previewExpanded) {
+            unawaited(_advancePreviewEntry(1));
+          } else {
+            _moveRow(1);
+          }
         } else if (isClick) {
           if (_rows.isEmpty && _tasks.isNotEmpty) {
             unawaited(_openChat());
@@ -600,7 +635,9 @@ class HudController {
         }
         break;
       case HudScreen.entry:
-        if (isClick) {
+        if (isDown) {
+          unawaited(_nextEntry());
+        } else if (isClick) {
           unawaited(_openChat());
         } else if (isDouble) {
           unawaited(_backToResults());
@@ -1243,17 +1280,20 @@ class HudController {
     await _push(_taskContainers(), rebuild: true);
   }
 
+  Future<void> _advancePreviewEntry(int delta) async {
+    if (_busy || _rows.length < 2) return;
+    _rowIndex = (_rowIndex + delta) % _rows.length;
+    if (_rowIndex < 0) _rowIndex += _rows.length;
+    _previewExpanded = true;
+    await _updateSelection();
+  }
+
   void _moveRow(int delta) {
     if (_rows.length < 2) return;
     _rowIndex = (_rowIndex + delta) % _rows.length;
     if (_rowIndex < 0) _rowIndex += _rows.length;
-    final wasExpanded = _previewExpanded;
     _previewExpanded = false;
-    if (wasExpanded) {
-      unawaited(_pushResultPage(rebuild: true));
-    } else {
-      unawaited(_updateSelection());
-    }
+    unawaited(_updateSelection());
   }
 
   Future<void> _updateSelection() async {
@@ -1317,10 +1357,93 @@ class HudController {
       _menuMode = _HudMenu.root;
       _screen = HudScreen.entry;
       _entryMode = _modeFor(data, image != null);
+      _entryImageUrl = image?.url;
       await _renderEntryPage(data, image: image, rebuild: true);
     } finally {
       _busy = false;
     }
+  }
+
+  Future<void> _nextEntry() async {
+    if (_busy || _rows.length < 2 || _entryData == null) return;
+    _busy = true;
+    try {
+      final next = (_rowIndex + 1) % _rows.length;
+      final row = _rows[next];
+      final data = entryDataForRow(
+        row,
+        kind: _outputKind,
+        schema: _outputSchema,
+      );
+      if (data.lines.isEmpty) return;
+      final previousData = _entryData!;
+      final previousMode = _entryMode;
+      final image = await _loadEntryImage(data);
+      final mode = _modeFor(data, image != null);
+      final previousImageUrl = _entryImageUrl;
+
+      _rowIndex = next;
+      _entryData = data;
+      _entryMode = mode;
+      _entryImageUrl = image?.url;
+
+      final layoutChanged = mode != previousMode ||
+          (data.header != null && data.isCompany != previousData.isCompany);
+      if (layoutChanged) {
+        await _renderEntryPage(data, image: image, rebuild: true);
+        return;
+      }
+      await _writeEntryText();
+      if (mode == _EntryMode.headerImage &&
+          image != null &&
+          image.url != previousImageUrl) {
+        await _updateEntryImage(image, data);
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _writeEntryText() async {
+    final data = _entryData;
+    if (data == null) return;
+    final header = data.header;
+    if (header != null) {
+      await _glasses.updateText(
+        containerId: _profileHeaderId,
+        containerName: _headerContainerName(data),
+        content: header,
+      );
+    }
+    await _glasses.updateText(
+      containerId: _entryId,
+      containerName: 'entry',
+      content: _entryBodyText(),
+    );
+    await _glasses.updateText(
+      containerId: _counterId,
+      containerName: 'counter',
+      content: _entryCounterText(),
+    );
+  }
+
+  Future<void> _updateEntryImage(
+    _LoadedImage image,
+    HudEntryData data,
+  ) async {
+    final renderer = _glasses is HudImageRenderer
+        ? _glasses as HudImageRenderer
+        : null;
+    if (renderer == null) return;
+    try {
+      await renderer.updateImageRawData(
+        HudImageData(
+          containerId: _headshotId,
+          containerName: _entryImageContainerName(data),
+          base64Data: base64Encode(image.bytes),
+        ),
+      );
+    } catch (_) {}
   }
 
   Future<void> _backToResults() async {
@@ -1334,6 +1457,7 @@ class HudController {
     _previewExpanded = false;
     _entryData = null;
     _entryMode = _EntryMode.headerText;
+    _entryImageUrl = null;
   }
 
   Future<_LoadedImage?> _loadEntryImage(HudEntryData data) async {
@@ -1555,7 +1679,7 @@ class HudController {
     return _pushPage(
       HudPage(
         textContainers: containers,
-        imageContainers: _navFadeContainers(zOrderStart: 2),
+        imageContainers: _navFadeContainers(),
         imageData: _navFadeImageData(),
         menuItems: _menuItems(),
       ),
@@ -1624,7 +1748,7 @@ class HudController {
   }
 
   List<HudTextContainer> _taskContainers() => <HudTextContainer>[
-        _navContainer(_taskNavText()),
+        _navContainer(_taskNavText(), textColor: 3),
         _previewContainer(_taskPreviewText()),
       ];
 
@@ -1690,7 +1814,7 @@ class HudController {
     final header = _previewHeaderText(data, withImage: hasImage);
     final body = _previewBodyText(data);
     final border = _previewExpanded ? _previewBorderContainer() : null;
-    final navFades = _navFadeContainers(zOrderStart: 5);
+    final navFades = _navFadeContainers();
     final navFadeData = _navFadeImageData();
     if (!hasImage) {
       _resultsHasImageLayout = false;
@@ -1699,7 +1823,7 @@ class HudController {
         textContainers: <HudTextContainer>[
           nav,
           _previewHeaderContainer(header, withImage: false),
-          _previewContainer(body, compact: true, zOrder: 2),
+          _previewContainer(body, compact: true, zOrder: 4),
           ?border,
         ],
         imageContainers: navFades,
@@ -1724,12 +1848,12 @@ class HudController {
       textContainers: <HudTextContainer>[
         nav,
         _previewHeaderContainer(header, withImage: true),
-        _previewContainer(body, compact: true, zOrder: 2),
+        _previewContainer(body, compact: true, zOrder: 4),
         ?border,
       ],
       imageContainers: <HudImageContainer>[
-        _previewImageContainer(),
         ...navFades,
+        _previewImageContainer(),
       ],
       imageData: <HudImageData>[
         ?imageData,
@@ -1757,7 +1881,7 @@ class HudController {
       borderRadius: 4,
       padding: 6,
       textColor: textColor,
-      zOrder: 0,
+      zOrder: 2,
     );
   }
 
@@ -1765,7 +1889,7 @@ class HudController {
     String content, {
     bool compact = false,
     int? textColor,
-    int zOrder = 1,
+    int zOrder = 3,
   }) {
     return HudTextContainer(
       id: _previewId,
@@ -1796,7 +1920,7 @@ class HudController {
       height: 68,
       content: content,
       padding: 6,
-      zOrder: 1,
+      zOrder: 3,
     );
   }
 
@@ -1808,7 +1932,7 @@ class HudController {
       y: 6,
       width: profileEntryImageSize,
       height: profileEntryImageSize,
-      zOrder: 4,
+      zOrder: 6,
     );
   }
 
@@ -1825,44 +1949,47 @@ class HudController {
       borderColor: 8,
       borderRadius: 4,
       padding: 0,
-      zOrder: 3,
+      zOrder: 5,
     );
   }
 
-  List<HudImageContainer> _navFadeContainers({required int zOrderStart}) {
-    final width = _layout.navWidth - _navFadeInset * 2;
+  List<HudImageContainer> _navFadeContainers() {
+    final width = _layout.navWidth;
     return <HudImageContainer>[
       HudImageContainer(
         id: _navFadeTopId,
         name: 'nav-fade-top',
-        x: _navFadeInset,
-        y: _navFadeInset,
+        x: 0,
+        y: 0,
         width: width,
         height: _navFadeHeight,
-        zOrder: zOrderStart,
+        zOrder: 0,
       ),
       HudImageContainer(
         id: _navFadeBottomId,
         name: 'nav-fade-bot',
-        x: _navFadeInset,
-        y: HudLayout.canvasHeight - _navFadeInset - _navFadeHeight,
+        x: 0,
+        y: HudLayout.canvasHeight - _navFadeHeight,
         width: width,
         height: _navFadeHeight,
-        zOrder: zOrderStart + 1,
+        zOrder: 1,
       ),
     ];
   }
 
-  List<HudImageData> _navFadeImageData() => <HudImageData>[
-        HudImageData(
-          containerId: _navFadeTopId,
-          containerName: 'nav-fade-top',
-          base64Data: _navFadeTopBase64,
-        ),
-        HudImageData(
-          containerId: _navFadeBottomId,
-          containerName: 'nav-fade-bot',
-          base64Data: _navFadeBottomBase64,
-        ),
-      ];
+  List<HudImageData> _navFadeImageData() {
+    final width = _layout.navWidth;
+    return <HudImageData>[
+      HudImageData(
+        containerId: _navFadeTopId,
+        containerName: 'nav-fade-top',
+        base64Data: _navFadeBase64(width, bottom: false),
+      ),
+      HudImageData(
+        containerId: _navFadeBottomId,
+        containerName: 'nav-fade-bot',
+        base64Data: _navFadeBase64(width, bottom: true),
+      ),
+    ];
+  }
 }

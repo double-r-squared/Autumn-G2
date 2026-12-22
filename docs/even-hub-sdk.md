@@ -218,8 +218,11 @@ Routing rules:
 - Text container capturing: single/double press → `sysEvent`; scroll reaching
   top/bottom boundary → `textEvent` (eventType `1` top / `2` bottom). While an
   overflowing capture container scrolls internally, no scroll events are sent
-  until the boundary is reached. Entry/chat ignore boundary events; Results
-  uses them to move the selected row.
+  until the boundary is reached. Entry advances to the next entry on the bottom
+  boundary (wraps) and ignores the top boundary; expanded Results preview focus
+  advances to the next/previous entry at the bottom/top boundary while keeping
+  focus and updating the menu; collapsed Results changes rows; Chat ignores
+  boundaries.
 - List container capturing: single press selection → `listEvent`
   (`currentSelectItemIndex` / `currentSelectItemName`); double press →
   `sysEvent`.
