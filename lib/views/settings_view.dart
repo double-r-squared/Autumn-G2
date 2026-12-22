@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../models/hud_layout.dart';
@@ -139,6 +140,35 @@ class _SettingsViewState extends State<SettingsView> {
                       color: p.textDim,
                     ),
                   ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      onTap: () => _openAutumnPlatform(context),
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Sign in or sign up for an API key',
+                              style: autumnText(
+                                p,
+                                size: 13,
+                                letterSpacing: -0.13,
+                              ).copyWith(decoration: TextDecoration.underline),
+                            ),
+                            const SizedBox(width: 4),
+                            AutumnIcon(
+                              AutumnIcons.go,
+                              size: 14,
+                              color: p.textDim,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   if (state.useFixture) const _DevCreditsPlaceholder(),
                 ],
                 const AutumnDivider(),
@@ -240,6 +270,26 @@ class _SettingsViewState extends State<SettingsView> {
     _apiKey.clear();
     FocusScope.of(context).unfocus();
     setState(() {});
+  }
+}
+
+const String _autumnPlatformUrl = 'https://platform.autumn.ai';
+
+Future<void> _openAutumnPlatform(BuildContext context) async {
+  final uri = Uri.parse(_autumnPlatformUrl);
+  var launched = false;
+  try {
+    launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
+    if (!launched) {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  } on Object {
+    launched = false;
+  }
+  if (!launched && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open $_autumnPlatformUrl')),
+    );
   }
 }
 

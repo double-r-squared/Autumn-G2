@@ -125,12 +125,13 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    the largest label, persisted selection, removable file-stub tiles for
    `.csv`/`.txt`/`.md`/`.markdown`; live uploads use draft → `/upload` →
    `/task` `input_files`. No model status endpoint exists, so no status bars.
-5. **Settings tab** — Autumn API key (saved locally, masked key + copy/remove,
-   usage from `GET /credits`, plan shown inline with the Autumn API header),
-   canned-response switch (loads the graph theory, doctoral tree, and people
-   sample tasks together), Glasses card with a single **Connect** control,
-   persisted Glasses layout controls (menu width default 128 px + preview
-   chars default 330), and fixture reload.
+5. **Settings tab** — Autumn API key input with a **Sign in or sign up for an
+   API key** link to `https://platform.autumn.ai` (saved locally, masked key +
+   copy/remove, usage from `GET /credits`, plan shown inline with the Autumn API
+   header), canned-response switch (loads the graph theory, doctoral tree, and
+   people sample tasks together), Glasses card with a single **Connect**
+   control, persisted Glasses layout controls (menu width default 160 px +
+   preview chars default 330), and fixture reload.
 6. **Header** — compact nutshell-style bar on the Tasks root only, with a
    theme toggle cycling Light → Dark → System (default Dark) and a Settings
    gear. Task view and Settings hide these icons for extra space; Task has its

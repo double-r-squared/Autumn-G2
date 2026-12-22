@@ -380,7 +380,10 @@ approximates nutshell's FK Grotesk.
   card, and tappable **Reload canned response** card.
   - **Autumn API**: when no key is saved, a joined input + **Save** button
     stores the key locally (`localStorage` on web, memory fallback elsewhere)
-    and fetches usage from `GET /credits`. When saved, the card header adds
+    and fetches usage from `GET /credits`. Below the hint is an underlined
+    **Sign in or sign up for an API key** link that opens
+    `https://platform.autumn.ai` externally (with a snackbar fallback if the
+    host cannot launch it). When saved, the card header adds
     **Plan** + the account plan right-aligned inline with **Autumn API**, and
     the card shows the masked key with copy/remove actions and a **credits
     usage bar** (remaining/total fraction, `N of M credits left`, unlimited
