@@ -167,11 +167,11 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    single native-scroll container ending above the footer divider; the
    full-size `chat-footer` container pads the footer to the bottom with blank
    lines, draws the frame, and uses dimmer textColor than the history; no image
-   masks are used. The Tasks/Results nav has experimental opaque dark→bright
-   smoothstep gradient images in front of the menu at top and bottom (64px,
-   inset 1px, rounded outer corners) so scrolling words disappear into the
-   bright edge. Images sent to the glasses are filtered 64×64 monotone PNGs
-   with rounded corners.
+   masks are used. The Tasks/Results nav has experimental ordered-dithered
+   white/transparent gradient images in front of the menu at top and bottom
+   (64px, inset 1px, rounded outer corners) so scrolling words disappear into
+   the bright dither. Images sent to the glasses are filtered 64×64 monotone
+   PNGs with rounded corners.
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu

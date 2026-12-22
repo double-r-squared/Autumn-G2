@@ -93,12 +93,17 @@ class HudController {
   static Uint8List _navFadePng(int width, bool bottom) {
     const height = _navFadeHeight;
     const radius = _navFadeRadius;
-    final image = img.Image(width: width, height: height, numChannels: 3);
+    const bayer = <List<int>>[
+      <int>[0, 8, 2, 10],
+      <int>[12, 4, 14, 6],
+      <int>[3, 11, 1, 9],
+      <int>[7, 15, 13, 5],
+    ];
+    final image = img.Image(width: width, height: height, numChannels: 4);
     for (var y = 0; y < height; y++) {
       final t = y / (height - 1);
       final raw = bottom ? t : 1 - t;
       final eased = raw * raw * (3 - 2 * raw);
-      final value = (eased * 255).round();
       for (var x = 0; x < width; x++) {
         var inside = true;
         if (!bottom && y < radius) {
@@ -121,8 +126,13 @@ class HudController {
             if (dx * dx + dy * dy > radius * radius) inside = false;
           }
         }
-        final v = inside ? value : 0;
-        image.setPixelRgb(x, y, v, v, v);
+        final threshold = (bayer[y % 4][x % 4] + 0.5) / 16;
+        final on = inside && eased > threshold;
+        if (on) {
+          image.setPixelRgba(x, y, 255, 255, 255, 255);
+        } else {
+          image.setPixelRgba(x, y, 0, 0, 0, 0);
+        }
       }
     }
     return Uint8List.fromList(img.encodePng(image));
