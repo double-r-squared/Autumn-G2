@@ -630,6 +630,54 @@ void main() {
     await glasses.dispose();
   });
 
+  test('tasks and results menus add top and bottom fade gradients', () async {
+    final glasses = FakeGlasses();
+    final hud = HudController(glasses);
+    final task = SavedTask(
+      id: 't1',
+      title: 'Task A',
+      rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')],
+      createdAt: DateTime(2026, 12, 17),
+    );
+    await hud.openTasks(<SavedTask>[task], activeTaskId: 't1');
+    final tasksPage = glasses.lastHudPage!;
+    expect(tasksPage.imageContainers.map((c) => c.name), <String>[
+      'nav-fade-top',
+      'nav-fade-bot',
+    ]);
+    final top = tasksPage.imageContainers.first;
+    final bottom = tasksPage.imageContainers.last;
+    expect(top.x, 2);
+    expect(top.y, 2);
+    expect(top.width, HudLayoutConfig.defaultNavWidth - 4);
+    expect(top.height, 48);
+    expect(top.zOrder, 2);
+    expect(bottom.y, HudLayout.canvasHeight - 2 - 48);
+    expect(bottom.zOrder, 3);
+    expect(tasksPage.imageData, hasLength(2));
+    expect(tasksPage.imageData.every((d) => d.base64Data.isNotEmpty), isTrue);
+
+    await hud.open(rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')]);
+    final resultsPage = glasses.lastHudPage!;
+    expect(resultsPage.imageContainers.map((c) => c.name), <String>[
+      'nav-fade-top',
+      'nav-fade-bot',
+    ]);
+    expect(resultsPage.imageContainers.first.zOrder, 5);
+    expect(resultsPage.imageContainers.last.zOrder, 6);
+    expect(
+      pageContainer(glasses.lastPage, 'nav').zOrder,
+      0,
+    );
+    expect(
+      pageContainer(glasses.lastPage, 'preview').zOrder,
+      2,
+    );
+
+    await hud.dispose();
+    await glasses.dispose();
+  });
+
   test('profile entry renders headshot header and updates image across entries', () async {
     final glasses = FakeGlasses();
     final loader = _FakeImageLoader(<String, List<int>>{
@@ -668,9 +716,22 @@ void main() {
       contains('LOCATION: Cambridge'),
     );
     final resultsPage = glasses.lastHudPage!;
-    expect(resultsPage.imageContainers, hasLength(1));
-    expect(resultsPage.imageContainers.single.name, 'previewimg');
-    expect(resultsPage.imageData.single.base64Data, base64Encode(<int>[1, 2, 3]));
+    expect(resultsPage.imageContainers, hasLength(3));
+    final previewImage = resultsPage.imageContainers.firstWhere(
+      (c) => c.name == 'previewimg',
+    );
+    expect(previewImage.id, 4);
+    expect(resultsPage.imageContainers.map((c) => c.name), <String>[
+      'previewimg',
+      'nav-fade-top',
+      'nav-fade-bot',
+    ]);
+    expect(
+      resultsPage.imageData
+          .firstWhere((data) => data.containerName == 'previewimg')
+          .base64Data,
+      base64Encode(<int>[1, 2, 3]),
+    );
     expect(
       resultsPage.textContainers.any((c) => c.name == 'previewhdr'),
       isTrue,

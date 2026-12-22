@@ -165,7 +165,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    summary). Full entry and chat content is never faked with line-window swaps;
    host-native scrolling handles overflow, and boundary scroll events do not
    jump entries. Chat is a single scrollable history container above a dimmer
-   full-size footer frame; no image masks are used. The Results nav
+   full-size footer frame; no image masks are used there. The Tasks/Results nav
+   menus add an experimental PNG-alpha black fade gradient at top and bottom
+   (simulator honors alpha; hardware behavior is being tested). The Results nav
    is dimmed (`textColor: 2`) and brightens back on Tasks. Both split menus use
    border 1, radius 4, padding 6 on-screen. The contextual menu (`menuObject`)
    has New Task + Select Model at the root, then the Ranger/Scout/Magpie picker

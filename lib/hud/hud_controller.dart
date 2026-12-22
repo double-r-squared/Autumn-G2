@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 import '../models/saved_task.dart';
 import '../models/hud_layout.dart';
 import '../services/autumn/autumn_models.dart';
@@ -58,6 +60,10 @@ class HudController {
   static const int _chatFooterPadding = 8;
   static const int _chatFooterBlankLines = 8;
   static const int _chatHintId = 13;
+  static const int _navFadeTopId = 14;
+  static const int _navFadeBottomId = 15;
+  static const int _navFadeHeight = 48;
+  static const int _navFadeInset = 2;
   static const int _composeFooterId = 10;
   static const int _composeX = 4;
   static const int _composeWidth = HudLayout.canvasWidth - 8;
@@ -74,6 +80,27 @@ class HudController {
       'find graph theory researchers working in Cascadia for at least five years';
   static const String _demoFollowUpPrompt =
       'also drop active professors and keep graph theory as the focus.';
+
+  static final String _navFadeTopBase64 = base64Encode(
+    _navFadePng(bottom: false),
+  );
+  static final String _navFadeBottomBase64 = base64Encode(
+    _navFadePng(bottom: true),
+  );
+
+  static Uint8List _navFadePng({required bool bottom}) {
+    const width = 288;
+    const height = _navFadeHeight;
+    final image = img.Image(width: width, height: height, numChannels: 4);
+    for (var y = 0; y < height; y++) {
+      final t = y / (height - 1);
+      final alpha = ((bottom ? t : 1 - t) * 255).round();
+      for (var x = 0; x < width; x++) {
+        image.setPixelRgba(x, y, 0, 0, 0, alpha);
+      }
+    }
+    return Uint8List.fromList(img.encodePng(image));
+  }
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -1526,7 +1553,12 @@ class HudController {
     required bool rebuild,
   }) {
     return _pushPage(
-      HudPage(textContainers: containers, menuItems: _menuItems()),
+      HudPage(
+        textContainers: containers,
+        imageContainers: _navFadeContainers(zOrderStart: 2),
+        imageData: _navFadeImageData(),
+        menuItems: _menuItems(),
+      ),
       rebuild: rebuild,
     );
   }
@@ -1658,6 +1690,8 @@ class HudController {
     final header = _previewHeaderText(data, withImage: hasImage);
     final body = _previewBodyText(data);
     final border = _previewExpanded ? _previewBorderContainer() : null;
+    final navFades = _navFadeContainers(zOrderStart: 5);
+    final navFadeData = _navFadeImageData();
     if (!hasImage) {
       _resultsHasImageLayout = false;
       _resultsPreviewImageUrl = null;
@@ -1665,9 +1699,11 @@ class HudController {
         textContainers: <HudTextContainer>[
           nav,
           _previewHeaderContainer(header, withImage: false),
-          _previewContainer(body, compact: true),
+          _previewContainer(body, compact: true, zOrder: 2),
           ?border,
         ],
+        imageContainers: navFades,
+        imageData: navFadeData,
         menuItems: _menuItems(),
       );
     }
@@ -1688,11 +1724,17 @@ class HudController {
       textContainers: <HudTextContainer>[
         nav,
         _previewHeaderContainer(header, withImage: true),
-        _previewContainer(body, compact: true),
+        _previewContainer(body, compact: true, zOrder: 2),
         ?border,
       ],
-      imageContainers: <HudImageContainer>[_previewImageContainer()],
-      imageData: <HudImageData>[?imageData],
+      imageContainers: <HudImageContainer>[
+        _previewImageContainer(),
+        ...navFades,
+      ],
+      imageData: <HudImageData>[
+        ?imageData,
+        ...navFadeData,
+      ],
       menuItems: _menuItems(),
     );
   }
@@ -1715,6 +1757,7 @@ class HudController {
       borderRadius: 4,
       padding: 6,
       textColor: textColor,
+      zOrder: 0,
     );
   }
 
@@ -1722,6 +1765,7 @@ class HudController {
     String content, {
     bool compact = false,
     int? textColor,
+    int zOrder = 1,
   }) {
     return HudTextContainer(
       id: _previewId,
@@ -1734,6 +1778,7 @@ class HudController {
       capture: true,
       padding: 6,
       textColor: textColor,
+      zOrder: zOrder,
     );
   }
 
@@ -1751,6 +1796,7 @@ class HudController {
       height: 68,
       content: content,
       padding: 6,
+      zOrder: 1,
     );
   }
 
@@ -1762,6 +1808,7 @@ class HudController {
       y: 6,
       width: profileEntryImageSize,
       height: profileEntryImageSize,
+      zOrder: 4,
     );
   }
 
@@ -1778,6 +1825,44 @@ class HudController {
       borderColor: 8,
       borderRadius: 4,
       padding: 0,
+      zOrder: 3,
     );
   }
+
+  List<HudImageContainer> _navFadeContainers({required int zOrderStart}) {
+    final width = _layout.navWidth - _navFadeInset * 2;
+    return <HudImageContainer>[
+      HudImageContainer(
+        id: _navFadeTopId,
+        name: 'nav-fade-top',
+        x: _navFadeInset,
+        y: _navFadeInset,
+        width: width,
+        height: _navFadeHeight,
+        zOrder: zOrderStart,
+      ),
+      HudImageContainer(
+        id: _navFadeBottomId,
+        name: 'nav-fade-bot',
+        x: _navFadeInset,
+        y: HudLayout.canvasHeight - _navFadeInset - _navFadeHeight,
+        width: width,
+        height: _navFadeHeight,
+        zOrder: zOrderStart + 1,
+      ),
+    ];
+  }
+
+  List<HudImageData> _navFadeImageData() => <HudImageData>[
+        HudImageData(
+          containerId: _navFadeTopId,
+          containerName: 'nav-fade-top',
+          base64Data: _navFadeTopBase64,
+        ),
+        HudImageData(
+          containerId: _navFadeBottomId,
+          containerName: 'nav-fade-bot',
+          base64Data: _navFadeBottomBase64,
+        ),
+      ];
 }

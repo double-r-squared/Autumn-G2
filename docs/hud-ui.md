@@ -55,6 +55,12 @@ host/contextual menu.
   while expanded returns to the collapsed menu-focused preview, and changing
   rows resets the preview, border, and menu styling. The Tasks preview stays a
   compact task summary (title, result count, first four entry names).
+- Menu fade experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
+  image containers (`14`/`15`, inset 2px, `navWidth-4 × 48`, z-order above the
+  nav) carry a black PNG with a vertical alpha gradient (opaque at the screen
+  edge, transparent inward). They act as a soft black mask over the menu edges;
+  the selected top row is intentionally dimmed by the experiment so it can be
+  tuned after hardware testing.
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -69,6 +75,7 @@ host/contextual menu.
 | --- | --- | --- | --- | --- |
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
+| Menu fade top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=2, y=2` and `y=238`, `(navWidth-4) × 48` | alpha gradient PNG (black 255→0 / 0→255) | 0 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 (width 0 + textColor 1 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |

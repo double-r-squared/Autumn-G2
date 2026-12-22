@@ -4,7 +4,7 @@
 
 - **Package ID:** `com.doublersquared.autumng2`
 - **Name:** Autumn G2
-- **Version:** 0.1.4
+- **Version:** 0.1.5
 - **Tagline:** Autumn research, at a glance on Even G2
 - **Store icon:** `assets/evenhub-icon.png` — 24×24 green-on-transparent Even Hub store icon (kept in the portal's required 2×2-block format).
 - **README logo:** `assets/logo.png` — dark badge rendition of the new white pixel icon (`assets/autumn-ai.png`).
