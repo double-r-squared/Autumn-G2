@@ -25,7 +25,7 @@ Features:
 - Phone companion UI: task list, markdown responses, expandable activity groups, model picker, attachments, themes, and HUD layout controls.
 - Built-in sample tasks: explore canned graph theory, doctoral ancestry, and people profile examples without an API key.
 
-This beta build includes local sample tasks for evaluation. Add your own Autumn API key in Settings to try live tasks when network access is available. Voice transcription is simulated in this beta.
+This beta build includes local sample tasks for evaluation. Add your own Autumn API key in Settings (the card links directly to the Autumn sign-in/sign-up page) to try live tasks when network access is available. Voice transcription is simulated in this beta.
 
 ## Permissions
 
