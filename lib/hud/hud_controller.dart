@@ -1760,7 +1760,7 @@ class HudController {
     return _pushPage(
       HudPage(
         textContainers: containers,
-        imageContainers: _navFadeContainers(zOrderStart: 2),
+        imageContainers: _navFadeContainers(),
         imageData: _navFadeImageData(),
         menuItems: _menuItems(),
       ),
@@ -1895,7 +1895,7 @@ class HudController {
     final header = _previewHeaderText(data, withImage: hasImage);
     final body = _previewBodyText(data);
     final border = _previewExpanded ? _previewBorderContainer() : null;
-    final navFades = _navFadeContainers(zOrderStart: 5);
+    final navFades = _navFadeContainers();
     final navFadeData = _navFadeImageData();
     if (!hasImage) {
       _resultsHasImageLayout = false;
@@ -1904,7 +1904,7 @@ class HudController {
         textContainers: <HudTextContainer>[
           nav,
           _previewHeaderContainer(header, withImage: false),
-          _previewContainer(body, compact: true, zOrder: 2),
+          _previewContainer(body, compact: true, zOrder: 4),
           ?border,
         ],
         imageContainers: navFades,
@@ -1929,12 +1929,12 @@ class HudController {
       textContainers: <HudTextContainer>[
         nav,
         _previewHeaderContainer(header, withImage: true),
-        _previewContainer(body, compact: true, zOrder: 2),
+        _previewContainer(body, compact: true, zOrder: 4),
         ?border,
       ],
       imageContainers: <HudImageContainer>[
-        _previewImageContainer(),
         ...navFades,
+        _previewImageContainer(),
       ],
       imageData: <HudImageData>[
         ?imageData,
@@ -1962,7 +1962,7 @@ class HudController {
       borderRadius: 4,
       padding: 6,
       textColor: textColor,
-      zOrder: 0,
+      zOrder: 2,
     );
   }
 
@@ -1970,7 +1970,7 @@ class HudController {
     String content, {
     bool compact = false,
     int? textColor,
-    int zOrder = 1,
+    int zOrder = 3,
   }) {
     return HudTextContainer(
       id: _previewId,
@@ -2001,7 +2001,7 @@ class HudController {
       height: 68,
       content: content,
       padding: 6,
-      zOrder: 1,
+      zOrder: 3,
     );
   }
 
@@ -2013,7 +2013,7 @@ class HudController {
       y: 6,
       width: profileEntryImageSize,
       height: profileEntryImageSize,
-      zOrder: 4,
+      zOrder: 6,
     );
   }
 
@@ -2030,11 +2030,11 @@ class HudController {
       borderColor: 8,
       borderRadius: 4,
       padding: 0,
-      zOrder: 3,
+      zOrder: 5,
     );
   }
 
-  List<HudImageContainer> _navFadeContainers({required int zOrderStart}) {
+  List<HudImageContainer> _navFadeContainers() {
     final width = _layout.navWidth - _navFadeInset * 2;
     return <HudImageContainer>[
       HudImageContainer(
@@ -2044,7 +2044,7 @@ class HudController {
         y: _navFadeInset,
         width: width,
         height: _navFadeHeight,
-        zOrder: zOrderStart,
+        zOrder: 0,
       ),
       HudImageContainer(
         id: _navFadeBottomId,
@@ -2053,7 +2053,7 @@ class HudController {
         y: HudLayout.canvasHeight - _navFadeInset - _navFadeHeight,
         width: width,
         height: _navFadeHeight,
-        zOrder: zOrderStart + 1,
+        zOrder: 1,
       ),
     ];
   }

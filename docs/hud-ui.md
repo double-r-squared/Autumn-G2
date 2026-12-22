@@ -62,12 +62,11 @@ host/contextual menu.
   compact task summary (title, result count, first four entry names).
 - Menu gradient experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
   image containers (`14`/`15`, inset 1px, `(navWidth-2) × 64`, rounded outer
-  corners, z-order above the nav: 2/3 on Tasks, 5/6 on Results) carry an
-  ordered-dithered (Bayer 4×4) white-on-transparent gradient: fully opaque
-  white pixels at the screen edge thinning to transparent holes inward, so
-  underlying nav words show through the gaps and disappear into the bright
-  dither. Nav text is dimmed below the gradient peak (`textColor: 3` on Tasks,
-  `2`/`1` on Results). No smooth alpha gradient or solid black mask is used.
+  corners, z-order **underneath** the nav: 0/1 vs nav 2) carry an
+  ordered-dithered (Bayer 4×4) white-on-transparent gradient: brightest white
+  (`255`) pixels at the screen edge thinning to transparent holes inward, so
+  the dimmed nav text sits on top of the bright dither. Nav text is dimmed
+  below the gradient peak (`textColor: 3` on Tasks, `2`/`1` on Results).
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -82,7 +81,7 @@ host/contextual menu.
 | --- | --- | --- | --- | --- |
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 | 0 |
 | Tasks root | `2` / `preview` | `x=132, y=0, 444 × 288` default | none, padding 6 | 1 |
-| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered white/transparent gradient PNG with rounded outer corners, in front of nav (Tasks z2/3, Results z5/6; nav z0) | 0 |
+| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered white/transparent gradient PNG with rounded outer corners, underneath nav (z-order 0/1; nav z2) | 0 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6 (width 0 + textColor 1 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |

@@ -687,9 +687,9 @@ void main() {
     expect(top.y, 1);
     expect(top.width, HudLayoutConfig.defaultNavWidth - 2);
     expect(top.height, 64);
-    expect(top.zOrder, 2);
+    expect(top.zOrder, 0);
     expect(bottom.y, HudLayout.canvasHeight - 1 - 64);
-    expect(bottom.zOrder, 3);
+    expect(bottom.zOrder, 1);
     expect(tasksPage.imageData, hasLength(2));
     expect(tasksPage.imageData.every((d) => d.base64Data.isNotEmpty), isTrue);
 
@@ -699,15 +699,15 @@ void main() {
       'nav-fade-top',
       'nav-fade-bot',
     ]);
-    expect(resultsPage.imageContainers.first.zOrder, 5);
-    expect(resultsPage.imageContainers.last.zOrder, 6);
+    expect(resultsPage.imageContainers.first.zOrder, 0);
+    expect(resultsPage.imageContainers.last.zOrder, 1);
     expect(
       pageContainer(glasses.lastPage, 'nav').zOrder,
-      0,
+      2,
     );
     expect(
       pageContainer(glasses.lastPage, 'preview').zOrder,
-      2,
+      4,
     );
 
     await hud.dispose();
@@ -758,9 +758,9 @@ void main() {
     );
     expect(previewImage.id, 4);
     expect(resultsPage.imageContainers.map((c) => c.name), <String>[
-      'previewimg',
       'nav-fade-top',
       'nav-fade-bot',
+      'previewimg',
     ]);
     expect(
       resultsPage.imageData
