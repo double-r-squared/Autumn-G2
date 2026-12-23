@@ -742,7 +742,7 @@ void main() {
     await glasses.dispose();
   });
 
-  test('tasks and results menus add top and bottom fade gradients', () async {
+  test('tasks and results menus render without fade images', () async {
     final glasses = FakeGlasses();
     final hud = HudController(glasses);
     final task = SavedTask(
@@ -752,46 +752,23 @@ void main() {
       createdAt: DateTime(2026, 12, 17),
     );
     await hud.openTasks(<SavedTask>[task], activeTaskId: 't1');
-    final tasksPage = glasses.lastHudPage!;
-    expect(tasksPage.imageContainers.map((c) => c.name), <String>[
-      'nav-fade-top',
-      'nav-fade-bot',
+    expect(glasses.lastHudPage, isNull);
+    expect(glasses.lastPage.map((c) => c.name), <String>[
+      'nav',
+      'preview',
+      'capture',
     ]);
-    final top = tasksPage.imageContainers.first;
-    final bottom = tasksPage.imageContainers.last;
-    expect(top.x, 1);
-    expect(top.y, 1);
-    expect(top.width, HudLayoutConfig.defaultNavWidth - 2);
-    expect(top.height, 64);
-    expect(top.zOrder, 0);
-    expect(bottom.y, HudLayout.canvasHeight - 1 - 64);
-    expect(bottom.zOrder, 1);
-    expect(tasksPage.imageData, hasLength(2));
-    expect(
-      tasksPage.imageData.every((d) => d.imageData.isNotEmpty),
-      isTrue,
-    );
-    expect(
-      tasksPage.imageData.first.imageData.length,
-      (HudLayoutConfig.defaultNavWidth - 2) * 64,
-    );
 
     await hud.open(rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')]);
-    final resultsPage = glasses.lastHudPage!;
-    expect(resultsPage.imageContainers.map((c) => c.name), <String>[
-      'nav-fade-top',
-      'nav-fade-bot',
+    expect(glasses.lastHudPage, isNull);
+    expect(glasses.lastPage.map((c) => c.name), <String>[
+      'nav',
+      'previewhdr',
+      'preview',
+      'capture',
     ]);
-    expect(resultsPage.imageContainers.first.zOrder, 0);
-    expect(resultsPage.imageContainers.last.zOrder, 1);
-    expect(
-      pageContainer(glasses.lastPage, 'nav').zOrder,
-      2,
-    );
-    expect(
-      pageContainer(glasses.lastPage, 'preview').zOrder,
-      4,
-    );
+    expect(pageContainer(glasses.lastPage, 'nav').zOrder, 2);
+    expect(pageContainer(glasses.lastPage, 'preview').zOrder, 4);
 
     await hud.dispose();
     await glasses.dispose();
@@ -835,16 +812,10 @@ void main() {
       contains('LOCATION: Cambridge'),
     );
     final resultsPage = glasses.lastHudPage!;
-    expect(resultsPage.imageContainers, hasLength(3));
-    final previewImage = resultsPage.imageContainers.firstWhere(
-      (c) => c.name == 'previewimg',
-    );
+    expect(resultsPage.imageContainers, hasLength(1));
+    final previewImage = resultsPage.imageContainers.single;
+    expect(previewImage.name, 'previewimg');
     expect(previewImage.id, 4);
-    expect(resultsPage.imageContainers.map((c) => c.name), <String>[
-      'nav-fade-top',
-      'nav-fade-bot',
-      'previewimg',
-    ]);
     final previewData = resultsPage.imageData
         .firstWhere((data) => data.containerName == 'previewimg')
         .imageData;
@@ -1266,6 +1237,10 @@ void main() {
     ]);
     var picker = pageContainer(glasses.lastPage, 'model-picker');
     expect(picker.id, 17);
+    expect(picker.x, 218);
+    expect(picker.y, 96);
+    expect(picker.width, 140);
+    expect(picker.height, 96);
     expect(picker.capture, isTrue);
     expect(picker.borderWidth, 1);
     expect(picker.content, '> [Ranger]\n   Scout\n   Magpie');

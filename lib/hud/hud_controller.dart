@@ -59,11 +59,6 @@ class HudController {
   static const int _chatFooterTop =
       _chatFooterPadding + _chatFooterBlankLines * _chatLinePx;
   static const int _chatHintId = 13;
-  static const int _navFadeTopId = 14;
-  static const int _navFadeBottomId = 15;
-  static const int _navFadeHeight = 64;
-  static const int _navFadeInset = 1;
-  static const int _navFadeRadius = 3;
   static const int _composeFooterId = 10;
   static const int _composeX = 4;
   static const int _composeWidth = HudLayout.canvasWidth - 8;
@@ -80,58 +75,6 @@ class HudController {
       'find graph theory researchers working in Cascadia for at least five years';
   static const String _demoFollowUpPrompt =
       'also drop active professors and keep graph theory as the focus.';
-
-  static final Map<int, Uint8List> _navFadeTopCache = <int, Uint8List>{};
-  static final Map<int, Uint8List> _navFadeBottomCache = <int, Uint8List>{};
-
-  static Uint8List _navFadeBytes(int width, {required bool bottom}) {
-    final cache = bottom ? _navFadeBottomCache : _navFadeTopCache;
-    return cache.putIfAbsent(width, () => _navFadePixels(width, bottom));
-  }
-
-  static Uint8List _navFadePixels(int width, bool bottom) {
-    const height = _navFadeHeight;
-    const radius = _navFadeRadius;
-    final bayer = <List<int>>[
-      <int>[0, 8, 2, 10],
-      <int>[12, 4, 14, 6],
-      <int>[3, 11, 1, 9],
-      <int>[7, 15, 13, 5],
-    ];
-    final out = Uint8List(width * height);
-    for (var y = 0; y < height; y++) {
-      final t = y / (height - 1);
-      final raw = bottom ? t : 1 - t;
-      final eased = raw * raw * (3 - 2 * raw);
-      for (var x = 0; x < width; x++) {
-        var inside = true;
-        if (!bottom && y < radius) {
-          if (x < radius) {
-            final dx = radius - x;
-            final dy = radius - y;
-            if (dx * dx + dy * dy > radius * radius) inside = false;
-          } else if (x >= width - radius) {
-            final dx = x - (width - radius - 1);
-            final dy = radius - y;
-            if (dx * dx + dy * dy > radius * radius) inside = false;
-          }
-        } else if (bottom && y >= height - radius) {
-          final dy = y - (height - radius - 1);
-          if (x < radius) {
-            final dx = radius - x;
-            if (dx * dx + dy * dy > radius * radius) inside = false;
-          } else if (x >= width - radius) {
-            final dx = x - (width - radius - 1);
-            if (dx * dx + dy * dy > radius * radius) inside = false;
-          }
-        }
-        final threshold = (bayer[y % 4][x % 4] + 0.5) / 16;
-        final on = inside && eased > threshold;
-        out[y * width + x] = on ? 255 : 0;
-      }
-    }
-    return out;
-  }
 
   final GlassesService _glasses;
   final ImageLoader _imageLoader;
@@ -771,10 +714,10 @@ class HudController {
         HudTextContainer(
           id: _modelPickerId,
           name: 'model-picker',
-          x: 150,
-          y: 24,
-          width: 276,
-          height: 240,
+          x: 218,
+          y: 96,
+          width: 140,
+          height: 96,
           content: _modelPickerText(),
           capture: true,
           borderWidth: 1,
@@ -1783,8 +1726,6 @@ class HudController {
     return _pushPage(
       HudPage(
         textContainers: containers,
-        imageContainers: _navFadeContainers(),
-        imageData: _navFadeImageData(),
         menuItems: _menuItems(),
       ),
       rebuild: rebuild,
@@ -1927,8 +1868,6 @@ class HudController {
     final header = _previewHeaderText(data, withImage: hasImage);
     final body = _previewBodyText(data);
     final border = _previewExpanded ? _previewBorderContainer() : null;
-    final navFades = _navFadeContainers();
-    final navFadeData = _navFadeImageData();
     if (!hasImage) {
       _resultsHasImageLayout = false;
       _resultsPreviewImageUrl = null;
@@ -1945,8 +1884,6 @@ class HudController {
           ?border,
           if (!_previewExpanded) _captureBox(),
         ],
-        imageContainers: navFades,
-        imageData: navFadeData,
         menuItems: _menuItems(),
       );
     }
@@ -1977,12 +1914,10 @@ class HudController {
         if (!_previewExpanded) _captureBox(),
       ],
       imageContainers: <HudImageContainer>[
-        ...navFades,
         _previewImageContainer(),
       ],
       imageData: <HudImageData>[
         ?imageData,
-        ...navFadeData,
       ],
       menuItems: _menuItems(),
     );
@@ -2095,45 +2030,5 @@ class HudController {
       padding: 0,
       zOrder: 5,
     );
-  }
-
-  List<HudImageContainer> _navFadeContainers() {
-    final width = _layout.navWidth - _navFadeInset * 2;
-    return <HudImageContainer>[
-      HudImageContainer(
-        id: _navFadeTopId,
-        name: 'nav-fade-top',
-        x: _navFadeInset,
-        y: _navFadeInset,
-        width: width,
-        height: _navFadeHeight,
-        zOrder: 0,
-      ),
-      HudImageContainer(
-        id: _navFadeBottomId,
-        name: 'nav-fade-bot',
-        x: _navFadeInset,
-        y: HudLayout.canvasHeight - _navFadeInset - _navFadeHeight,
-        width: width,
-        height: _navFadeHeight,
-        zOrder: 1,
-      ),
-    ];
-  }
-
-  List<HudImageData> _navFadeImageData() {
-    final width = _layout.navWidth - _navFadeInset * 2;
-    return <HudImageData>[
-      HudImageData(
-        containerId: _navFadeTopId,
-        containerName: 'nav-fade-top',
-        imageData: _navFadeBytes(width, bottom: false),
-      ),
-      HudImageData(
-        containerId: _navFadeBottomId,
-        containerName: 'nav-fade-bot',
-        imageData: _navFadeBytes(width, bottom: true),
-      ),
-    ];
   }
 }

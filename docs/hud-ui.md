@@ -62,15 +62,6 @@ host/contextual menu.
   the bottom/top scroll boundary moves to the next/previous entry and keeps
   preview focus while updating the menu selection. The Tasks preview stays a
   compact task summary (title, result count, first four entry names).
-- Menu gradient experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
-  image containers (`14`/`15`, inset 1px, `(navWidth-2) × 64`, rounded outer
-  corners, z-order **underneath** the nav: 0/1 vs nav 2) carry an
-  ordered-dithered (Bayer 4×4) raw grayscale gradient (`255`/`0` bytes, no
-  alpha PNG). The "on" pixels are max brightness white (`255`) and the nav text
-  is max brightness (`textColor: 4`) so the dither and text have the same
-  brightness/color and the dots do not stand out as a cover layer; black holes
-  let the background through and thin out inward. No smooth alpha gradient or
-  solid mask is used.
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -86,7 +77,6 @@ host/contextual menu.
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6, textColor 4 | 0 |
 | Tasks root | `2` / `preview` | `x=navWidth+4, y=0, previewWidth × 288` default | none, padding 6 | 0 |
 | Tasks/Results capture box | `18` / `capture` | `x=0, y=0, 576 × 288` | none, padding 0, empty content | 1 while the collapsed menu/preview is shown |
-| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered raw grayscale bytes (`255`/`0`) with rounded outer corners, underneath nav (z-order 0/1; nav z2), white matches text brightness | 0 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6, textColor 4 (width 0 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
@@ -120,8 +110,8 @@ text does not shift or pick up unexpected host wrapping. Selecting a row
 updates the nav, header, and body via `textContainerUpgrade`; if the selected
 row changes between image/no-image layouts the page rebuilds. The Tasks preview
 stays a compact summary, wrapped/truncated to the same preview column width.
-Brightness: the Results nav uses `textColor: 4` to match the max-brightness
-dither pixels; preview/entry stays default brightness 4.
+Brightness: the Results nav uses `textColor: 4`; preview/entry stays default
+brightness 4.
 
 While the Results preview is collapsed (and on Tasks), the visible text
 containers have `isEventCapture: 0` and the empty full-canvas `capture` box
@@ -170,11 +160,9 @@ so text remains usable if the host rejects an image. See `HudImageRenderer` in
 
 `textColor` (brightness 0–4) is omitted on the preview, entry, header, and
 counter containers so the host defaults to brightness 4. The Tasks/Results nav
-containers also use brightness 4 so the ordered-dither gradient pixels (white
-255) match the text brightness instead of appearing as a brighter/darker cover
-layer. SDK `0.0.16` has no container fill/shading field; the palette uses
-borders and layout, and `HudTextContainer` can carry a future shading field
-when the SDK adds one.
+containers also use brightness 4. SDK `0.0.16` has no container fill/shading
+field; the palette uses borders and layout, and `HudTextContainer` can carry a
+future shading field when the SDK adds one.
 
 ## Glasses image preprocessing
 
@@ -253,8 +241,9 @@ container 9 / 10 while active.
   when more exist, so it previews a few bits without overflowing or triggering
   the host's scrollbar. The Tasks screen has no task-position counter.
 - The contextual menu has **New Task** + **Select Model** only; Select Model
-  opens the separate `model-picker` container (`17`, `150,24, 276 × 240`,
-  capture 1, border 1/radius 4) with just Ranger / Scout / Magpie: `>` points
+  opens the separate `model-picker` container (`17`, `218,96, 140 × 96`,
+  centered, capture 1, border 1/radius 4) with just Ranger / Scout / Magpie:
+  `>` points
   at the picker selection and the active tier is bracketed (`[Ranger]`), no
   title or instructions; scroll moves `>`, click selects, double-click
   cancels. Task switching stays on-screen (unbounded task menu). The phone

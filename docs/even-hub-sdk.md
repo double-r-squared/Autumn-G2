@@ -92,7 +92,8 @@ Results has no `counter`; the entry count appears only on the full-screen entry
 page. `menuObject` stays flat with root items **New Task** (id 1) and
 **Select Model** (id 2) — the SDK supports only first-level menu items (max 10,
 no submenus). Selecting Select Model opens a separate on-screen `model-picker`
-text container (`17`, `150,24, 276 × 240`, capture 1) listing just **Ranger**,
+text container (`17`, `218,96, 140 × 96`, centered, capture 1) listing just
+**Ranger**,
 **Scout**, **Magpie**; `>` points at the picker selection and the active tier
 is bracketed (`[Ranger]`), with no title/instructions. Scroll moves `>`, click
 selects, double-click cancels. Tasks stay in the on-screen menu.
@@ -156,8 +157,8 @@ text container keeps `isEventCapture: 1`).
   `bridge.updateImageRawData({containerID, containerName, imageData})` after
   create/rebuild succeeds. `imageData` is sent as a `number[]` of raw 8-bit
   grayscale pixels matching the container dimensions (e.g. 4096 bytes for a
-  64×64 headshot, `(navWidth-2) × 64` for a dither fade); the SDK compresses it
-  internally. Retry non-success results after a short delay.
+  64×64 headshot); the SDK compresses it internally. Retry non-success results
+  after a short delay.
 - Working and listening footer dividers animate through
   `textContainerUpgrade` on ordinary text containers (20-cell connected wave
   over a `─` base / 27-cell centered breathing band flanked by four-cell `═`

@@ -169,12 +169,7 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    container above a dimmer
    full-size footer frame; no image masks are used there. Chat history ends
    exactly at the footer top (224px) and wrapped chat lines align under the
-   turn text with three-space indentation. The Tasks/Results nav
-   menus use an experimental ordered-dithered raw grayscale gradient
-   underneath the nav at top and bottom (64px, inset 1px, hugging the rounded
-   border): max-brightness white pixels at the edge thin to black holes
-   inward, matching the max-brightness nav text so the dots blend with text
-   instead of appearing as a cover layer. Full-screen entries
+   turn text with three-space indentation. Full-screen entries
    advance to the next entry at the bottom scroll boundary; expanded preview
    focus does the same while keeping focus and updating the menu. While the
    preview is collapsed, an invisible full-canvas `capture` text box is the
