@@ -231,7 +231,7 @@ class WebGlassesService
 
   Future<void> _sendPageImages(HudPage page) async {
     if (page.imageData.isEmpty) return;
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
     for (final data in page.imageData) {
       try {
         await updateImageRawData(data);
@@ -245,13 +245,28 @@ class WebGlassesService
   Future<void> updateImageRawData(HudImageData data) async {
     final bridge = _bridge;
     if (bridge == null) return;
-
-    await bridge
-        .callMethod<JSPromise<JSAny?>>(
-          'updateImageRawData'.toJS,
-          data.toJson().jsify(),
-        )
-        .toDart;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final raw = await bridge
+          .callMethod<JSPromise<JSAny?>>(
+            'updateImageRawData'.toJS,
+            data.toJson().jsify(),
+          )
+          .toDart;
+      final result = raw == null
+          ? ''
+          : raw.isA<JSString>()
+              ? (raw as JSString).toDart
+              : raw.isA<JSNumber>()
+                  ? (raw as JSNumber).toDartInt.toString()
+                  : '';
+      final ok = result.isEmpty ||
+          result == '0' ||
+          result.toLowerCase().contains('success');
+      if (ok) return;
+      if (attempt < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
   }
 
   @override

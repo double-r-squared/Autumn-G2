@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 const int hudPageContentLimit = 999;
 const int hudUpgradeContentLimit = 1999;
@@ -194,19 +195,19 @@ class HudImageContainer {
 class HudImageData {
   final int containerId;
   final String containerName;
-  final String base64Data;
+  final Uint8List imageData;
 
   const HudImageData({
     required this.containerId,
     required this.containerName,
-    required this.base64Data,
+    required this.imageData,
   });
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'containerID': containerId,
       'containerName': containerName,
-      'imageData': base64Data,
+      'imageData': imageData.toList(),
     };
   }
 }

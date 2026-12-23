@@ -24,5 +24,9 @@ void main() {
       resolveAppAssetUri('//cdn.example/photo.png', base: base).toString(),
       'https://cdn.example/photo.png',
     );
+    expect(
+      resolveAppAssetUris('/dev/profile.png', base: base).map((uri) => uri.path),
+      <String>['/apps/autumn/dev/profile.png', '/dev/profile.png'],
+    );
   });
 }

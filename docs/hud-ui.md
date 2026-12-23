@@ -65,12 +65,12 @@ host/contextual menu.
 - Menu gradient experiment (Tasks + Results): two `nav-fade-top` / `nav-fade-bot`
   image containers (`14`/`15`, inset 1px, `(navWidth-2) × 64`, rounded outer
   corners, z-order **underneath** the nav: 0/1 vs nav 2) carry an
-  ordered-dithered (Bayer 4×4) white-on-transparent gradient. The "on" pixels
-  are max brightness white (`255`) and the nav text is max brightness
-  (`textColor: 4`) so the dither and text have the same brightness/color and
-  the dots do not stand out as a cover layer; transparent holes let the black
-  background through and thin out inward. No smooth alpha gradient or solid
-  mask is used.
+  ordered-dithered (Bayer 4×4) raw grayscale gradient (`255`/`0` bytes, no
+  alpha PNG). The "on" pixels are max brightness white (`255`) and the nav text
+  is max brightness (`textColor: 4`) so the dither and text have the same
+  brightness/color and the dots do not stand out as a cover layer; black holes
+  let the background through and thin out inward. No smooth alpha gradient or
+  solid mask is used.
 - Opening HUD normally lands on **Tasks** with the active phone task selected;
   **Show on glasses** deep-links to that task's Results at the chosen row.
 - Navigation only listens while the page is open and no render/update is in
@@ -86,7 +86,7 @@ host/contextual menu.
 | Tasks root | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6, textColor 4 | 0 |
 | Tasks root | `2` / `preview` | `x=navWidth+4, y=0, previewWidth × 288` default | none, padding 6 | 0 |
 | Tasks/Results capture box | `18` / `capture` | `x=0, y=0, 576 × 288` | none, padding 0, empty content | 1 while the collapsed menu/preview is shown |
-| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered white/transparent gradient PNG with rounded outer corners, underneath nav (z-order 0/1; nav z2), white matches text brightness | 0 |
+| Menu gradient top/bottom | `14` / `nav-fade-top`, `15` / `nav-fade-bot` | `x=1, y=1` and `y=223`, `(navWidth-2) × 64` | Bayer-dithered raw grayscale bytes (`255`/`0`) with rounded outer corners, underneath nav (z-order 0/1; nav z2), white matches text brightness | 0 |
 | Results | `1` / `nav` | `x=0, y=0, width=navWidth, height=288` default | width 1, color 8, radius 4, padding 6, textColor 4 (width 0 while preview is expanded) | 0 |
 | Results header | `7` / `previewhdr` | `x=navWidth+4, y=0, previewWidth × 68` (or inset 78px beside an image) | none, padding 6 | 0 |
 | Results with image | `4` / `previewimg` | `x=navWidth+10, y=6, 64 × 64` default | none | 0 |
@@ -163,7 +163,8 @@ Model opens the separate on-screen `model-picker` container (model names only;
 `>` highlights the picker selection and the active tier is bracketed); closing
 it rebuilds the previous screen.
 If the container set changes (image ↔ no image), the controller uses rebuild.
-Image sends wait 100 ms after create/rebuild and are additive to the text HUD,
+Image sends wait ~250 ms after create/rebuild and are additive to the text
+HUD,
 so text remains usable if the host rejects an image. See `HudImageRenderer` in
 `lib/services/glasses/glasses_service.dart`; the mobile stub is unchanged.
 
@@ -179,9 +180,10 @@ when the SDK adds one.
 
 Profile and company images sent to the glasses go through
 `MonotoneGlassesImageFilter`
-(`lib/services/images/glasses_image_filter.dart`) before base64 PNG encoding,
-with results cached by URL + kind in `HudController`. Output is always 64×64
-RGB PNG composited on black, quantized to 16 greyscale levels.
+(`lib/services/images/glasses_image_filter.dart`) before being converted to
+raw 64×64 grayscale bytes (one byte per pixel, sent as a `number[]` in
+`updateImageRawData`). Output is always 64×64 grayscale composited on black,
+quantized to 16 greyscale levels.
 
 - **Faces / headshots** (`GlassesImageKind.face`):
   1. Center-crop to square, resize to 64×64, flatten alpha on black.

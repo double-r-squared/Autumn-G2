@@ -154,8 +154,10 @@ text container keeps `isEventCapture: 1`).
 
 - Creation only reserves the image placeholder; call
   `bridge.updateImageRawData({containerID, containerName, imageData})` after
-  create/rebuild succeeds. Profile/company images are sent as base64 PNG; the
-  host decodes and converts them to 4-bit greyscale.
+  create/rebuild succeeds. `imageData` is sent as a `number[]` of raw 8-bit
+  grayscale pixels matching the container dimensions (e.g. 4096 bytes for a
+  64×64 headshot, `(navWidth-2) × 64` for a dither fade); the SDK compresses it
+  internally. Retry non-success results after a short delay.
 - Working and listening footer dividers animate through
   `textContainerUpgrade` on ordinary text containers (20-cell connected wave
   over a `─` base / 27-cell centered breathing band flanked by four-cell `═`
@@ -169,9 +171,10 @@ text container keeps `isEventCapture: 1`).
   history container ends above the footer divider, while a full-size
   `chat-footer` container with 8 leading blank lines draws the frame and bottom
   footer text above it via `zOrderIndex`.
-- Wait ~100 ms after a rebuild before sending image data so the host registers
+- Wait ~250 ms after a rebuild before sending image data so the host registers
   the container. Never call `updateImageRawData` concurrently; send one image at
-  a time and await each. Since SDK `0.0.14`, calls are paced at a 100 ms floor;
+  a time and await each, retrying non-success results up to 3 times. Since SDK
+  `0.0.14`, calls are paced at a 100 ms floor;
   footer text animations skip a tick rather than queuing when an update is
   still in flight.
 - Profile entry layout uses image container `4` / `headshot` and company logo

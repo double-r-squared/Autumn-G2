@@ -177,12 +177,13 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    not clipped early; the full-size `chat-footer` container pads the footer to
    the bottom with blank lines, draws the frame, and uses dimmer textColor than
    the history; chat continuation lines use three spaces to align with the
-   `/ ` / `> ` prefix text; no image masks are used. The Tasks/Results nav has experimental ordered-dithered
-   white/transparent gradient images underneath the menu at top and bottom
-   (64px, inset 1px, rounded outer corners); the max-brightness white dither
-   pixels match the nav text brightness (textColor 4) so the dots blend with
-   the text instead of standing out as a cover layer. Images sent to the
-   glasses are filtered 64×64 monotone PNGs with rounded corners.
+   `/ ` / `> ` prefix text; no image masks are used. The Tasks/Results nav has
+   experimental ordered-dithered raw grayscale gradient images underneath the
+   menu at top and bottom (64px, inset 1px, rounded outer corners); the
+   max-brightness white dither pixels match the nav text brightness
+   (textColor 4) so the dots blend with the text instead of standing out as a
+   cover layer. Images sent to the glasses are raw grayscale byte arrays
+   (headshots 64×64).
 5. `double_click` in entry → back to results with current row selected;
    `double_click` in results → back to tasks; `double_click` on tasks does not
    power off the display (host/contextual menu owns that). Contextual menu

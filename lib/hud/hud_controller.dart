@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
@@ -22,9 +21,9 @@ enum _ComposerPhase { listening, review }
 
 class _LoadedImage {
   final String url;
-  final Uint8List bytes;
+  final Uint8List pixels;
 
-  const _LoadedImage(this.url, this.bytes);
+  const _LoadedImage(this.url, this.pixels);
 }
 
 class HudController {
@@ -82,27 +81,24 @@ class HudController {
   static const String _demoFollowUpPrompt =
       'also drop active professors and keep graph theory as the focus.';
 
-  static final Map<int, String> _navFadeTopCache = <int, String>{};
-  static final Map<int, String> _navFadeBottomCache = <int, String>{};
+  static final Map<int, Uint8List> _navFadeTopCache = <int, Uint8List>{};
+  static final Map<int, Uint8List> _navFadeBottomCache = <int, Uint8List>{};
 
-  static String _navFadeBase64(int width, {required bool bottom}) {
+  static Uint8List _navFadeBytes(int width, {required bool bottom}) {
     final cache = bottom ? _navFadeBottomCache : _navFadeTopCache;
-    return cache.putIfAbsent(
-      width,
-      () => base64Encode(_navFadePng(width, bottom)),
-    );
+    return cache.putIfAbsent(width, () => _navFadePixels(width, bottom));
   }
 
-  static Uint8List _navFadePng(int width, bool bottom) {
+  static Uint8List _navFadePixels(int width, bool bottom) {
     const height = _navFadeHeight;
     const radius = _navFadeRadius;
-    const bayer = <List<int>>[
+    final bayer = <List<int>>[
       <int>[0, 8, 2, 10],
       <int>[12, 4, 14, 6],
       <int>[3, 11, 1, 9],
       <int>[7, 15, 13, 5],
     ];
-    final image = img.Image(width: width, height: height, numChannels: 4);
+    final out = Uint8List(width * height);
     for (var y = 0; y < height; y++) {
       final t = y / (height - 1);
       final raw = bottom ? t : 1 - t;
@@ -131,14 +127,10 @@ class HudController {
         }
         final threshold = (bayer[y % 4][x % 4] + 0.5) / 16;
         final on = inside && eased > threshold;
-        if (on) {
-          image.setPixelRgba(x, y, 255, 255, 255, 255);
-        } else {
-          image.setPixelRgba(x, y, 0, 0, 0, 0);
-        }
+        out[y * width + x] = on ? 255 : 0;
       }
     }
-    return Uint8List.fromList(img.encodePng(image));
+    return out;
   }
 
   final GlassesService _glasses;
@@ -1536,7 +1528,7 @@ class HudController {
         HudImageData(
           containerId: _headshotId,
           containerName: _entryImageContainerName(data),
-          base64Data: base64Encode(image.bytes),
+          imageData: image.pixels,
         ),
       );
     } catch (_) {}
@@ -1583,8 +1575,39 @@ class HudController {
     } on Object {
       processed = raw;
     }
-    _filteredImages[cacheKey] = processed;
-    return _LoadedImage(url, processed);
+    final pixels = _toGrayscalePixels(processed);
+    _filteredImages[cacheKey] = pixels;
+    return _LoadedImage(url, pixels);
+  }
+
+  Uint8List _toGrayscalePixels(Uint8List encoded) {
+    const size = profileEntryImageSize;
+    final pixels = Uint8List(size * size);
+    final decoded = img.decodeImage(encoded);
+    if (decoded == null) {
+      final count = encoded.length < pixels.length
+          ? encoded.length
+          : pixels.length;
+      for (var i = 0; i < count; i++) {
+        pixels[i] = encoded[i];
+      }
+      return pixels;
+    }
+    final source = decoded.width == size && decoded.height == size
+        ? decoded
+        : img.copyResize(
+            decoded,
+            width: size,
+            height: size,
+            interpolation: img.Interpolation.linear,
+          );
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        final p = source.getPixel(x, y);
+        pixels[y * size + x] = p.r.round().clamp(0, 255);
+      }
+    }
+    return pixels;
   }
 
   _EntryMode _modeFor(HudEntryData data, bool hasImage) =>
@@ -1673,7 +1696,7 @@ class HudController {
             : HudImageData(
                 containerId: _headshotId,
                 containerName: _entryImageContainerName(data),
-                base64Data: base64Encode(image.bytes),
+                imageData: image.pixels,
               );
         return HudPage(
           textContainers: <HudTextContainer>[
@@ -1740,7 +1763,7 @@ class HudController {
         HudImageData(
           containerId: _headshotId,
           containerName: 'previewimg',
-          base64Data: base64Encode(image.bytes),
+          imageData: image.pixels,
         ),
       );
     } catch (_) {
@@ -1938,7 +1961,7 @@ class HudController {
         : HudImageData(
             containerId: _headshotId,
             containerName: 'previewimg',
-            base64Data: base64Encode(loaded.bytes),
+            imageData: loaded.pixels,
           );
     return HudPage(
       textContainers: <HudTextContainer>[
@@ -2104,12 +2127,12 @@ class HudController {
       HudImageData(
         containerId: _navFadeTopId,
         containerName: 'nav-fade-top',
-        base64Data: _navFadeBase64(width, bottom: false),
+        imageData: _navFadeBytes(width, bottom: false),
       ),
       HudImageData(
         containerId: _navFadeBottomId,
         containerName: 'nav-fade-bot',
-        base64Data: _navFadeBase64(width, bottom: true),
+        imageData: _navFadeBytes(width, bottom: true),
       ),
     ];
   }

@@ -170,9 +170,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    full-size footer frame; no image masks are used there. Chat history ends
    exactly at the footer top (224px) and wrapped chat lines align under the
    turn text with three-space indentation. The Tasks/Results nav
-   menus use an experimental ordered-dithered white/transparent gradient
+   menus use an experimental ordered-dithered raw grayscale gradient
    underneath the nav at top and bottom (64px, inset 1px, hugging the rounded
-   border): max-brightness white pixels at the edge thin to transparent holes
+   border): max-brightness white pixels at the edge thin to black holes
    inward, matching the max-brightness nav text so the dots blend with text
    instead of appearing as a cover layer. Full-screen entries
    advance to the next entry at the bottom scroll boundary; expanded preview
@@ -225,7 +225,8 @@ stub) adds:
 
 - `createImagePage(HudPage)` / `rebuildImagePage(HudPage)` → page payload with
   text + `imageObject` + optional `menuObject`, then image send
-- `updateImageRawData(HudImageData)` → `updateImageRawData` (base64 PNG for
+- `updateImageRawData(HudImageData)` → `updateImageRawData` (raw grayscale
+  `number[]` pixels for
   profile/logo images)
 
 `GlassesInputEvent` carries `kind` (`system`, `text`, `list`, `menu`), numeric

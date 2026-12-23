@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 import 'package:autumn_g2/hud/hud_controller.dart';
 import 'package:autumn_g2/hud/hud_text.dart';
@@ -125,6 +125,16 @@ class _FakeImageLoader implements ImageLoader {
 }
 
 Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+Uint8List solidPng(int value, {int size = 64}) {
+  final image = img.Image(width: size, height: size, numChannels: 3);
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      image.setPixelRgb(x, y, value, value, value);
+    }
+  }
+  return Uint8List.fromList(img.encodePng(image));
+}
 
 HudTextContainer pageContainer(
   List<HudTextContainer> page,
@@ -757,7 +767,14 @@ void main() {
     expect(bottom.y, HudLayout.canvasHeight - 1 - 64);
     expect(bottom.zOrder, 1);
     expect(tasksPage.imageData, hasLength(2));
-    expect(tasksPage.imageData.every((d) => d.base64Data.isNotEmpty), isTrue);
+    expect(
+      tasksPage.imageData.every((d) => d.imageData.isNotEmpty),
+      isTrue,
+    );
+    expect(
+      tasksPage.imageData.first.imageData.length,
+      (HudLayoutConfig.defaultNavWidth - 2) * 64,
+    );
 
     await hud.open(rows: <AutumnRow>[row('Modal Labs', 'Serverless GPUs')]);
     final resultsPage = glasses.lastHudPage!;
@@ -783,8 +800,8 @@ void main() {
   test('profile entry renders headshot header and updates image across entries', () async {
     final glasses = FakeGlasses();
     final loader = _FakeImageLoader(<String, List<int>>{
-      '/dev/a.png': <int>[1, 2, 3],
-      '/dev/b.png': <int>[4, 5, 6],
+      '/dev/a.png': solidPng(80),
+      '/dev/b.png': solidPng(200),
     });
     final hud = HudController(glasses, imageLoader: loader);
     AutumnRow profile(String name, String image, String location) {
@@ -828,12 +845,11 @@ void main() {
       'nav-fade-bot',
       'previewimg',
     ]);
-    expect(
-      resultsPage.imageData
-          .firstWhere((data) => data.containerName == 'previewimg')
-          .base64Data,
-      base64Encode(<int>[1, 2, 3]),
-    );
+    final previewData = resultsPage.imageData
+        .firstWhere((data) => data.containerName == 'previewimg')
+        .imageData;
+    expect(previewData, hasLength(64 * 64));
+    expect(previewData.any((value) => value > 0), isTrue);
     expect(
       resultsPage.textContainers.any((c) => c.name == 'previewhdr'),
       isTrue,
@@ -857,7 +873,8 @@ void main() {
     expect(page.imageContainers.single.y, 6);
     expect(page.imageContainers.single.width, 64);
     expect(page.imageData, hasLength(1));
-    expect(page.imageData.single.base64Data, base64Encode(<int>[1, 2, 3]));
+    expect(page.imageData.single.imageData, hasLength(64 * 64));
+    expect(page.imageData.single.imageData.any((value) => value > 0), isTrue);
 
     final header = page.textContainers.first;
     expect(header.id, 5);
@@ -892,10 +909,8 @@ void main() {
     expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
     expect(glasses.imageUpdates.last.containerName, 'headshot');
-    expect(
-      glasses.imageUpdates.last.base64Data,
-      base64Encode(<int>[4, 5, 6]),
-    );
+    expect(glasses.imageUpdates.last.imageData, hasLength(64 * 64));
+    expect(glasses.imageUpdates.last.imageData.any((value) => value > 0), isTrue);
 
     await hud.dispose();
     await glasses.dispose();
@@ -904,8 +919,8 @@ void main() {
   test('company logo entries use the header/logo containers and update across rows', () async {
     final glasses = FakeGlasses();
     final loader = _FakeImageLoader(<String, List<int>>{
-      '/dev/modal.png': <int>[7, 8, 9],
-      '/dev/together.png': <int>[10, 11, 12],
+      '/dev/modal.png': solidPng(120),
+      '/dev/together.png': solidPng(220),
     });
     final hud = HudController(glasses, imageLoader: loader);
     AutumnRow company(String name, String logo, String location) {
@@ -941,7 +956,7 @@ void main() {
     expect(page.imageContainers.single.y, 6);
     expect(page.imageContainers.single.width, 64);
     expect(page.imageData, hasLength(1));
-    expect(page.imageData.single.base64Data, base64Encode(<int>[7, 8, 9]));
+    expect(page.imageData.single.imageData, hasLength(64 * 64));
     expect(page.imageData.single.containerName, 'logo');
 
     final header = page.textContainers.firstWhere((c) => c.id == 5);
@@ -973,10 +988,8 @@ void main() {
     expect(glasses.updates[6], '2/2');
     expect(glasses.imageUpdates, isNotEmpty);
     expect(glasses.imageUpdates.last.containerName, 'logo');
-    expect(
-      glasses.imageUpdates.last.base64Data,
-      base64Encode(<int>[10, 11, 12]),
-    );
+    expect(glasses.imageUpdates.last.imageData, hasLength(64 * 64));
+    expect(glasses.imageUpdates.last.imageData.any((value) => value > 0), isTrue);
 
     await hud.dispose();
     await glasses.dispose();

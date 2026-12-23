@@ -227,13 +227,30 @@ class FixtureAutumnApi implements AutumnApi {
 
     final response = await _client.get(Uri.base.resolve(path));
     if (response.statusCode != 200) {
-      throw AutumnException(
-        'Canned response not found at /$path. '
-        'Create it locally; the file is gitignored.',
+      final fallback = path.startsWith('/') ? null : _client.get(
+        Uri.base.resolve('/$path'),
       );
+      if (fallback == null) {
+        throw AutumnException(
+          'Canned response not found at /$path. '
+          'Create it locally; the file is gitignored.',
+        );
+      }
+      final retry = await fallback;
+      if (retry.statusCode != 200) {
+        throw AutumnException(
+          'Canned response not found at /$path. '
+          'Create it locally; the file is gitignored.',
+        );
+      }
+      return _parseFixture(retry.body);
     }
 
-    final json = jsonDecode(response.body);
+    return _parseFixture(response.body);
+  }
+
+  Map<String, dynamic> _parseFixture(String body) {
+    final json = jsonDecode(body);
     if (json is! Map) {
       throw const AutumnException('Canned response must be a JSON object.');
     }
