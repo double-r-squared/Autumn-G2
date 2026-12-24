@@ -76,6 +76,10 @@ Canned graph-theory and people profile views:
 | --- | --- |
 | ![Glasses entry page](assets/glasses-entry.png) | ![Glasses profile page](assets/glasses-profile.png) |
 
+| Chat | Chat composer |
+| --- | --- |
+| ![Glasses chat conversation](assets/glasses-chat.png) | ![Glasses chat composer](assets/glasses-chat-compose.png) |
+
 More assets (including the doctoral task and people list) are in
 [`assets/`](assets/) and embedded in [`docs/hud-ui.md`](docs/hud-ui.md).
 

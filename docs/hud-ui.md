@@ -482,3 +482,5 @@ approximates nutshell's FK Grotesk.
 - Glasses results split view: [`assets/glasses-results.png`](../assets/glasses-results.png)
 - Glasses entry page: [`assets/glasses-entry.png`](../assets/glasses-entry.png)
 - Glasses people profile: [`assets/glasses-profile.png`](../assets/glasses-profile.png)
+- Glasses chat conversation: [`assets/glasses-chat.png`](../assets/glasses-chat.png)
+- Glasses chat composer: [`assets/glasses-chat-compose.png`](../assets/glasses-chat-compose.png)
