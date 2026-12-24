@@ -207,9 +207,10 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
 ### Screenshots
 
 - Glasses: `GET /api/screenshot/glasses` returns 576×288 RGBA with green RGB
-  and alpha carrying intensity. Composite alpha onto black when saving docs
-  screenshots (`assets/glasses-cases.png`, `assets/glasses-results.png`,
-  `assets/glasses-entry.png`, `assets/glasses-profile.png`).
+  and alpha carrying intensity. Save docs screenshots with a transparent
+  background (green pixels carry intensity as alpha; `assets/glasses-cases.png`,
+  `assets/glasses-results.png`, `assets/glasses-entry.png`,
+  `assets/glasses-profile.png`).
 - Phone: Flutter web debug serves `?demo=1`; default theme is Dark. Headless
   Chrome enforces a 500 px minimum window, so use CDP
   `Emulation.setDeviceMetricsOverride` at 390×844 (`deviceScaleFactor: 2`) to

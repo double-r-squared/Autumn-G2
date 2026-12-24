@@ -68,9 +68,13 @@ fixtures in `web/dev/` — no live account data or real task results.
 
 Canned graph-theory and people profile views:
 
-| Tasks | Results | Entry | Profile |
-| --- | --- | --- | --- |
-| ![Glasses tasks list](assets/glasses-cases.png) | ![Glasses results list](assets/glasses-results.png) | ![Glasses entry page](assets/glasses-entry.png) | ![Glasses profile page](assets/glasses-profile.png) |
+| Tasks | Results |
+| --- | --- |
+| ![Glasses tasks list](assets/glasses-cases.png) | ![Glasses results list](assets/glasses-results.png) |
+
+| Entry | Profile |
+| --- | --- |
+| ![Glasses entry page](assets/glasses-entry.png) | ![Glasses profile page](assets/glasses-profile.png) |
 
 More assets (including the doctoral task and people list) are in
 [`assets/`](assets/) and embedded in [`docs/hud-ui.md`](docs/hud-ui.md).
