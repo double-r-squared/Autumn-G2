@@ -184,6 +184,13 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    `model-picker` container (just Ranger/Scout/Magpie; `>` points at the
    selection, active tier bracketed, no instructions; scroll moves selection,
    click applies, double-click cancels) and returns to the previous screen.
+6. Even Hub **Widget** (`web/widget/`): packaged `layout.json` + `manifest.json`
+   provide the Active Task Snapshot Card (352×288) and Expanded (576×288)
+   views. The hosted Worker `/widget` endpoint returns the sample snapshot when
+   no API key is configured, or summarizes the latest Autumn task using the
+   saved `autumn:api-key` localStorage value. Widget preview requires Even App
+   2.5.0+ and is tested from Even app → Developer hub → Widget preview (the
+   simulator does not render Widgets).
 6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
 7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;

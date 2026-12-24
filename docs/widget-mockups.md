@@ -73,3 +73,7 @@ Start with **Direction A (Active Task Snapshot)**:
 - leaves room to add a small 24×24 Autumn status icon later
 
 Direction C is the best follow-up if you want the Expanded view to feel like the HUD split view; Direction B is best if multi-task overview matters more than result detail.
+
+## Implemented
+
+**Direction A (Active Task Snapshot)** is implemented in `web/widget/` with a `/widget` endpoint on the hosted Worker. The layouts use 7 text containers per view so every `defaultData` value stays within the 32-byte initial budget while live fields can refresh up to 512 bytes. The hosted Worker returns the sample snapshot when no API key is configured, or summarizes the newest/active Autumn task using the saved `autumn:api-key` localStorage value passed as the `key` query parameter. Widget preview requires Even App 2.5.0+ and is tested from **Even Hub → profile → Developer hub → Widget preview**; the simulator does not render Widgets.

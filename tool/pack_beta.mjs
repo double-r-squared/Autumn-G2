@@ -8,6 +8,8 @@ import { join } from 'node:path';
 const root = new URL('..', import.meta.url).pathname;
 const webDev = join(root, 'web/dev');
 const buildDev = join(root, 'build/web/dev');
+const webWidget = join(root, 'web/widget');
+const buildWidget = join(root, 'build/web/widget');
 const out = join(root, 'autumn-g2.ehpk');
 
 execFileSync('flutter', ['build', 'web', '--release'], { cwd: root, stdio: 'inherit' });
@@ -19,6 +21,11 @@ if (existsSync(webDev)) {
     if (!/\.(json|png)$/.test(entry.name)) continue;
     cpSync(join(webDev, entry.name), join(buildDev, entry.name));
   }
+}
+if (existsSync(webWidget)) {
+  rmSync(buildWidget, { recursive: true, force: true });
+  mkdirSync(buildWidget, { recursive: true });
+  cpSync(webWidget, buildWidget, { recursive: true });
 }
 execFileSync(
   'evenhub',

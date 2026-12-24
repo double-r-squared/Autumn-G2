@@ -185,7 +185,9 @@ Even Realities app / Even Hub simulator ──► G2 display (576 × 288) + inpu
    menu start at y=0. Selection changes use `textContainerUpgrade`; click
    drills in; double-click backs up (it no longer powers off the display).
    Person profiles/company logos use fixed image containers (rounded corners
-   baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. See
+   baked into filtered 64×64 PNGs). Entry text wraps at 62 columns. The Even
+   G2 Dashboard Widget (`web/widget/`) adds an Active Task Snapshot Card and
+   Expanded view backed by the Worker `/widget` endpoint. See
    [hud-ui.md](hud-ui.md).
 10. **Dev hooks** — canned mode auto-seeds all three local fixtures together
     when no saved task has rows: Cascadia graph theory (16 rows), sample

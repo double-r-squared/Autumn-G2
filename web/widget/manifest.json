@@ -1,0 +1,81 @@
+{
+  "layout": "layout.json",
+  "config": {
+    "apiKey": {
+      "type": "string",
+      "source": {
+        "localStorage": "autumn:api-key"
+      },
+      "required": false
+    }
+  },
+  "interval": {
+    "seconds": 300
+  },
+  "data": {
+    "interval": 300,
+    "endpoint": "https://autumn-g2-proxy.roadview.workers.dev/widget",
+    "request": {
+      "method": "GET",
+      "url": "https://autumn-g2-proxy.roadview.workers.dev/widget",
+      "query": {
+        "key": {
+          "from": "config.apiKey"
+        }
+      }
+    },
+    "responseMap": {
+      "cardHeader": "$.cardHeader",
+      "cardTitle": "$.cardTitle",
+      "cardCount": "$.cardCount",
+      "cardRules": "$.cardRules",
+      "cardSection": "$.cardSection",
+      "cardMatch1": "$.cardMatch1",
+      "cardMatch2": "$.cardMatch2",
+      "expHeader": "$.expHeader",
+      "expTitle": "$.expTitle",
+      "expCount": "$.expCount",
+      "expRules": "$.expRules",
+      "expDivider": "$.expDivider",
+      "expSection": "$.expSection",
+      "expMatches": "$.expMatches"
+    }
+  },
+  "defaultData": {
+    "config": {
+      "apiKey": ""
+    },
+    "response": {
+      "cardHeader": "AUTUMN",
+      "cardTitle": "Cascadia Graph Theory",
+      "cardCount": "16 results · complete",
+      "cardRules": "9 match · 6 unclear · 1 no",
+      "cardSection": "TOP MATCHES",
+      "cardMatch1": "· Avery Chen\n· Jordan Ellis",
+      "cardMatch2": "· Morgan Patel\n+13 more",
+      "expHeader": "AUTUMN · ACTIVE TASK",
+      "expTitle": "Cascadia Graph Theory",
+      "expCount": "16 results · complete",
+      "expRules": "9 match · 6 unclear · 1 no",
+      "expDivider": "--------------------------------",
+      "expSection": "TOP MATCHES",
+      "expMatches": "· Avery Chen\n+13 more results"
+    }
+  },
+  "bindings": {
+    "cardHeader": { "from": "data.cardHeader" },
+    "cardTitle": { "from": "data.cardTitle" },
+    "cardCount": { "from": "data.cardCount" },
+    "cardRules": { "from": "data.cardRules" },
+    "cardSection": { "from": "data.cardSection" },
+    "cardMatch1": { "from": "data.cardMatch1" },
+    "cardMatch2": { "from": "data.cardMatch2" },
+    "expHeader": { "from": "data.expHeader" },
+    "expTitle": { "from": "data.expTitle" },
+    "expCount": { "from": "data.expCount" },
+    "expRules": { "from": "data.expRules" },
+    "expDivider": { "from": "data.expDivider" },
+    "expSection": { "from": "data.expSection" },
+    "expMatches": { "from": "data.expMatches" }
+  }
+}

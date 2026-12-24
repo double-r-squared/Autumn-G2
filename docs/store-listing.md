@@ -4,13 +4,13 @@
 
 - **Package ID:** `com.doublersquared.autumng2`
 - **Name:** Autumn G2
-- **Version:** 0.1.13
+- **Version:** 0.2.0
 - **Tagline:** Autumn research, at a glance on Even G2
 - **Category:** AI
 - **Store icon:** `assets/evenhub-icon.png` — 24×24 green-on-transparent Even Hub store icon (kept in the portal's required 2×2-block format).
 - **README logo:** `assets/logo.png` — dark badge rendition of the new white pixel icon (`assets/autumn-ai.png`).
 - **Entrypoint:** `index.html`
-- **SDK:** 0.0.16 · **Min Even App:** 2.2.10 · **Edition:** 202601
+- **SDK:** 0.0.16 · **Min Even App:** 2.5.0 · **Edition:** 202601
 - **Languages:** English
 
 ## Store description
@@ -21,6 +21,7 @@ Ask Autumn from your phone to build a research table, then browse the results di
 
 Features:
 - Glasses-first HUD: tasks → results → entry navigation with a windowed task menu, result counts, i/total counters, native-scroll entry/chat bodies, and a contextual New Task + Select Model menu shared with the phone picker.
+- Dashboard Widget: add the Autumn G2 widget to the Even G2 Dashboard for an at-a-glance Active Task Snapshot (Card + Expanded) with result and rule-check counts and top matches. Uses the saved Autumn API key when available, with a sample snapshot fallback.
 - Structured results: people profiles, companies, links, and arbitrary research schemas rendered as a readable terminal-style entry with expandable preview focus.
 - Chat and voice flow: single native-scroll terminal chat, dim bracketed hints, a status timer, and hold-to-talk input panels.
 - Phone companion UI: task list, markdown responses, expandable activity groups, model picker, attachments, themes, and HUD layout controls.
