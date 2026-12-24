@@ -97,9 +97,10 @@ the API.
 - Create a key in Autumn's dashboard (**Settings → Connect** per Autumn docs)
   and save it in the app's **Settings → Autumn API** card.
 - The key is stored locally on the device (web: `localStorage` under
-  `autumn:api-key`; memory fallback on other platforms) and is not synced.
-  `--dart-define=AUTUMN_API_KEY=...` still works as an initial fallback when no
-  local key is saved.
+  `autumn:api-key`; memory fallback on other platforms) and is mirrored to the
+  Even Hub SDK storage bridge so the Dashboard Widget can bind it; it is not
+  synced to Autumn's servers. `--dart-define=AUTUMN_API_KEY=...` still works as
+  an initial fallback when no local key is saved.
 - Usage tracking calls `GET /credits` with `X-API-Key: <key>`. Response fields
   parsed by `AutumnCredits`: `plan`, `unlimited`, `credits_remaining`,
   `credits_used`, `credits_total`, `monthly_credits`, `billing_reset_at`,

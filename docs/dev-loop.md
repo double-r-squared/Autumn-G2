@@ -188,12 +188,13 @@ Verified behavior (simulator 0.9.5, SDK 0.0.16):
    provide the Active Task Snapshot Card (352×288) and Expanded (576×288)
    views. The hosted Worker `/widget` endpoint returns the sample snapshot when
    no API key is configured, or summarizes the latest Autumn task using the
-   saved `autumn:api-key` localStorage value. Widget preview requires Even App
-   2.5.0+ and is tested from Even app → Developer hub → Widget preview (the
-   simulator does not render Widgets).
-6. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
+   saved `autumn:api-key` value (mirrored to the Even Hub SDK storage bridge
+   for the Widget config binding). Widget preview requires Even App 2.5.0+ and
+   is tested from Even app → Developer hub → Widget preview (the simulator does
+   not render Widgets).
+7. Glasses framebuffer PNGs captured for tasks, results, and entry (576×288,
    green RGBA lit pixels).
-7. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;
+8. Profile sample (`?profile=1&reset=1`): opens tasks with the profile preview;
    `click` opens profile results (12 rows with `↓` overflow arrow); `click`
    opens entry with `RebuildPageContainer` containing `profile` header text
    (name + headline), `entry` body, top-right `counter` (`1/12`), and image

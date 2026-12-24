@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
@@ -6,9 +7,19 @@ import 'settings_store.dart';
 @JS('localStorage')
 external JSObject get _localStorage;
 
+@JS('EvenHubSDK.waitForEvenAppBridge')
+external JSPromise<JSObject> _waitForEvenAppBridge();
+
 SettingsStore createPlatformSettingsStore() => WebSettingsStore();
 
 class WebSettingsStore implements SettingsStore {
+  WebSettingsStore() {
+    final stored = getString(apiKeyStorageKey);
+    if (stored != null && stored.isNotEmpty) {
+      unawaited(_mirrorToBridge(apiKeyStorageKey, stored));
+    }
+  }
+
   @override
   String? getString(String key) {
     try {
@@ -25,6 +36,9 @@ class WebSettingsStore implements SettingsStore {
     } catch (_) {
       // Storage can be unavailable in restricted previews; keep session state.
     }
+    if (key == apiKeyStorageKey) {
+      unawaited(_mirrorToBridge(key, value));
+    }
   }
 
   @override
@@ -32,6 +46,26 @@ class WebSettingsStore implements SettingsStore {
     try {
       _localStorage.callMethod<JSAny?>('removeItem'.toJS, key.toJS);
     } catch (_) {}
+    if (key == apiKeyStorageKey) {
+      unawaited(_mirrorToBridge(key, ''));
+    }
+  }
+
+  Future<void> _mirrorToBridge(String key, String value) async {
+    try {
+      final bridge = await _waitForEvenAppBridge()
+          .toDart
+          .timeout(const Duration(seconds: 3));
+      await bridge
+          .callMethod<JSPromise<JSAny?>>(
+            'setLocalStorage'.toJS,
+            key.toJS,
+            value.toJS,
+          )
+          .toDart;
+    } catch (_) {
+      // Browser preview has no Even app bridge; the widget falls back to sample data.
+    }
   }
 
   @override
