@@ -285,6 +285,7 @@ direct-results helpers used by tests. Screens are `HudScreen.tasks`,
 See also:
 
 - [autumn.md](autumn.md) — API flow, output row format, canned fixture
+- [exa-plan.md](exa-plan.md) — draft plan for Exa provider integration (not implemented)
 - [hud-ui.md](hud-ui.md) — tasks/results/entry HUD layout, controls, text limits, phone UI
 - [even-hub-sdk.md](even-hub-sdk.md) — bridge API, container schema, events, gotchas
 - [dev-loop.md](dev-loop.md) — toolchain, simulator automation, hardware QR, build/pack

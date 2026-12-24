@@ -134,6 +134,7 @@ evenhub pack app.json build/web --sdk-ver 0.0.16 -o autumn-g2.ehpk
 - [`docs/README.md`](docs/README.md) — architecture, current behavior, contracts, repo map
 - [`docs/hud-ui.md`](docs/hud-ui.md) — phone UI, glasses HUD layouts, image filtering, themes
 - [`docs/autumn.md`](docs/autumn.md) — Autumn API flow, live sync, schema scaffold, fixtures
+- [`docs/exa-plan.md`](docs/exa-plan.md) — draft plan for adding Exa as a second research provider
 - [`docs/dev-loop.md`](docs/dev-loop.md) — simulator automation, live proxy, hardware QR, screenshots
 - [`docs/even-hub-sdk.md`](docs/even-hub-sdk.md) — bridge payloads and SDK gotchas
 - [`docs/backlog.md`](docs/backlog.md) — future ideas and work items
