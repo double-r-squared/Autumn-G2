@@ -48,21 +48,29 @@ Reference docs: <https://exa.ai/docs/llms.txt>,
 
 ```
 Composer → AppState provider mode
-  ├─ Canned → FixtureAutumnApi (local fixtures)
-  ├─ Autumn → Worker proxy → https://api.autumn.ai
-  └─ Exa    → Worker proxy /exa/* → https://api.exa.ai
-        ↓
-  Normalize response to AutumnTask / AutumnOutput / AutumnRow
-        ↓
-  SavedTask (local; tagged provider: autumn | exa | fixture)
-        ↓
-  Phone chat + results + glasses HUD
+  ├─ Canned → FixtureClient  (local fixtures)
+  ├─ Autumn → AutumnClient   → Worker /task…      → api.autumn.ai
+  └─ Exa    → ExaClient      → Worker /exa/search → api.exa.ai
+        │
+        ▼  each client maps its wire payload into provider-neutral domain models
+  TaskRun / ResultOutput / ResultRow / ResultSchema
+        │
+        ▼
+  SavedTask (local; provider tag + provider metadata)
+        │
+        ▼
+  Phone chat + results + glasses HUD (no provider imports)
 ```
 
 Why this shape:
 
-- Exa Search results map cleanly to `AutumnRow` fields, so the existing phone
-  and HUD renderers work with no new screen types.
+- **Provider is not row type.** Both providers can represent people, companies,
+  or web pages. Shared UI should depend on generic rows (plus optional row
+  kind/details), never on `AutumnRow` or `ExaRow`.
+- **No Exa → Autumn normalization.** Exa and Autumn each adapt their own wire
+  response into shared domain models. `AutumnTask`/`AutumnRow` stop being the
+  app-wide currency; the shared models are `ResultRow`, `ResultOutput`,
+  `TaskRun`, etc.
 - `outputSchema: { type: "text" }` on `auto`/`deep` gives both ranked results
   and a synthesized answer for the chat bubble in one request.
 - Exa Search has no server-side task list/history like Autumn's `GET /task`, so
@@ -70,7 +78,57 @@ Why this shape:
 - The Worker keeps the existing browser transport/whitelist and avoids direct
   cross-origin calls from the WebView.
 
-## Provider and data model
+## Domain model: provider-neutral rows
+
+Introduce/move shared types into `lib/models/` (or rename in place if churn
+stays manageable):
+
+```text
+lib/models/
+  result_row.dart      ResultRow, ResultCell, ResultOutput, ResultSchema
+  research_task.dart   TaskRun, TaskSummary, ActivityGroup, ActivityEntry
+  saved_task.dart      SavedTask + provider + provider metadata
+```
+
+- `ResultRow` is the current generic row behavior with a neutral name:
+  ordered `fields: Map<String, ResultCell>`, `sources: Map<String, String>`,
+  and optional `kind` (`generic`, `webResult`, `person`, `company`) plus
+  optional typed details/metadata when a presentation needs more than
+  label/value cells.
+- `ResultCell` keeps `value`, `sourceId`, and `rawValue`; Exa highlights/dates
+  can stay structured in `rawValue` or be formatted at the adapter boundary.
+- `ResultSchema` replaces `AutumnSchema`; existing profile/company schemas
+  become domain schemas/row-kind helpers over `ResultRow` rather than
+  Autumn-named row wrappers.
+- `TaskRun` is the provider-neutral live status model used during execution
+  (state, done, message, answer, progress, cost/usage fields, activity).
+  Autumn wire/event parsing stays in `lib/services/autumn/` and maps into
+  `TaskRun`; Exa parsing stays in `lib/services/exa/` and maps into
+  `TaskRun`/`ResultOutput`.
+- Shared widgets, HUD, and `SavedTask` should not import
+  `lib/services/autumn/` or `lib/services/exa/`; only `AppState`/provider
+  clients touch wire DTOs.
+
+### Extending/specializing rows
+
+Prefer composition/kind over provider subclassing:
+
+- Keep a single `ResultRow` contract for ordering, labels, sources, and HUD
+  rendering.
+- If a specialized UI needs more structure (for example Exa web-result cards
+  with highlights, favicon, published date, or future profile sections), add
+  optional `kind` + typed details (`WebResultDetails`, `PersonDetails`, etc.)
+  or schema hints. Unknown/unsupported kinds still render through the generic
+  field fallback on both phone and HUD.
+- Avoid `ExaRow extends ResultRow` / `AutumnRow extends ResultRow` as the main
+  extension axis; provider-specific data that leaks into saved tasks belongs in
+  row details/metadata or `SavedTask.providerMeta`, not in provider-named rows.
+- Incremental migration path: rename `AutumnRow`/`AutumnCell`/`AutumnOutput`/
+  `AutumnSchema` to `ResultRow`/`ResultCell`/`ResultOutput`/`ResultSchema` and
+  update imports/tests first (temporary typedef aliases are fine within one
+  change if needed). Do this as a behavior-preserving Phase 0 before adding Exa.
+
+## Provider and task model
 
 1. Replace the binary `useFixture` mode with a persisted provider mode:
 
@@ -83,34 +141,54 @@ Why this shape:
 
 2. Tag every `SavedTask` with a provider (`fixture`, `autumn`, `exa`), persisted
    in `SavedTask.toJson` / `fromJson`. Existing tasks without a provider default
-   to `autumn` or `fixture` based on legacy mode.
+   to `autumn` or `fixture` based on legacy mode. Add optional provider
+   metadata such as `costUsd` (Exa `costDollars.total`).
 
 3. Autumn remote sync must only merge/replace Autumn tasks:
    - `refreshTasks()` / `_mergeRemoteTasks()` must not remove Exa tasks.
    - Exa tasks skip `GET /task` remote row loading and server refresh.
    - Mixed lists can show all local tasks, with an `Exa` badge/filter later.
 
-4. Add optional Exa metadata to `SavedTask`:
-   - `provider` (`exa`)
-   - `costUsd` (from `costDollars.total`, optional)
-   - keep `outputKind = "web_results"`; do not map Exa rows through person or
-     company schemas in Phase 1.
+4. Define provider capabilities instead of forcing one interface shape:
 
-5. Extend `AppState._runTask()` provider branch (or introduce a small
-   `ResearchApi` adapter) so the task flow can use an `ExaApi`:
-   - `start` marks the task working and stores the query.
-   - `wait` executes `POST /search` (or starts/polls Agent later) and returns a
-     completed normalized task.
-   - `rows` returns normalized rows.
+   - `PromptRunner` (`start`/`poll` or `run` + output) — Autumn async polling,
+     Exa synchronous `/search`, Exa Agent async later.
+   - `RemoteTaskCatalog` — Autumn `GET /task`; Exa Agent later; Exa Search has
+     no remote list.
+   - `AttachmentUploader` — Autumn only (draft → upload); the UI checks this
+     capability to hide/disable attachments for Exa rather than calling a stub
+     that throws.
+   - `UsageProvider` — Autumn credits vs Exa per-response `costDollars`.
+
+   `AppState` selects the active provider client and runs the common task
+   lifecycle; provider clients map wire JSON into domain models. Do not make
+   `ExaClient` implement Autumn's `AutumnApi` with fake methods.
+
+5. Provider-specific details:
    - Attachments (`createDraft`/`upload`) are unsupported by Exa Search: hide
-     the attach affordance while Exa is active or return a clear validation
-     error. Do not fake uploads.
+     or disable the attach affordance while Exa is active and explain why.
    - Follow-ups: Exa Search has no thread; re-run with the new prompt (optionally
      pass prior answer context in `systemPrompt`) and replace the task's latest
      rows/answer while keeping chat prompt history. True conversational
      follow-ups wait for Exa Agent `previousRunId`.
+   - Do not map Exa rows through person or company schemas in Phase 1; use
+     generic `web_results` rows and add typed details later if needed.
 
-## Worker proxy
+## Phase 0 — Shared domain model refactor (prerequisite, no behavior change)
+
+1. Move/rename `AutumnRow`, `AutumnCell`, `AutumnOutput`, `AutumnSchema` (and
+   generic activity/task-status types) to provider-neutral `ResultRow`,
+   `ResultCell`, `ResultOutput`, `ResultSchema`, `TaskRun`, `ActivityGroup`/
+   `ActivityEntry`; update `SavedTask`, HUD, phone views, schemas, and tests.
+2. Keep Autumn wire parsing (`AutumnTask.fromJson`, event payload parsing,
+   credits, uploads) in `lib/services/autumn/` and map it into domain models.
+3. Add provider capability contracts and `SavedTask` provider tagging
+   (`provider`, `costUsd`/provider metadata) with legacy migration.
+4. Verify `flutter analyze` and all existing tests pass before adding Exa.
+
+## Phase 1 — Exa Search
+
+### Worker proxy
 
 Extend `worker/src/index.js` (hosted `autumn-g2-proxy`) and
 `tool/autumn_proxy.mjs` (local dev):
@@ -131,11 +209,13 @@ Extend `worker/src/index.js` (hosted `autumn-g2-proxy`) and
   `app.json` network whitelist needs no change while all Exa traffic goes
   through the Worker.
 
-## Exa client
+### Exa client
 
 Add `lib/services/exa/exa_api.dart`:
 
-- `HttpExaApi(this.apiKey, {http.Client? client})`
+- `ExaClient` / `HttpExaApi(this.apiKey, {http.Client? client})`, mapping Exa
+  wire responses directly into domain `TaskRun`/`ResultOutput`/`ResultRow`
+  (no Autumn model imports).
 - Calls `autumnApiUrl('/exa/search')` with `X-API-Key: <exa key>`,
   `Content-Type: application/json`.
 - Default Phase 1 request:
@@ -178,11 +258,12 @@ Recommendation: when switching to Exa, default to **Scout** (or show a cost
 hint in Settings) so the global default `Ranger` does not silently trigger
 `deep` costs/latency. This mapping is open for refinement.
 
-## Row normalization
+## Provider → domain mapping
 
-Map each Exa result to an `AutumnRow` with stable field order:
+`ExaClient` maps each Exa result directly to a `ResultRow` with stable field
+order (no Autumn types involved):
 
-| Exa response field | Row field | Notes |
+| Exa response field | ResultRow field | Notes |
 | --- | --- | --- |
 | `title` | `title` | Primary header/title resolution already prefers `title` |
 | hostname from `url` | `source` | Derived display source |
@@ -190,20 +271,20 @@ Map each Exa result to an `AutumnRow` with stable field order:
 | `publishedDate` | `published_date` | Format date-only when valid; omit if absent |
 | `author` | `author` | Include when present |
 | `highlights` | `snippet` | Join first 1–2 highlights, flatten whitespace, cap ~600–1000 chars |
-| `output.content` (text) | `SavedTask.answer` / response | Chat bubble; also store in `responses` if needed |
-| `costDollars.total` | `SavedTask.costUsd` | Show estimated cost in task meta; do not map to Autumn credits |
+| `output.content` (text) | `TaskRun.answer` → `SavedTask.answer` | Chat bubble; also store in `responses` if needed |
+| `costDollars.total` | `SavedTask.costUsd` | Show estimated cost in task meta; provider metadata, not Autumn credits |
 
 Details:
 
-- `outputKind = "web_results"`.
+- `ResultOutput.kind = "web_results"`.
 - Do not include `image` or `favicon` in rows for Phase 1. HUD images require
   raw 64×64 grayscale preprocessing and reliable fetch/CORS; arbitrary web
-  images are deferred. If needed later, expose thumbnails on the phone only or
-  add a safe Worker image route.
+  images are deferred. Later, raw Exa metadata can live in
+  `WebResultDetails` for a specialized phone card or a safe Worker image route.
 - Omit empty optional fields rather than rendering blank labels.
 - `numResults` default 10; cap display rows consistently with existing HUD
   previews/entry clamping.
-- Optionally create one `AutumnActivityGroup` entry such as
+- Optionally create one provider-neutral `ActivityGroup` entry such as
   `Searched the web with Exa` with search type/result count/cost for phone
   parity, but do not fake Autumn tool activity.
 
@@ -260,7 +341,7 @@ only if wanted.
 1. **Dart unit tests** (`test/exa_api_test.dart`):
    - Request body mapping for `lite`/`auto`/`deep` tiers and `outputSchema`.
    - Auth header and proxy URL construction.
-   - Result normalization: missing `publishedDate`/`author`, multiple
+   - `ResultRow` mapping: missing `publishedDate`/`author`, multiple
      highlights, long snippet truncation, relative/odd URLs, empty results.
    - Error mapping (`401`, `402`, `400`, `429`/`503` retry).
    - `SavedTask` provider/cost serialization and legacy migration.
@@ -287,19 +368,31 @@ only if wanted.
      Settings Exa card).
    - For beta: bump version, pack with `npm run pack:beta`, upload, promote.
 
-## Suggested file map for Phase 1
+## Suggested file map
+
+### Phase 0 — domain decoupling
+
+| File | Change |
+| --- | --- |
+| `lib/models/result_row.dart` (new) | `ResultRow`, `ResultCell`, `ResultOutput`, `ResultSchema` moved from Autumn names |
+| `lib/models/research_task.dart` (new) | Provider-neutral `TaskRun`, `TaskSummary`, activity types |
+| `lib/services/research/research_client.dart` (new) | Provider enum + capability contracts |
+| `lib/services/autumn/*` | Autumn wire parsing/event mapping into domain models; keep credits/uploads Autumn-specific |
+| `lib/models/saved_task.dart` | Rows use `ResultRow`; add `provider`, `costUsd`/provider metadata + migration |
+| `lib/hud/*`, `lib/views/*`, schemas, tests | Replace `AutumnRow`/`AutumnSchema` imports with domain `ResultRow`/`ResultSchema` |
+
+### Phase 1 — Exa Search
 
 | File | Change |
 | --- | --- |
 | `worker/src/index.js` | `/exa/search` proxy route + allowlist/CORS handling |
 | `tool/autumn_proxy.mjs` | Local `/exa/search` proxy support |
-| `lib/services/exa/exa_api.dart` | `ExaApi`/`HttpExaApi`, request + normalization, errors |
+| `lib/services/exa/exa_api.dart` | `ExaClient`/`HttpExaApi`, request + mapping to domain `ResultRow`, errors |
 | `lib/services/storage/settings_store.dart` | `exaApiKeyStorageKey`, provider mode key |
-| `lib/models/saved_task.dart` | `provider`, `costUsd` fields + migration |
-| `lib/app_state.dart` | Provider mode, Exa branch in task flow, remote merge guard, settings persistence |
+| `lib/app_state.dart` | Provider mode, Exa task flow, remote merge guard, settings persistence |
 | `lib/views/settings_view.dart` | Exa API card + provider selector |
 | `lib/views/tasks_view.dart` / `task_view.dart` | Provider badge, Exa cost/error/attachment copy (small) |
-| `test/exa_api_test.dart` | Unit tests for client/normalization/errors |
+| `test/exa_api_test.dart` | Unit tests for client/row mapping/errors |
 | `test/app_state_provider_test.dart` (or existing test) | Provider selection/merge tests |
 | `docs/exa.md`, `docs/README.md`, `docs/dev-loop.md`, `README.md` | Provider docs and screenshots if needed |
 
@@ -340,8 +433,10 @@ only if wanted.
 2. **Tier mapping/cost defaults:** confirm Magpie=`lite`, Scout=`auto`+text,
    Ranger=`deep`+text; should Exa default to Scout instead of the global
    Ranger? Should we disable `deep` or show a cost warning?
-3. **Result presentation:** generic `web_results` rows in Phase 1 vs trying to
-   infer person/company fields from Exa results; keep Exa images off the HUD?
+3. **Result presentation:** start with generic `web_results` `ResultRow`s and
+   add optional `kind`/typed row details (`WebResultDetails`, etc.) later; do
+   we want any Exa-specific phone card in Phase 1, or keep all rows generic?
+   Keep Exa images off the HUD for now?
 4. **Follow-up semantics:** re-run a new query in the same task with prior
    context via `systemPrompt`, or defer true follow-ups until Exa Agent?
 5. **Widget scope:** confirm Dashboard Widget remains Autumn-only until a later
